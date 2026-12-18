@@ -231,14 +231,14 @@ function spawn(p) {
   p.tx = p.cells[0].x; p.ty = p.cells[0].y; p.best = START; p.goldAt = 0;
 }
 function record(p) {
-  if (p.isBot || !p.best || p.best <= START) { p.best = START; return; }
+  if (p.isBot || !p.best || p.best <= START) { p.best = START; p.gs = 0; return; }
   const k = p.name.toLowerCase(), b = db.best[k], sc = Math.round(p.best);
   if (!b || sc > b.best) {
     db.best[k] = { name: p.name, team: p.team, best: sc, skin: p.skin || '' };   // skin: rekor sahibinin skini sayfalarda gösterilir
-    if (sc >= 300) { db.recent.unshift({ room: p.room, name: p.name, at: Date.now(), score: sc }); db.recent.length = Math.min(db.recent.length, 60); }
+    if (sc >= 300) { db.recent.unshift({ room: p.room, name: p.name, at: Date.now(), score: sc, gold: Math.round(p.gs || 0) }); db.recent.length = Math.min(db.recent.length, 100); }
     save();
   }
-  p.best = START;
+  p.best = START; p.gs = 0;
 }
 function die(p) {
   if (!p.alive) return;
@@ -361,7 +361,7 @@ function tickRoom(r) {
     let gold = !p.isBot && now - p.goldAt < 350;
     if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer, GOLD_CAP kütleye kadar büyür
       if (!p.email || goldBal(p.email) < GOLD_COST || tot(p) >= GOLD_CAP) gold = false;
-      else { db.acc[p.email].gold -= GOLD_COST; save(); }
+      else { db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save(); }
     }
     for (const c of p.cells) {
       if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür
@@ -639,8 +639,8 @@ HATS.forEach((h, i) => addItem('hat', i, h[0], 'Hücrenin üstünde ' + h[1] + '
   .forEach((x, i) => addItem('win', i, x[0], x[2], x[1], [750, 1500, 3500]));
 [['Halkalı Giriş', 'ring:#5b8cff', 'Odaya girince renkli halkalar açılır.'], ['Havai Fişek Giriş', 'burst:rainbow', 'Odaya girince havai fişek patlar.'], ['Patlamalı Giriş', 'blast:#ff9b2e', 'Odaya girince kısa bir patlama efekti.'], ['Şimşek Giriş', 'emoji:⚡', 'Odaya girince şimşek çakar.'], ['Portal Giriş', 'ring:#a75cff', 'Odaya portal halkasıyla giriş.'], ['Kuyruklu Yıldız', 'emoji:☄️', 'Odaya kuyruklu yıldız iziyle giriş.'], ['Kalpli Giriş', 'emoji:💖', 'Odaya girince kalpler yükselir.'], ['Duman Halkası', 'ring:#aab2c5', 'Odaya duman halkasıyla giriş.']]
   .forEach((x, i) => addItem('enter', i, x[0], x[2], x[1], [500, 1000, 2500]));
-[['Neon Taç', 'crown', 'Hücrenin içinde dönen gökkuşağı neon halka, isminin iki yanında altın taçlar. Yalnız kasadan çıkar.', 0], ['Siber Plaka', 'cyber', 'İsminin arkasında oklu neon plaka, altta akan hız çizgileri.', [500, 1000, 2500]], ['Kalp Ritmi', 'heart', 'Hücrenin içinde nabız gibi atan neon kalp, isminin yanında küçük kalpler.', [500, 1000, 2500]], ['Zafer Defnesi', 'laurel', 'Altın defne dalları, isminin arkasında altın plaka ve parlayan yıldız.', [750, 1500, 3500]], ['Ejder Alevi', 'flame', 'Hücrenin kenarında yanan mor-turuncu alev halkası, isminin yanında alevler.', [750, 1500, 3500]], ['Melek Kanatları', 'wings', 'Mavi-pembe neon halka parçaları, isminin yanında çırpan neon kanatlar.', [500, 1000, 2500]], ['Buz Tacı', 'ice', 'Hücrenin kenarında buz kristalleri ve kırağı, isminin yanında kar taneleri. Yalnız kasadan çıkar.', 0], ['Kara Delik', 'hole', 'Hücrenin kenarında dönen ateşli girdap ve kararan olay ufku. Yalnız kasadan çıkar.', 0]]
-  .forEach((x, i) => addItem('ring', 100 + i, x[0], x[2], x[1], x[3] || [0, 0, 0], !x[3]));
+[['Neon Taç', 'crown', 'Hücrenin içinde dönen gökkuşağı neon halka, isminin iki yanında altın taçlar.', [1000, 2000, 5000]], ['Siber Plaka', 'cyber', 'İsminin arkasında oklu neon plaka, altta akan hız çizgileri.', [500, 1000, 2500]], ['Kalp Ritmi', 'heart', 'Hücrenin içinde nabız gibi atan neon kalp, isminin yanında küçük kalpler.', [500, 1000, 2500]], ['Zafer Defnesi', 'laurel', 'Altın defne dalları, isminin arkasında altın plaka ve parlayan yıldız.', [750, 1500, 3500]], ['Ejder Alevi', 'flame', 'Hücrenin kenarında yanan mor-turuncu alev halkası, isminin yanında alevler.', [750, 1500, 3500]], ['Melek Kanatları', 'wings', 'Mavi-pembe neon halka parçaları, isminin yanında çırpan neon kanatlar.', [500, 1000, 2500]], ['Buz Tacı', 'ice', 'Hücrenin kenarında buz kristalleri ve kırağı, isminin yanında kar taneleri.', [1000, 2000, 5000]], ['Kara Delik', 'hole', 'Hücrenin kenarında dönen ateşli girdap ve kararan olay ufku.', [1000, 2000, 5000]]]
+  .forEach((x, i) => addItem('ring', 100 + i, x[0], x[2], x[1], x[3] || [500, 1000, 2500]));
 const ITEM = Object.fromEntries(CAT.map(i => [i.id, i]));
 const PLAN = { '7': [0, 7 * 864e5], '30': [1, 30 * 864e5], 'U': [2, 0] };
 const accOf = t => { const e = db.tok[t]; return e && db.acc[e] ? { e, a: db.acc[e] } : null; };
@@ -654,7 +654,6 @@ const shopState = (a, adm) => { inv(a); return { dia: adm ? ADMIN_DIA : (a.dia |
 function fxOf(a) { const f = {}; if (!a) return f; inv(a); for (const k in a.eq) { const it = ITEM[a.eq[k]]; if (it) f[k] = it.v; } return f; }
 function buy(a, id, pl, adm) {
   const it = ITEM[id], pp = PLAN[pl]; if (!it || !pp) return { err: 'Ürün bulunamadı.' };
-  if (it.ch) return { err: 'Bu ürün satılmaz, sadece kasalardan çıkar.' };
   inv(a); const price = it.p[pp[0]];
   if (!adm && (a.dia || 0) < price) return { err: 'Yeterli elmasın yok.' };
   const cur = a.inv.find(x => x.id === id);
@@ -679,7 +678,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
@@ -818,7 +817,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/stats') {
     const players = Object.values(db.best).sort((a, b) => b.best - a.best).slice(0, 100).map(x => ({ ...x, pid: pidByName(x.name) })), tm = {};
     for (const x of players) if (x.team) { const t = tm[x.team] || (tm[x.team] = { team: x.team, n: 0, score: 0 }); t.n++; t.score += x.best; }
-    return J({ players, teams: Object.values(tm).sort((a, b) => b.score - a.score).slice(0, 30), recent: db.recent.slice(0, 30), top: players[0] || null });
+    return J({ players, teams: Object.values(tm).sort((a, b) => b.score - a.score).slice(0, 30), recent: db.recent.slice(0, 100).map(x => ({ ...x, pid: pidByName(x.name) })), top: players[0] || null });
   }
   if (p === '/api/shop') { const t = accOf(u.searchParams.get('token')); return J({ cats: CATS, items: CAT, ...(t ? shopState(t.a, isAK(u.searchParams.get('key'))) : { login: false }) }); }
   if (req.method === 'POST' && (p === '/api/buy' || p === '/api/equip')) {

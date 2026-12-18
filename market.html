@@ -68,7 +68,7 @@ const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}}};
 const tok=ls.get('dk_tok')||'',KEY=new URLSearchParams(location.search).get('admin')||ls.get('dk_key')||'';
 const api=async(p,b)=>{try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}};
 const NAME={all:'Tüm ürünler',inv:'Envanterim',win:'Galibiyet Efekti',enter:'Odaya Giriş',ring:'Hücre Çerçevesi',hat:'Şapkalar',chatc:'Chat Rengi',lbc:'Sağ Üst Rengi',lbf:'Sağ Üst Fontu'};
-const SUB={all:'Mağazadaki tüm ürünler.',inv:'Sahip olduğun ürünleri buradan tak veya çıkar.',win:'Eli kazandığında odadaki herkesin ekranında animasyon oynar, adın üstte efektli yazıyla çıkar.',enter:'Odaya girdiğinde üstte adınla birlikte giriş efekti oynar.',ring:'Hücrenin içinde, isminin etrafında hareketli çerçeve durur. Bazıları yalnız kasalardan çıkar.',hat:'Hücrenin üstünde şapka görünür.',chatc:'Sohbette mesajların bu renkte görünür.',lbc:'Sağ üstteki sıralamada adın bu renkte görünür.',lbf:'Sağ üstteki sıralamada adın bu yazı tipinde görünür.'};
+const SUB={all:'Mağazadaki tüm ürünler.',inv:'Sahip olduğun ürünleri buradan tak veya çıkar.',win:'Eli kazandığında odadaki herkesin ekranında animasyon oynar, adın üstte efektli yazıyla çıkar.',enter:'Odaya girdiğinde üstte adınla birlikte giriş efekti oynar.',ring:'Hücrenin içinde, isminin etrafında hareketli çerçeve durur.',hat:'Hücrenin üstünde şapka görünür.',chatc:'Sohbette mesajların bu renkte görünür.',lbc:'Sağ üstteki sıralamada adın bu renkte görünür.',lbf:'Sağ üstteki sıralamada adın bu yazı tipinde görünür.'};
 const GRP=[['Genel',['all','inv']],['Efektler',['win','enter']],['Hücre görünümü',['ring','hat']],['Yazılar',['chatc','lbc','lbf']]];
 const ICO={all:'▦',inv:'🎒',win:'🏆',enter:'🚪',ring:'◯',hat:'🎩',chatc:'💬',lbc:'🎨',lbf:'H'},NEW=['win','ring'];
 const PL=[['7','7 gün',0],['30','30 gün',1],['U','Sınırsız',2]];
@@ -85,9 +85,9 @@ function pv(it){const c=it.cat,v=it.v;
   const bg=c==='ring'?(v==='rainbow'?RB:RC[v]?RC[v][0]:esc(v)):'#fffc',e=c==='ring'&&RC[v]?RC[v][1]:'';
   return`<div class="hw">${c==='hat'?`<span class="ht">${v}</span>`:''}<div class="rg" style="background:${bg}"><div>UMUT<br>18.829</div></div>${e?`<span class="d l">${e}</span><span class="d r">${e}</span>`:''}</div>`}
 function card(it,o,eq,now){const pl=mpl[it.id]||'30',on=eq[it.cat]===it.id,left=o?(o.exp?Math.max(1,Math.ceil((o.exp-now)/864e5))+' gün kaldı':'Sınırsız'):'';
-  return`<div class="c"><div class="pv">${it.ch?'<span class="bd">🎁 Yalnız kasadan</span>':''}${pv(it)}</div><div class="b"><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p>${o?`<div class="ow">✓ ${left}${on?' · Takılı':''}</div>`:''}
-  ${it.ch?'<div class="nc">Satılmaz, kasalardan çıkar.</div>':`<div class="pp">${PL.map(p=>`<button class="${p[0]===pl?'on':''}" data-a="pl" data-id="${it.id}" data-v="${p[0]}">${p[1]}<b>${fmt(it.p[p[2]])}</b></button>`).join('')}</div>`}
-  <div class="ac">${o?`<button class="${on?'n':'g'}" data-a="eq" data-id="${it.id}" data-s="${it.cat}" data-v="${on?'':it.id}">${on?'Çıkar':'Tak'}</button>`:''}${it.ch?'':`<button class="buy" data-a="buy" data-id="${it.id}">💎 ${o?'Süre ekle':'Satın al'}</button>`}</div></div></div>`}
+  return`<div class="c"><div class="pv">${pv(it)}</div><div class="b"><h3>${esc(it.name)}</h3><p>${esc(it.desc)}</p>${o?`<div class="ow">✓ ${left}${on?' · Takılı':''}</div>`:''}
+  <div class="pp">${PL.map(p=>`<button class="${p[0]===pl?'on':''}" data-a="pl" data-id="${it.id}" data-v="${p[0]}">${p[1]}<b>${fmt(it.p[p[2]])}</b></button>`).join('')}</div>
+  <div class="ac">${o?`<button class="${on?'n':'g'}" data-a="eq" data-id="${it.id}" data-s="${it.cat}" data-v="${on?'':it.id}">${on?'Çıkar':'Tak'}</button>`:''}<button class="buy" data-a="buy" data-id="${it.id}">💎 ${o?'Süre ekle':'Satın al'}</button></div></div></div>`}
 function draw(){
   const inv=shop.inv||[],eq=shop.eq||{},now=Date.now(),own=id=>inv.find(x=>x.id===id),ql=q.trim().toLowerCase();
   let list=shop.items;

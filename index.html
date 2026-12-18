@@ -399,7 +399,7 @@ const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
 async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k==='name'){nameShop();return}if(k==='mkt'){market();return}
   if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};return}
-  if(k==='hall'||k==='best'){go(k==='hall'?'/halloffame':'/bestplayers');return}
+  if(k==='hall'||k==='best'||k==='rec'){go(k==='hall'?'/halloffame':k==='best'?'/bestplayers':'/lastrecords');return}
   let b='',wide=false;
   if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
   else{
