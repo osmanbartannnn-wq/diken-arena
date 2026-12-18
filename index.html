@@ -126,6 +126,7 @@ input{user-select:text;-webkit-user-select:text}
 #ap .bt.g{background:#2b6cdf;border-color:#2b6cdf;color:#fff}
 #ap .bt.r{background:none;border-color:#5a2a2a;color:#ff7b72}
 #ap .bt.y{background:none;border-color:#4a3f22;color:#e3b341}
+#ap.half{top:auto;bottom:0;height:46vh;border-top:1px solid #2c3240;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0008}#ap.half .kp{display:none}#ap.half .ah{padding-top:8px;padding-bottom:8px}
 #ap .fg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#ap .fg .bt{padding:11px 6px}
 #ap .bt.n{background:none;color:#9aa4ba}
 #ap .em{color:#7d869b;text-align:center;padding:10px;font-size:13px}
@@ -473,14 +474,14 @@ $('mn').onclick=mainMenu;
 
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
-let fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rf=1,aTm=0;
+let aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rf=1,aTm=0;
 const AT=[['pl','Oyuncular'],['sk','Skinler'],['rm','Odalar'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']];
 const emp=t=>`<div class="em">${t}</div>`;
-function admOpen(){const a=$('ap');a.style.display='flex';a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
+function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('half',aHalf);a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
   clearInterval(aTm);aTm=setInterval(()=>{if($('ap').style.display!=='flex'){clearInterval(aTm);return}const f=document.activeElement;if(f&&$('ap').contains(f)&&/INPUT|SELECT/.test(f.tagName))return;adm({a:'list'})},3000)}
 function admClose(){$('ap').style.display='none';clearInterval(aTm)}
 function admWatch(room){S.room=room;S.last=room;saveS();spec=true;best=0;snap=null;disp=new Map();$('cl').innerHTML='';live=false;
-  send({t:'join',room,name:S.name||(acc&&acc.name)||'Yönetici',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ});hideMsg();admClose()}
+  send({t:'join',room,name:S.name||(acc&&acc.name)||'Yönetici',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ});hideMsg();if(!aHalf)admClose()}
 function hfRead(){if($('hr')){hf.room=+$('hr').value;hf.kind=$('hk').value;hf.name=$('hn').value;hf.score=$('hs').value}}
 function admDraw(){
   const d=admD,a=$('ap');if(!d||a.style.display!=='flex')return;
@@ -542,7 +543,7 @@ function admDraw(){
        <div class="bx"><h3>Gold verilenler (${d.golds.length})</h3>${d.golds.map(e=>`<div class="pl"><span>${esc(e)}</span><button class="bt n f0" data-x="gdel" data-v="${esc(e)}">Al</button></div>`).join('')||emp('Kimse yok.')}</div>`;
   else b='';
   const live2=d.rl.filter(r=>r.c>0).length;
-  a.innerHTML=`<div class="ah"><b>Yönetim Paneli</b><span><button data-x="ref">Yenile</button> <button data-x="close">Kapat</button></span></div>
+  a.innerHTML=`<div class="ah"><b>Yönetim Paneli</b><span><button data-x="half">${aHalf?'▲ Tam':'▼ Yarım'}</button> <button data-x="ref">Yenile</button> <button data-x="close">Kapat</button></span></div>
     <div class="kp"><div><b>${d.players.length}</b>Çevrimiçi</div><div><b>${live2}</b>Dolu oda</div><div><b>${d.bans.length}</b>Banlı</div><div><b>${d.golds.length}</b>Gold</div></div>
     <div class="tb">${AT.map(t=>`<button class="${aT===t[0]?'on':''}" data-x="tab" data-v="${t[0]}">${t[1]}${t[0]==='sk'&&d.skp?' ('+d.skp+')':''}</button>`).join('')}</div><div class="bd">${amsg2?'<div class="am">'+esc(amsg2)+'</div>':''}${b}</div>`}
 $('ap').addEventListener('click',e=>{
@@ -581,6 +582,7 @@ $('ap').addEventListener('click',e=>{
   else if(x==='hed'){const[n,k]=v.split(':'),o=admD.hall[n][k];hf={room:+n,kind:k,name:o.name,score:String(o.score)};admDraw()}
   else if(x==='hdel')adm({a:'hdel',room:+v.split(':')[0],kind:v.split(':')[1]});
   else if(x==='hclr'){if(confirm('Tüm onur tablosu silinsin mi?'))adm({a:'hclr'})}
+  else if(x==='half'){aHalf=!aHalf;ls.set('dk_half',aHalf?'1':'0');$('ap').classList.toggle('half',aHalf);admDraw()}
   else if(x==='fun'){const[k,n]=v.split(':');if(k==='roulette'&&!confirm('Odadaki rastgele biri 3 sn sonra elenecek. Devam?'))return;if(k==='melt'&&!confirm('Odadaki herkesin skoru yarıya insin mi?'))return;const o=$('fo');fnr=o?+o.value:fnr;adm({a:'fun',k,n,room:fnr})}
   else if(x==='pf'){adm({a:v,id:aSel})}
   else if(x==='annq'){adm({a:'announce',x:v})}
