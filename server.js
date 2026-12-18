@@ -3,9 +3,9 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
-const W = 5000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 25;
+const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 25;
 const GOLD_START = 50e6, GOLD_CAP = 10000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000;   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
-const FOOD_N = 1100, FOOD_M = 2, THORN_M = 150, THORN_N = 16, EJ_M = 16, EJ_COST = 18;
+const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = 25000, gk = m => Math.max(0, 1 - m / FOOD_FULL);   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
 const hy = (a, b) => Math.sqrt(a * a + b * b);   // Math.hypot'tan çok daha hızlı
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
