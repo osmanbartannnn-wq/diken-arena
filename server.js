@@ -3,10 +3,11 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
-const W = 5000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 16;
+const W = 5000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 25;
 const GOLD_START = 50e6, GOLD_CAP = 10000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000;   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const FOOD_N = 1100, FOOD_M = 2, THORN_M = 150, THORN_N = 16, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = 25000, gk = m => Math.max(0, 1 - m / FOOD_FULL);   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
+const hy = (a, b) => Math.sqrt(a * a + b * b);   // Math.hypot'tan çok daha hızlı
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mergeT = m => Math.min(40000, 12000 + m * 8);
 let uid = 0, pid = 0;
@@ -32,7 +33,9 @@ async function flush() {
     catch (e) { dirty = true; console.error('neon kayıt hatası', e.message); }
     flushing = false; return;
   }
-  try { fs.mkdirSync(DATA_DIR, { recursive: true }); const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(db)); fs.renameSync(t, DB_FILE); } catch (e) { console.error('kayıt hatası', e.message); }
+  flushing = true;
+  try { fs.mkdirSync(DATA_DIR, { recursive: true }); const t = DB_FILE + '.tmp'; await fs.promises.writeFile(t, JSON.stringify(db)); await fs.promises.rename(t, DB_FILE); } catch (e) { dirty = true; console.error('kayıt hatası', e.message); }
+  flushing = false;
 }
 setInterval(flush, 3000);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, async () => { for (let i = 0; i < 30 && flushing; i++) await new Promise(r => setTimeout(r, 100)); await flush(); process.exit(0); });
@@ -199,7 +202,11 @@ const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
 function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
 const vipGold = p => !!(p.adm || p.goldT || (p.email && db.golds.includes(p.email)));   // sınırsız ve bedava
 const isGold = p => vipGold(p) || (p.email && goldBal(p.email) > 0);
-const snd = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
+const snd = (ws, o) => {
+  if (ws.readyState !== 1) return;
+  if (typeof o === 'object' && o.t === 's' && ws.bufferedAmount > 131072) return;   // istemci yetişemiyorsa eski kareyi atla
+  ws.send(typeof o === 'string' ? o : JSON.stringify(o));
+};
 const bc = (r, o) => { const s = JSON.stringify(o); for (const q of r.ps) snd(q.ws, s); };
 const mkFood = () => ({ x: rnd(20, W - 20), y: rnd(20, W - 20), h: rnd(0, 360) | 0 });
 const mkThorn = (x, y) => ({ id: ++uid, x: x ?? rnd(200, W - 200), y: y ?? rnd(200, W - 200), vx: 0, vy: 0, n: 0 });
@@ -259,7 +266,7 @@ function split(p) {
   for (const c of [...p.cells]) {
     if (p.cells.length >= MAXC) break;
     if (c.m < 40) continue;
-    const dx = p.tx - c.x, dy = p.ty - c.y, d = Math.hypot(dx, dy) || 1, h = c.m / 2;
+    const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1, h = c.m / 2;
     c.m = h; const n = mkCell(c.x, c.y, h); n.vx = dx / d * 750; n.vy = dy / d * 750;
     c.mg = n.mg = now + mergeT(h); p.cells.push(n);
   }
@@ -270,7 +277,7 @@ function eject(p) {
   const w = rooms[p.room].world; if (!w) return;
   for (const c of p.cells) {
     if (c.m < 40 || w.pel.length > 600) continue;
-    const dx = p.tx - c.x, dy = p.ty - c.y, d = Math.hypot(dx, dy) || 1, r = R(c.m);
+    const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1, r = R(c.m);
     c.m -= EJ_COST;
     w.pel.push({ x: c.x + dx / d * r, y: c.y + dy / d * r, vx: dx / d * 620 + rnd(-30, 30), vy: dy / d * 620 + rnd(-30, 30), age: 0 });
   }
@@ -303,12 +310,12 @@ function think(b, all, w) {
   for (const q of all) {
     if (q === b) continue;
     for (const c of q.cells) {
-      const dx = c.x - bx, dy = c.y - by, d = Math.hypot(dx, dy) || 1;
+      const dx = c.x - bx, dy = c.y - by, d = hy(dx, dy) || 1;
       if (c.m > top * 1.25 && d < rr + R(c.m) + 400) { fx -= dx / d; fy -= dy / d; threat = true; }
       else if (top > c.m * 1.3 && d < pd && d < 900) { pd = d; prey = c; }
     }
   }
-  if (threat) { const l = Math.hypot(fx, fy) || 1; b.tx = clamp(bx + fx / l * 700, 0, W); b.ty = clamp(by + fy / l * 700, 0, W); return; }
+  if (threat) { const l = hy(fx, fy) || 1; b.tx = clamp(bx + fx / l * 700, 0, W); b.ty = clamp(by + fy / l * 700, 0, W); return; }
   if (prey) {
     b.tx = prey.x; b.ty = prey.y;
     if (top > prey.m * 2.6 && pd < rr * 3.5 && Math.random() < .12) split(b);
@@ -317,7 +324,7 @@ function think(b, all, w) {
   let best = null, bd = 600;
   for (const f of w.food) { const d = Math.abs(f.x - bx) + Math.abs(f.y - by); if (d < bd) { bd = d; best = f; } }
   if (best) { b.tx = best.x; b.ty = best.y; return; }
-  if (Math.hypot(b.tx - bx, b.ty - by) < 80 || Math.random() < .08) { b.tx = rnd(100, W - 100); b.ty = rnd(100, W - 100); }
+  if (hy(b.tx - bx, b.ty - by) < 80 || Math.random() < .08) { b.tx = rnd(100, W - 100); b.ty = rnd(100, W - 100); }
 }
 
 function tickRoom(r) {
@@ -342,7 +349,7 @@ function tickRoom(r) {
     for (const c of p.cells) {
       if (gold) c.m *= (vipGold(p) ? 1.02 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
       if (p.fz) { c.vx = c.vy = 0; continue; }
-      const dx = p.tx - c.x, dy = p.ty - c.y, d = Math.hypot(dx, dy) || 1;
+      const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
       c.vx *= .88; c.vy *= .88;
@@ -351,7 +358,7 @@ function tickRoom(r) {
     const cs = p.cells;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
       const a = cs[i], b = cs[j]; if (a.dead || b.dead) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, ra = R(a.m), rb = R(b.m);
+      const dx = b.x - a.x, dy = b.y - a.y, d = hy(dx, dy) || .01, ra = R(a.m), rb = R(b.m);
       if (d >= ra + rb) continue;
       if (now >= a.mg && now >= b.mg) {
         if (a.m + b.m < CAP && d < Math.max(ra, rb) * .75) { const big = a.m >= b.m ? a : b, sm = big === a ? b : a; big.m += sm.m; sm.dead = true; }
@@ -369,7 +376,8 @@ function tickRoom(r) {
     const A = cl[i], B = cl[j]; if (A.p === B.p || A.c.dead || B.c.dead) continue;
     const big = A.c.m > B.c.m ? A : B, sm = big === A ? B : A;
     if (big.c.m < sm.c.m * 1.25) continue;
-    if (Math.hypot(A.c.x - B.c.x, A.c.y - B.c.y) < R(big.c.m) - R(sm.c.m) * .45) { big.c.m += sm.c.m; sm.c.dead = true; }
+    { const rb = R(big.c.m); if (Math.abs(A.c.x - B.c.x) > rb || Math.abs(A.c.y - B.c.y) > rb) continue; }
+    if (hy(A.c.x - B.c.x, A.c.y - B.c.y) < R(big.c.m) - R(sm.c.m) * .45) { big.c.m += sm.c.m; sm.c.dead = true; }
   }
 
   // yem, fırlatılan yem, diken
@@ -378,31 +386,31 @@ function tickRoom(r) {
     if (c.dead) continue; const r2 = R(c.m);
     for (let i = food.length - 1; i >= 0; i--) {
       const f = food[i];
-      if (Math.abs(f.x - c.x) < r2 && Math.abs(f.y - c.y) < r2 && Math.hypot(f.x - c.x, f.y - c.y) < r2) { c.m += FOOD_M * gk(c.m); food[i] = food[food.length - 1]; food.pop(); }
+      if (Math.abs(f.x - c.x) < r2 && Math.abs(f.y - c.y) < r2 && hy(f.x - c.x, f.y - c.y) < r2) { c.m += FOOD_M * gk(c.m); food[i] = food[food.length - 1]; food.pop(); }
     }
   }
   for (let i = w.pel.length - 1; i >= 0; i--) {
     const q = w.pel[i]; q.x = clamp(q.x + q.vx * DT, 0, W); q.y = clamp(q.y + q.vy * DT, 0, W); q.vx *= .9; q.vy *= .9; q.age++;
     let used = false;
     for (const t of w.thorn) {
-      if (Math.hypot(t.x - q.x, t.y - q.y) < R(THORN_M) + 8) {
+      if (hy(t.x - q.x, t.y - q.y) < R(THORN_M) + 8) {
         used = true;
         if (++t.n >= 7) {
           t.n = 0;
-          if (w.thorn.length < 40) { let dx = q.vx, dy = q.vy, d = Math.hypot(dx, dy); if (d < 1) { dx = rnd(-1, 1); dy = rnd(-1, 1); d = Math.hypot(dx, dy) || 1; } const nt = mkThorn(t.x, t.y); nt.vx = dx / d * 900; nt.vy = dy / d * 900; w.thorn.push(nt); }
+          if (w.thorn.length < 40) { let dx = q.vx, dy = q.vy, d = hy(dx, dy); if (d < 1) { dx = rnd(-1, 1); dy = rnd(-1, 1); d = hy(dx, dy) || 1; } const nt = mkThorn(t.x, t.y); nt.vx = dx / d * 900; nt.vy = dy / d * 900; w.thorn.push(nt); }
         }
         break;
       }
     }
     if (!used && q.age >= 6) for (const { c } of cl) {
       if (c.dead) continue;
-      if (Math.hypot(c.x - q.x, c.y - q.y) < R(c.m)) { c.m += EJ_M * gk(c.m); used = true; break; }
+      if (hy(c.x - q.x, c.y - q.y) < R(c.m)) { c.m += EJ_M * gk(c.m); used = true; break; }
     }
     if (used) { w.pel[i] = w.pel[w.pel.length - 1]; w.pel.pop(); }
   }
   for (const t of w.thorn) if (t.vx || t.vy) {
     t.x = clamp(t.x + t.vx * DT, 60, W - 60); t.y = clamp(t.y + t.vy * DT, 60, W - 60); t.vx *= .88; t.vy *= .88;
-    if (Math.hypot(t.vx, t.vy) < 8) t.vx = t.vy = 0;
+    if (hy(t.vx, t.vy) < 8) t.vx = t.vy = 0;
   }
   for (let i = w.thorn.length - 1; i >= 0; i--) {
     const t = w.thorn[i];
@@ -410,7 +418,7 @@ function tickRoom(r) {
       let hit = false;
       for (const c of [...p.cells]) {
         if (c.dead || c.m < THORN_M * 1.15) continue;
-        if (Math.hypot(c.x - t.x, c.y - t.y) < R(c.m) - R(THORN_M) * .3) { explode(p, c, now); hit = true; break; }
+        if (hy(c.x - t.x, c.y - t.y) < R(c.m) - R(THORN_M) * .3) { explode(p, c, now); hit = true; break; }
       }
       if (hit) { w.thorn.splice(i, 1); break; }
     }
@@ -439,6 +447,7 @@ function snapshots(r, all, now) {
     const arr = all.map(p => [p, tot(p)]).sort((a, b) => b[1] - a[1]).slice(0, 18);
     w.lb = arr.map(a => [a[0].id, a[0].name, (a[0].fx && a[0].fx.lbc) || 0, (a[0].fx && a[0].fx.lbf) || 0]); w.lead = arr[0] ? arr[0][0] : null;
   }
+  if (r.ps.size > 4 && (w.tk & 1)) return;   // kalabalık odada her 2 tickte bir gönder: CPU ve bant genişliği yarıya iner
   const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null; let n = 0, sp = 0; for (const q of r.ps) q.spec ? sp++ : n++;
   for (const p of r.ps) {
     const src = p.alive ? p : (p.spec && w.lead && w.lead.alive ? w.lead : null);
@@ -575,6 +584,13 @@ function onMsg(ws, m) {
     case 'split': if (p.alive) split(p); break;
     case 'ej': if (p.alive && m.on) eject(p); break;
     case 'gold': if (p.alive && m.on && isGold(p)) p.goldAt = Date.now(); break;   // basılı tutma sinyali 350ms içinde yenilenmezse büyüme durur
+    case 'prof': {   // oyundayken isim/skin değiştir
+      const now = Date.now(); if (now - (p.pfAt || 0) < 1000) break; p.pfAt = now;
+      const nm = String(m.name || '').replace(/[<>]/g, '').trim().slice(0, 14);
+      if (nm) p.name = nm;
+      p.skin = skinFor(m.skin, p.email);
+      break;
+    }
     case 'chat': chat(p, m.x); break;
     case 'adm': if (p.adm) admin(p, m); break;
   }
