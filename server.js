@@ -13,7 +13,7 @@ const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot
 
 // ---------- kalıcı veri ----------
 const DB_FILE = path.join(DATA_DIR, 'data.json');
-let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {} };
+let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {}, nextPid: 750 };   // nextPid: bir sonraki profil kodu (750'den başlar)
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch { }
 let dirty = false; const save = () => { dirty = true; };
 
@@ -52,8 +52,25 @@ async function initDb() {
 }
 const IMG_TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const newId = () => crypto.randomBytes(5).toString('hex');
-function pidOf(e) { const a = db.acc[e]; if (!a) return ''; if (!a.pid) { a.pid = newId(); save(); } return a.pid; }
-function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid) return e; return null; }
+const isNum = p => /^\d+$/.test(p || '');
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();   // bu hesabın profil kodu her zaman 1
+function pidOf(e) {   // profil kodu: yönetici 1, diğerleri 750, 751, 752 ... (kayıt sırasına göre)
+  const a = db.acc[e]; if (!a) return '';
+  if (ADMIN_EMAIL && e === ADMIN_EMAIL && a.pid !== '1') {
+    if (a.pid && !a.opid) a.opid = a.pid;
+    if (a.pid === String(db.nextPid - 1)) db.nextPid--;   // az önce alınmış numarayı geri ver
+    a.pid = '1'; save(); return '1';
+  }
+  if (!isNum(a.pid)) { if (a.pid) a.opid = a.pid; a.pid = String(db.nextPid++); save(); }   // eski rastgele kod opid olarak kalır, eski linkler çalışmaya devam eder
+  return a.pid;
+}
+function migratePids() {   // kodu olmayan / eski tip kodlu hesaplara sırayla numara ver
+  if (!(db.nextPid >= 750)) db.nextPid = 750;
+  if (ADMIN_EMAIL && db.acc[ADMIN_EMAIL]) pidOf(ADMIN_EMAIL);   // önce yönetici hesabı
+  const old = Object.keys(db.acc).filter(e => !isNum(db.acc[e].pid)).sort((a, b) => (db.acc[a].at || 0) - (db.acc[b].at || 0));
+  for (const e of old) pidOf(e);
+}
+function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid || db.acc[e].opid === pid) return e; return null; }
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || p.adm || !p.email || !db.acc[p.email]) return;
   const a = db.acc[p.email]; pidOf(p.email);
@@ -123,7 +140,7 @@ async function authApi(p, b, ip) {
     if (db.acc[email]) return { err: 'Bu e-posta zaten kayıtlı.' };
     const name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 14) || email.split('@')[0].slice(0, 14);
     const salt = crypto.randomBytes(8).toString('hex');
-    if (!MAIL_ON) { db.acc[email] = { salt, h: hp(pass, salt), name }; save(); return { token: newTok(email), email, name }; }
+    if (!MAIL_ON) { db.acc[email] = { salt, h: hp(pass, salt), name, at: Date.now() }; pidOf(email); save(); return { token: newTok(email), email, name }; }
     const old = pend[email]; if (old && Date.now() - old.at < 60000) return { err: 'Yeni kod için 1 dakika bekle.' };
     const code = newCode(); f.n++;
     pend[email] = { salt, h: hp(pass, salt), name, code, at: Date.now(), exp: Date.now() + 600000, n: 0 };
@@ -137,7 +154,7 @@ async function authApi(p, b, ip) {
     if (q.code !== String(b.code || '').trim()) { f.n++; return { err: 'Kod hatalı.' }; }
     delete pend[email];
     if (db.acc[email]) return { err: 'Bu e-posta zaten kayıtlı.' };
-    db.acc[email] = { salt: q.salt, h: q.h, name: q.name, ver: 1 }; save();
+    db.acc[email] = { salt: q.salt, h: q.h, name: q.name, ver: 1, at: Date.now() }; pidOf(email); save();
     return { token: newTok(email), email, name: q.name };
   }
   if (p === '/api/forgot') {
@@ -598,8 +615,8 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  if (/^\/p\/[0-9a-f]{10}$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const mp = /^\/api\/profile\/([0-9a-f]{10})$/.exec(p);
+  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);
   if (mp) {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), all = a.wins || [];
@@ -665,5 +682,6 @@ wss.on('connection', (ws, req) => {
   ws.on('error', () => { });
 });
 initDb().then(() => {
+  migratePids();
   server.listen(PORT, '0.0.0.0', () => console.log('Diken Arena :' + PORT + (ADMIN_KEY ? '' : ' (ADMIN_KEY tanımlı değil!)') + (MAIL_ON ? ' [e-posta açık]' : ' [e-posta kapalı: BREVO_KEY/MAIL_FROM yok]')));
 }).catch(e => { console.error('Neon başlatılamadı, çıkılıyor:', e.message); process.exit(1); });
