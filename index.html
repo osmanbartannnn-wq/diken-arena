@@ -205,7 +205,7 @@ addEventListener('resize',rs);rs();
 const go=u=>{const w=window.open(u,'_blank');if(!w)location.href=u};
 const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function ov(html,wide){document.body.classList.add('menu');$('msg').innerHTML='<div class="card'+(wide?' w':'')+'">'+html+'</div>';$('msg').style.display='flex'}
-function fitLw(){const l=document.querySelector('.lw');if(!l)return;const big=!!S.o.big||innerWidth<760;l.classList.toggle('stk',big);l.style.zoom=big?1:Math.max(.38,Math.min(1,(innerWidth-16)/940))}
+function fitLw(){const l=document.querySelector('.lw');if(!l)return;const big=!!S.o.big;l.classList.toggle('stk',big);l.style.zoom=big?1:Math.max(.38,Math.min(1,(innerWidth-16)/940))}
 addEventListener('resize',fitLw);
 function hideMsg(){$('msg').style.display='none';document.body.classList.remove('menu')}
 

@@ -96,7 +96,7 @@ fetch('/api/name/buy',{method:'POST',headers:{'Content-Type':'application/json'}
 return true}
 function ctr(){var h=find();if(!h)return;var box=h.children.length>3?h:(h.parentElement||h);var bs=box.querySelectorAll('button');for(var i=0;i<bs.length;i++){var b=bs[i];if(b.textContent.trim()!=='Sil'||b.dataset.c)continue;var r=b.parentElement;if(!r||r===box)continue;b.dataset.c=1;r.style.cssText+=';display:block;position:relative;text-align:center;padding-left:60px;padding-right:60px';b.style.cssText+=';position:absolute;right:8px;top:50%;transform:translateY(-50%)'}}
 var t2=0,iv2=setInterval(function(){ctr();if(++t2>80)clearInterval(iv2)},300);
-var t=0,iv=setInterval(function(){if(mount()||++t>80)clearInterval(iv)},300)})();</script>`;
+var t=0,iv=setInterval(function(){if(mount()||++t>80)clearInterval(iv)},300)})();</script><script src="/social.js"></script>`;
 const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k) return pidOf(e); } return undefined; };
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || !p.email || !db.acc[p.email]) return;
@@ -695,6 +695,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  if (p === '/social.js') return fs.readFile(path.join(__dirname, 'social.js'), (e, d) => { if (e) { res.writeHead(404); return res.end(''); } res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); const h = d.toString('utf8'); res.end(/<\/body>/i.test(h) ? h.replace(/<\/body>/i, () => PROFILE_INJECT + '</body>') : h + PROFILE_INJECT); });
   const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);
@@ -702,6 +703,7 @@ const server = http.createServer(async (req, res) => {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), all = a.wins || [];
     const wins = (own ? all : all.filter(x => !x.hid)).slice(0, 300).map(x => ({ room: x.room, score: x.score, at: x.at, hid: x.hid ? 1 : 0 }));
+    if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
     return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: ok.map(s => ({ id: s.id, name: s.name })), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST } : {}) });
@@ -728,6 +730,57 @@ const server = http.createServer(async (req, res) => {
     if (b.on && !w.hid) { if (goldBal(t.e) < HIDE_COST) return J({ err: 'Yeterli Gold yok.' }); t.a.gold -= HIDE_COST; w.hid = 1; }
     else if (!b.on) delete w.hid;
     save(); return J({ ok: 1, gold: Math.round(goldBal(t.e)) });
+  }
+  // ---- Takip, mesaj, sayfa gizleme ----
+  const MS = () => db.msgs || (db.msgs = []), clean = (x, n) => String(x || '').replace(/[<>]/g, '').trim().slice(0, n);
+  const who = e => ({ name: db.acc[e].name, pid: pidOf(e) });
+  const followersOf = e => Object.keys(db.acc).filter(k => (db.acc[k].following || []).includes(e));
+  if (p === '/api/social') {
+    const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
+    const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), hid = !!a.hide && !own;
+    return J({ name: a.name, own, login: !!t, hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? MS().filter(m => m.to === e && !m.read).length : 0 });
+  }
+  if (p === '/api/social/list') {
+    const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ list: [] });
+    const t = accOf(u.searchParams.get('token')); if (db.acc[e].hide && !(t && t.e === e)) return J({ list: [] });
+    const ls = u.searchParams.get('kind') === 'following' ? (db.acc[e].following || []) : followersOf(e);
+    return J({ list: ls.filter(k => db.acc[k]).slice(0, 300).map(who) });
+  }
+  if (req.method === 'POST' && p === '/api/follow') {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    const e = emailByPid(String(b.pid || '')); if (!e || !db.acc[e]) return J({ err: 'Profil bulunamadı.' });
+    if (e === t.e) return J({ err: 'Kendini takip edemezsin.' });
+    const f = t.a.following = t.a.following || [], i = f.indexOf(e);
+    if (b.on && i < 0) { if (f.length >= 500) return J({ err: 'En fazla 500 kişi takip edebilirsin.' }); f.push(e); }
+    else if (!b.on && i >= 0) f.splice(i, 1);
+    save(); return J({ ok: 1, isFollowing: f.includes(e), followers: followersOf(e).length });
+  }
+  if (req.method === 'POST' && p === '/api/page/hide') {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    if (b.on) t.a.hide = 1; else delete t.a.hide;
+    save(); return J({ ok: 1, hidden: t.a.hide ? 1 : 0 });
+  }
+  if (req.method === 'POST' && p === '/api/msg/send') {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Mesaj göndermek için giriş yapmalısın.' });
+    const e = emailByPid(String(b.pid || '')); if (!e || !db.acc[e]) return J({ err: 'Kullanıcı bulunamadı.' });
+    if (e === t.e) return J({ err: 'Kendine mesaj gönderemezsin.' });
+    const tx = clean(b.text, 300); if (!tx) return J({ err: 'Mesaj boş olamaz.' });
+    const now = Date.now(); if (now - (t.a.lastMsg || 0) < 3000) return J({ err: 'Çok hızlı, biraz bekle.' });
+    t.a.lastMsg = now;
+    const box = MS().filter(m => m.to === e); if (box.length >= 150) { const old = box[0]; db.msgs = MS().filter(m => m !== old); }
+    MS().push({ id: now.toString(36) + Math.random().toString(36).slice(2, 6), from: t.e, to: e, text: tx, at: now, read: 0 });
+    save(); return J({ ok: 1 });
+  }
+  if (p === '/api/msg/inbox') {
+    const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    const l = MS().filter(m => m.to === t.e && db.acc[m.from]).sort((a, b) => b.at - a.at).slice(0, 100);
+    return J({ msgs: l.map(m => ({ id: m.id, from: who(m.from), text: m.text, at: m.at, read: m.read ? 1 : 0 })) });
+  }
+  if (req.method === 'POST' && (p === '/api/msg/read' || p === '/api/msg/del')) {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    if (p === '/api/msg/read') MS().forEach(m => { if (m.to === t.e) m.read = 1; });
+    else db.msgs = MS().filter(m => !(m.to === t.e && m.id === b.id));
+    save(); return J({ ok: 1 });
   }
   const mi = /^\/api\/skin\/img\/([0-9a-f]{10})$/.exec(p);
   if (mi) {   // onaylı skin herkese açık; bekleyen skin sadece sahibine ve yöneticiye
