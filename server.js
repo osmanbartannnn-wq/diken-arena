@@ -609,6 +609,94 @@ function setScore(f, n) {
   n = clamp(Math.round(n) || 0, 10, CAP * .9 * MAXC); const k = Math.ceil(n / (CAP * .9)), b = f.cells[0], now = Date.now();
   f.cells = []; for (let i = 0; i < k; i++) { const c = mkCell(clamp(b.x + rnd(-40, 40), 0, W), clamp(b.y + rnd(-40, 40), 0, W), n / k); c.mg = now + mergeT(n / k); f.cells.push(c); }
 }
+// ---------- eğlence (yönetici) ----------
+const FUN_WFX = ['gold', 'fw', 'bolt', 'fire', 'neon', 'gal', 'dia'];
+const pickOf = a => a[Math.floor(Math.random() * a.length)];
+const funAll = r => [...r.ps, ...(r.world ? r.world.bots : [])].filter(q => q.alive && !q.adm && !q.spec && q.cells.length);
+const funAnn = (r, x) => bc(r, { t: 'ann', x: String(x).slice(0, 100) });
+const bigCell = q => q.cells.reduce((x, y) => x.m > y.m ? x : y);
+const FUN_WHEEL = ['food', 'thorn', 'fling', 'scatter', 'swap', 'boom', 'statue', 'melt', 'lottery'];
+function fun(p, a) {
+  const n = clamp(parseInt(a.room) || p.room, 1, NR), r = rooms[n], w = r.world, now = Date.now();
+  if (!w) return 'FFA-' + n + ' şu an boş.';
+  const ps = funAll(r), hum = ps.filter(q => !q.isBot), par = a.n;
+  switch (a.k) {
+    case 'food': {
+      if (!ps.length) { for (let i = 0; i < 300; i++) w.food.push(mkFood()); }
+      else for (const q of ps) { const c = bigCell(q); for (let i = 0; i < 40; i++) w.food.push({ x: clamp(c.x + rnd(-700, 700), 20, W - 20), y: clamp(c.y + rnd(-700, 700), 20, W - 20), h: rnd(0, 360) | 0 }); }
+      funAnn(r, '🍕 YEM YAĞMURU! Herkes doysun!'); return 'FFA-' + n + ': yem yağmuru.';
+    }
+    case 'thorn': {
+      for (let i = 0; i < 14; i++) w.thorn.push(mkThorn());
+      funAnn(r, '🌵 DİKEN YAĞMURU! Dikkat edin!'); return 'FFA-' + n + ': +14 diken.';
+    }
+    case 'fling': {
+      for (const q of ps) { const an = rnd(0, 6.283); for (const c of q.cells) { c.vx = Math.cos(an) * 1800; c.vy = Math.sin(an) * 1800; } }
+      funAnn(r, '🚀 FIRLATMA! Herkes bir yöne uçtu!'); return ps.length + ' oyuncu fırlatıldı.';
+    }
+    case 'scatter': {
+      for (const q of ps) { const bx = rnd(300, W - 300), by = rnd(300, W - 300); for (const c of q.cells) { c.x = clamp(bx + rnd(-40, 40), 0, W); c.y = clamp(by + rnd(-40, 40), 0, W); } q.tx = bx; q.ty = by; }
+      funAnn(r, '🌀 IŞINLANMA! Herkes rastgele bir yere düştü!'); return ps.length + ' oyuncu ışınlandı.';
+    }
+    case 'swap': {
+      if (ps.length < 2) return 'Takas için en az 2 oyuncu lazım.';
+      const i = Math.floor(Math.random() * ps.length); let j = Math.floor(Math.random() * (ps.length - 1)); if (j >= i) j++;
+      const A = ps[i], B = ps[j], ta = tot(A), tb = tot(B); setScore(A, tb); setScore(B, ta);
+      funAnn(r, '🔁 ' + A.name + ' ↔ ' + B.name + ' skorlarını takas etti!'); return A.name + ' ↔ ' + B.name;
+    }
+    case 'lottery': {
+      if (!hum.length) return 'Piyango için odada oyuncu yok.';
+      const q = pickOf(hum), v = clamp(parseInt(par) || 100000, 1000, 1e6); bigCell(q).m += v;
+      funAnn(r, '🎰 PİYANGO! ' + q.name + ' +' + v.toLocaleString('tr-TR') + ' kazandı!'); return 'Piyango: ' + q.name;
+    }
+    case 'statue': {
+      const secs = clamp(parseInt(par) || 6, 3, 15), fr = ps.filter(q => !q.fz);
+      for (const q of fr) q.fz = true;
+      funAnn(r, '🗿 HEYKEL OYUNU! ' + secs + ' sn kıpırdama!');
+      setTimeout(() => { for (const q of fr) q.fz = false; funAnn(r, '🏃 Hareket serbest!'); }, secs * 1000);
+      return fr.length + ' oyuncu ' + secs + ' sn donduruldu.';
+    }
+    case 'boom': {
+      for (const q of ps) explode(q, bigCell(q), now);
+      funAnn(r, '💥 BÜYÜK PATLAMA! Herkes parçalandı!'); return ps.length + ' oyuncu patladı.';
+    }
+    case 'melt': {
+      for (const q of ps) for (const c of q.cells) c.m = Math.max(START, c.m * .5);
+      funAnn(r, '🫠 ERİME! Herkes yarıya indi!'); return 'Herkes yarıya indi.';
+    }
+    case 'gift': {
+      const v = clamp(parseInt(par) || 5000, 100, 1e5); for (const q of ps) bigCell(q).m += v;
+      funAnn(r, '🎁 HEDİYE! Herkese +' + v.toLocaleString('tr-TR') + ' skor!'); return ps.length + ' oyuncuya hediye.';
+    }
+    case 'diarain': {
+      const v = clamp(parseInt(par) || 50, 1, 1000); let c = 0;
+      for (const q of hum) if (q.email && db.acc[q.email]) { db.acc[q.email].dia = (db.acc[q.email].dia || 0) + v; c++; }
+      if (c) save(); funAnn(r, '💎 ELMAS YAĞMURU! Giriş yapanlara +' + v + ' elmas!'); return c + ' hesaba +' + v + ' elmas.';
+    }
+    case 'king': {
+      if (!ps.length) return 'Odada oyuncu yok.';
+      const top = ps.reduce((x, y) => tot(x) > tot(y) ? x : y);
+      funAnn(r, '👑 KRAL: ' + top.name + ' (' + Math.round(tot(top)).toLocaleString('tr-TR') + ') — AVLAYIN!'); return 'Kral: ' + top.name;
+    }
+    case 'roulette': {
+      if (!hum.length) return 'Rulet için odada oyuncu yok.';
+      const q = pickOf(hum); funAnn(r, '🎯 RULET: ' + q.name + ' seçildi... 3 sn!');
+      setTimeout(() => { if (q.alive) { die(q); funAnn(r, '💀 ' + q.name + ' elendi!'); } else funAnn(r, '😮 ' + q.name + ' kaçtı!'); }, 3000);
+      return 'Rulet: ' + q.name;
+    }
+    case 'fx': {
+      const k = FUN_WFX.includes(par) ? par : pickOf(FUN_WFX), top = ps.length ? Math.round(tot(ps.reduce((x, y) => tot(x) > tot(y) ? x : y))) : 0;
+      bc(r, { t: 'wfx', k, n: '🎆 Gösteri Zamanı', s: top, r: n }); return 'Efekt: ' + k;
+    }
+    case 'coin': funAnn(r, '🪙 ' + pickOf(['YAZI', 'TURA']) + '!'); return '';
+    case 'dice': funAnn(r, '🎲 Zar: ' + (1 + Math.floor(Math.random() * 6)) + '!'); return '';
+    case 'wheel': {
+      const k = pickOf(FUN_WHEEL); funAnn(r, '🎡 ÇILGIN ÇARK: ' + k.toUpperCase() + '!');
+      return 'Çark: ' + k + ' — ' + fun(p, { room: n, k });
+    }
+  }
+  return '';
+}
 function admin(p, a) {
   const f = a.id ? findP(a.id) : null, now = Date.now(), rn = clamp(parseInt(a.room) || 1, 1, NR);
   const tgt = f && !f.adm; let msg = '';
@@ -653,6 +741,10 @@ function admin(p, a) {
     case 'skinok': { const k = db.skins[a.id]; if (k && k.status === 'pending') { k.status = 'ok'; save(); msg = 'Skin onaylandı.'; } } break;
     case 'skinno': { const k = db.skins[a.id]; if (k && k.status !== 'no') { k.status = 'no'; skinFile(k); save(); msg = 'Skin reddedildi/kaldırıldı.'; } } break;
     case 'goldamt': { const e = String(a.email || '').trim().toLowerCase(), ac = db.acc[e]; if (!ac) msg = 'Bu e-posta ile hesap bulunamadı.'; else { goldBal(e); ac.gold = Math.max(0, ac.gold + clamp(Math.round(+a.n) || 0, -1e12, 1e12)); save(); msg = 'Gold · ' + e + ' yeni bakiye: ' + Math.round(ac.gold).toLocaleString('tr-TR'); } } break;
+    case 'fun': msg = fun(p, a) || ''; break;
+    case 'pfling': if (tgt && f.alive) { const an = rnd(0, 6.283); for (const c of f.cells) { c.vx = Math.cos(an) * 2200; c.vy = Math.sin(an) * 2200; } } break;
+    case 'ptp': if (tgt && f.alive) { const bx = rnd(300, W - 300), by = rnd(300, W - 300); for (const c of f.cells) { c.x = clamp(bx + rnd(-40, 40), 0, W); c.y = clamp(by + rnd(-40, 40), 0, W); } f.tx = bx; f.ty = by; } break;
+    case 'pboom': if (tgt && f.alive) explode(f, bigCell(f), now); break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = now + ROUND; break;
   }
   snd(p.ws, { ...adminData(), msg });
