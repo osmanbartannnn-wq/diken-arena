@@ -222,7 +222,7 @@ try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
 S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0,nis:1},S.o||{});
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
 if(S.nv2!==1){S.o.nis=1;S.nv2=1;saveS()}   // nişan imleci bir kereliğine açılır (eski kayıtlı 'kapalı' ayar yüzünden imleç görünmüyordu)
-const KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);
+let KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);else KEYQ=ls.get('dk_key')||'';   // admin anahtarı bu cihazda hatırlanır; Çıkış Yap'ta silinir
 let bgw=false;
 function bgWatch(){if(live||spec||!ws||ws.readyState!==1)return;bgw=true;send({t:'join',room:S.room,name:S.name||'',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ})}
 let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',pendMail='',tab='',amsg=null;
@@ -277,7 +277,7 @@ function menu(note){
   if($('l2'))$('l2').onclick=()=>{rd();mode=mode==='pw'?'login':'pw';amsg=null;menu(note)};
   if($('l3'))$('l3').onclick=()=>{rd();mode=(mode==='fg'||mode==='rs')?'login':'fg';amsg=null;menu(note)};
   if($('pf'))$('pf').onclick=async()=>{rd();let id=acc&&acc.pid;if(!id){const r=await api('/api/me?token='+encodeURIComponent(tok));if(r&&r.pid){acc.pid=id=r.pid}}if(id)location.href='/tr/home/'+id};
-  if($('lo'))$('lo').onclick=()=>{rd();tok='';acc=null;ls.del('dk_tok');amsg=null;menu(note)};
+  if($('lo'))$('lo').onclick=()=>{rd();tok='';acc=null;ls.del('dk_tok');ls.del('dk_key');KEYQ='';amsg=null;menu(note)};
   if($('ab'))$('ab').onclick=()=>auth(note);
 }
 async function auth(note){
