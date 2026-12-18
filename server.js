@@ -256,6 +256,16 @@ function record(p) {
   }
   p.best = START; p.gs = 0;
 }
+function noteRec(p, room, score) {   // oda rekorunu kıran girişli oyuncunun hesabına yazılır (rekor sonradan kırılsa da profilde kalır)
+  if (p.isBot || !p.email || !db.acc[p.email]) return;
+  const ac = db.acc[p.email]; ac.recs = ac.recs || {};
+  const o = ac.recs[room]; if (!o || score > o.score) ac.recs[room] = { score, name: p.name, at: Date.now() };
+}
+function syncHallSkin(p) {   // oyuncu skinini değiştirince elindeki rekor/galibiyet kayıtlarındaki skin de güncellenir (Onur Tablosu'ndaki üst skin)
+  if (!p.email) return; let ch = false;
+  for (const k in db.hall) for (const kind of ['top', 'win']) { const x = db.hall[k][kind]; if (x && x.email === p.email && x.skin !== (p.skin || '')) { x.skin = p.skin || ''; ch = true; } }
+  if (ch) save();
+}
 function die(p) {
   if (!p.alive) return;
   p.alive = false; p.cells = [];
@@ -277,14 +287,14 @@ function endRound(r) {
   if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
   if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: Math.round(tt), r: r.n });   // galibiyet efekti
   { const h = hall(r.n);
-    if (top && tt > START && (!h.top || Math.round(tt) > h.top.score)) { h.top = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; h.fresh = true; }
+    if (top && tt > START && (!h.top || Math.round(tt) > h.top.score)) { h.top = { name: top.name, score: Math.round(tt), skin: top.skin || '', email: top.email || '' }; h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
     if (h.fresh && h.top) {   // bu turda oda rekoru kırıldı: ana sayfada 2,3 dk göster + herkese duyur
       db.recs = db.recs || []; db.recs.unshift({ room: r.n, name: h.top.name, score: h.top.score, at: Date.now() }); db.recs.length = Math.min(db.recs.length, 20);
       const sa = JSON.stringify({ t: 'ann', x: '🏆 FFA-' + r.n + ' REKOR! ' + h.top.name + ' — ' + h.top.score }); for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) snd(q.ws, sa);
       save();
     }
     h.fresh = false; }
-  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
+  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '', email: top.email || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
     const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
     if (top.email && db.acc[top.email] && (humans >= PRIZE_MIN_PL || top.adm)) {   // yönetici tek başına bile ödül alır (deneme için)   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
       goldBal(top.email); db.acc[top.email].gold += ROOM_PRIZE; save();
@@ -480,7 +490,7 @@ function tickRoom(r) {
   // canlı rekor (oda en yüksek skoru)
   if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive) {
     const t = Math.round(tot(p)), h = hall(r.n);
-    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '' }; h.fresh = true; save(); }
+    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '', email: p.email || '' }; h.fresh = true; noteRec(p, r.n, t); save(); }
   }
   snapshots(r, all, now);
 }
@@ -573,7 +583,7 @@ function join(ws, m) {
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
   if (email && wantName) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
-  ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
+  ws.p = p; syncHallSkin(p); activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: ROOM_PRIZE, chat: r.chat.slice(-20) });
@@ -661,7 +671,7 @@ function onMsg(ws, m) {
       const now = Date.now(); if (now - (p.pfAt || 0) < 1000) break; p.pfAt = now;
       const nm = String(m.name || '').replace(/[<>]/g, '').trim().slice(0, 14);
       if (nm && nameFree(nm, p.email, p.adm)) p.name = nm; else if (nm) snd(p.ws, { t: 'chatx', x: 'Bu isim başkasına ait.' });
-      p.skin = skinFor(m.skin, p.email);
+      p.skin = skinFor(m.skin, p.email); syncHallSkin(p);
       break;
     }
     case 'chat': chat(p, m.x, m.m); break;
@@ -739,7 +749,7 @@ const server = http.createServer(async (req, res) => {
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
-    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
+    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => ({ room: +r, score: v.score, name: v.name, at: v.at })).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
   if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
   if (req.method === 'POST' && p === '/api/name/buy') {
@@ -857,7 +867,7 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now(); let best = null;
     const rows = rooms.slice(1).map(r => {
       const h = hall(r.n), ld = r.world && r.world.lb[0] ? r.world.lb[0][1] : '';
-      const wp = x => x ? { ...x, pid: x.pid || pidByName(x.name) } : null;
+      const wp = x => x ? { ...x, email: undefined, pid: x.pid || (x.email && db.acc[x.email] ? pidOf(x.email) : pidByName(x.name)) } : null;
       if (h.top && (!best || h.top.score > best.score)) best = { ...wp(h.top), room: r.n };
       return { n: r.n, w: wp(h.win), t: wp(h.top), l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
     });

@@ -77,6 +77,7 @@ body.mv{background:#c9d0d9;padding-top:0}body.mv .home{display:none}
 .mdl{border:0;border-radius:999px;background:#0004;color:#fff;font-size:10px;padding:1px 7px;margin-left:6px;cursor:pointer}
 .cmp{background:#fff;padding:10px 6px 14px;margin-top:10px}.cmp textarea{width:min(400px,92%);height:64px;border:1px solid #999;padding:6px;font:inherit}
 .cmp button{font:13px Arial;padding:3px 10px;margin-top:4px;cursor:pointer}
+.rcs{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px 0}.rc{border:1px solid #c0392b;background:#000;box-shadow:0 0 10px #c0392b55;padding:10px 22px;text-align:center;color:#e8523f;min-width:min(86vw,320px)}.rc .tr{font-size:3rem;line-height:1}.rc .rn{font-weight:500;word-break:break-word}.rc .rs{font-size:1.15rem}
 </style>
 </head>
 <body>
@@ -133,6 +134,7 @@ function draw(){
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
   h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
+  if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div></div>`).join('')}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
   if(d.own)h+=`<button class="pill${manage?' on':''}" id="mg">${manage?'Bitti':'Galibiyet gizleme / yönet'}</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> Gold. Tekrar göstermek ücretsiz.${manage?'<br><b>Gizlemek veya göstermek için bir galibiyete dokun.</b>':''}</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
