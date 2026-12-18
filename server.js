@@ -3,15 +3,16 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
-const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 25;
+const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
 const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.998;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
 const ROOM_PRIZE = +process.env.ROOM_PRIZE || 25000000, PRIZE_MIN_PL = 2;   // tur kazananına Gold ödülü; ödül için turun sonunda odada en az PRIZE_MIN_PL gerçek oyuncu hayatta olmalı (tek başına sömürmeyi önler)
 const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
-const FOOD_FULL = 25000, gk = m => Math.max(0, 1 - m / FOOD_FULL);   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
+const FOOD_FULL = +process.env.FOOD_FULL || 0, gk = m => FOOD_FULL ? Math.max(0, 1 - m / FOOD_FULL) : 1;   // Agar: yem kazancı sabit (FOOD_FULL=0 kapalı); büyük hücreyi artık orantılı erime sınırlar
+const SCORE_DECAY = (process.env.SCORE_DECAY !== undefined && process.env.SCORE_DECAY !== '' ? +process.env.SCORE_DECAY : 0.002) * DT;   // Agar: saniyede %0,2 erime (her parça, kütleyle orantılı)   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
 const hy = (a, b) => Math.sqrt(a * a + b * b);   // Math.hypot'tan çok daha hızlı
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-const mergeT = m => Math.min(40000, 12000 + m * 8);
+const mergeT = m => Math.min(+process.env.MERGE_MAX || 60000, 30000 + m * 23.3);   // Agar: 30 sn + kütlenin %2,33'ü kadar sn (üst sınır 60 sn)
 let uid = 0, pid = 0;
 const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot sayısı: varsayılan 0 (kapalı). Açmak için Render'da BOTS=8 gibi ekle
 
@@ -332,7 +333,7 @@ function eject(p) {
   }
 }
 function explode(p, c, now) {
-  const k = Math.min(MAXC - p.cells.length, 7); if (k <= 0) return;
+  const k = Math.min(MAXC - p.cells.length, 15);   // Agar: dikene çarpınca boş yer kadar (en çok 16 parça) patlar if (k <= 0) return;
   const part = c.m / (k + 1); c.m = part; c.mg = now + mergeT(part);
   for (let i = 0; i < k; i++) {
     const a = 6.283 * i / k + rnd(0, .6), n = mkCell(c.x, c.y, part);
@@ -401,7 +402,7 @@ function tickRoom(r) {
     }
     for (const c of p.cells) {
       if (gold) c.m *= (vipGold(p) ? 1.068 : gf);   // admin/VIP Gold ~3 kat hızlı büyür, sınırı yok
-      else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00001 + c.m * 2e-11);   // erime: çok yavaş (küçük ~%0,02/sn, 220K parça ~%0,03/sn)
+      else if (c.m > START) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
@@ -666,7 +667,7 @@ function onMsg(ws, m) {
     case 'in': if (p.alive) { p.tx = clamp(+m.x || 0, 0, W); p.ty = clamp(+m.y || 0, 0, W); } break;
     case 'split': if (p.alive) split(p, typeof m.x === 'number' ? m.x : undefined, typeof m.y === 'number' ? m.y : undefined); break;
     case 'ej': if (p.alive && m.on) eject(p); break;
-    case 'gold': if (p.alive && m.on && isGold(p)) p.goldAt = Date.now(); break;   // basılı tutma sinyali 350ms içinde yenilenmezse büyüme durur
+    case 'gold': if (p.alive && isGold(p)) p.goldAt = m.on ? Date.now() : 0; break;   // parmak çekilince anında durur   // basılı tutma sinyali 350ms içinde yenilenmezse büyüme durur
     case 'prof': {   // oyundayken isim/skin değiştir
       const now = Date.now(); if (now - (p.pfAt || 0) < 1000) break; p.pfAt = now;
       const nm = String(m.name || '').replace(/[<>]/g, '').trim().slice(0, 14);
