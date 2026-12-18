@@ -377,7 +377,7 @@ function connect(){
     else if(m.t==='adm'){admD=m;if(m.msg)amsg2=m.msg;admDraw()}
     else if(m.t==='efx')EF.push({id:m.id,k:m.k,n:m.n,t:Date.now()});
     else if(m.t==='wfx')playWin(m);
-    else if(m.t==='top5'){const t=$('t5');t.innerHTML=`<div class="bx2"><table><tr><th></th><th>ISIM</th><th>SKOR</th></tr>${m.l.map((x,i)=>`<tr><td>${i+1}.</td><td>${esc(x[0])}</td><td>${fmt(x[1])}</td></tr>`).join('')}</table><button id="t5k">Kapat</button></div>`;t.style.display='flex';$('t5k').onclick=()=>t.style.display='none';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',15000)}
+    else if(m.t==='top5'){const t=$('t5');t.innerHTML=`<div class="bx2"><table><tr><th></th><th>ISIM</th><th>SKOR</th></tr>${m.l.map((x,i)=>`<tr><td>${i+1}.</td><td>${x[2]?`<a href="/tr/home/${x[2]}" style="color:#2a5db0;text-decoration:underline">${esc(x[0])}</a>`:esc(x[0])}</td><td>${fmt(x[1])}</td></tr>`).join('')}</table><button id="t5k">Kapat</button></div>`;t.style.display='flex';$('t5k').onclick=()=>t.style.display='none';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',15000)}
     else if(m.t==='pong')ping=Date.now()-m.a;
     else if(m.t==='dead'){live=false;hE.off();hG.off();showMenu('Yenildin! En iyi kütlen: '+best).then(bgWatch)}
     else if(m.t==='s'){snap=m;const nd=new Map();

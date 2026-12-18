@@ -248,7 +248,7 @@ function endRound(r) {
   if (!r.world) return;
   let top = null, tt = 0;
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
-  const rank = []; for (const p of r.ps) if (p.alive) rank.push([p.name, Math.round(tot(p))]);
+  const rank = []; for (const p of r.ps) if (p.alive) rank.push([p.name, Math.round(tot(p)), p.email ? pidOf(p.email) : undefined]);
   rank.sort((a, b) => b[1] - a[1]);
   if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
   if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: Math.round(tt), r: r.n });   // galibiyet efekti
@@ -357,7 +357,7 @@ function tickRoom(r) {
     }
     for (const c of p.cells) {
       if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür
-      else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00008 + c.m * 1e-9);   // erime: kütle büyüdükçe daha hızlı (220K parça ~%0,6/sn)
+      else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00004 + c.m * 1.5e-10);   // erime: küçük hücre ~%0,08/sn, 220K parça ~%0,15/sn (ugarz gibi yavaş)
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
