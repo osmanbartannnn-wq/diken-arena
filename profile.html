@@ -59,6 +59,20 @@ a{color:#1a1aa6;text-decoration:none}a:hover{text-decoration:underline}
 .hb{font:12px Arial;padding:4px 14px;border:1px solid #888;background:#eee;color:#222;border-radius:3px;cursor:pointer}
 .gb.s{font-size:11px;padding:5px 10px;margin-right:6px}
 .me{color:#c0392b;margin-top:8px}.mk{color:#1d8a3a;margin-top:8px}
+.mtop{background:#fff;padding:7px;font-size:14px;margin:-10px 0 0;border-bottom:1px solid #ddd}.mtop a{cursor:pointer;color:#111}
+body.mv{background:#c9d0d9;padding-top:0}body.mv .home{display:none}
+.cdl{background:#b5443c;color:#fff;border:0;border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer}
+.mbox{display:inline-block;min-width:210px;background:#96a8bd;border-radius:6px;padding:12px 20px;margin:12px auto 6px;text-align:left}
+.mbox .mt{color:#fff;font-size:18px;text-align:center;margin-bottom:12px}
+.mr{padding:5px 0;font-size:15px;cursor:pointer;display:flex;gap:14px;align-items:center;color:#111}.mr span{color:#fff;font-size:11px;min-width:30px}.mr i{font-style:normal;background:#c0392b;color:#fff;border-radius:999px;font-size:10px;padding:1px 6px}
+.ml2{font-size:16px;margin:10px 0}.ml2 a{color:#111;cursor:pointer}
+.cb{padding:12px 8px;min-height:180px}
+.bb{max-width:75%;width:fit-content;border-radius:18px;padding:10px 14px;margin:8px 0;color:#fff;text-align:left;font-size:13px}
+.bb.me{background:#37801f;margin-left:auto}.bb.ot{background:#808080;margin-right:auto}
+.bb .bt{white-space:pre-wrap;word-break:break-word;margin-bottom:6px}.bb .bm{font-size:11px;opacity:.92;text-align:right}
+.mdl{border:0;border-radius:999px;background:#0004;color:#fff;font-size:10px;padding:1px 7px;margin-left:6px;cursor:pointer}
+.cmp{background:#fff;padding:10px 6px 14px;margin-top:10px}.cmp textarea{width:min(400px,92%);height:64px;border:1px solid #999;padding:6px;font:inherit}
+.cmp button{font:13px Arial;padding:3px 10px;margin-top:4px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -72,7 +86,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=n=>Number(n).toLocaleString('tr-TR');
 const pid=location.pathname.split('/').pop();
 let tok='';try{tok=localStorage.getItem('dk_tok')||''}catch{}
-let D=null,S=null,manage=false,err='',bmsg=null;
+let D=null,S=null,manage=false,err='',bmsg=null,view=null,hidErr='';
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
 const colOf=s=>s<1000?'#000':s<5000?'#0a1fd8':s<15000?'#339933':s<40000?'#f29c33':s<100000?'#e02f22':'#7a1bf0';
 const widthOf=s=>Math.round(Math.min(100,Math.max(16,Math.log10(Math.max(10,s))*17)));
@@ -90,18 +104,24 @@ const counts=()=>S&&!(S.hidden&&!S.own)?`<div class="fl"><a id="f1"><b>${S.follo
 const tq=()=>encodeURIComponent(tok);
 async function flist(kind,title){const r=await api('/api/social/list?pid='+pid+'&kind='+kind+'&token='+tq()),l=r.list||[];
   modal('<h3>'+title+' ('+l.length+')</h3>'+(l.length?l.map(x=>`<div class="li"><a href="/tr/home/${esc(x.pid)}">${esc(x.name)}</a></div>`).join(''):'<p>Kimse yok.</p>'))}
-function compose(toPid,toName){if(!tok||!S||!S.login)return needLogin();
-  modal('<h3>✉ '+esc(toName)+' kişisine mesaj</h3><textarea id="tx" maxlength="300" placeholder="Mesajını yaz (en fazla 300 harf)"></textarea><div style="margin-top:10px"><button class="gb" id="go">Gönder</button></div><div id="st"></div>');
-  $('go').onclick=async()=>{const t=$('tx').value.trim();if(!t)return;const r=await api('/api/msg/send',{token:tok,pid:toPid,text:t});
-    $('st').innerHTML=r.err?'<div class="me">'+esc(r.err)+'</div>':'<div class="mk">Mesaj gönderildi!</div>';if(!r.err)$('tx').value=''}}
-async function inbox(kind){const r=await api('/api/msg/inbox?token='+tq());if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');
-  const isNew=kind==='new',l=r.msgs.filter(x=>isNew?!x.read:x.read);
-  const one=x=>`<div class="mg2${isNew?' new':''}"><a href="/tr/home/${esc(x.from.pid)}">${esc(x.from.name)}</a> <small>${ago(x.at)}</small><p>${esc(x.text)}</p><button class="gb s" data-r="${esc(x.from.pid)}" data-n="${esc(x.from.name)}">Yanıtla</button><button class="gb n s" data-d="${esc(x.id)}">Sil</button></div>`;
-  const sn=x=>`<div class="mg2"><small>Gönderilen:</small> <a href="/tr/home/${esc(x.to.pid)}">${esc(x.to.name)}</a> <small>${ago(x.at)}</small><p>${esc(x.text)}</p></div>`;
-  const all=isNew?l.map(x=>({at:x.at,h:one(x)})):l.map(x=>({at:x.at,h:one(x)})).concat((r.sent||[]).map(x=>({at:x.at,h:sn(x)}))).sort((a,b)=>b.at-a.at);
-  modal('<h3>'+(isNew?'Yeni':'Eski')+' Mesajlar ('+all.length+')</h3>'+(all.map(x=>x.h).join('')||'<p>Mesaj yok.</p>'));
-  $('md').onclick=e=>{const t=e.target;if(t.dataset&&t.dataset.r)compose(t.dataset.r,t.dataset.n);else if(t.dataset&&t.dataset.d)api('/api/msg/del',{token:tok,id:t.dataset.d}).then(()=>{if(!isNew)S.old=Math.max(0,(S.old||0)-1);if(D)draw();inbox(kind)})};
-  if(isNew&&l.length){await api('/api/msg/read',{token:tok});S.unread=0;S.old=(S.old||0)+l.length;if(D)draw()}}
+const dt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())};
+async function openList(kind){if(!tok||!S||!S.login)return needLogin();const r=await api('/api/msg/convs?token='+tq());if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');
+  view={k:'list',kind,convs:r.convs};S.unread=r.convs.filter(c=>c.unread).length;S.old=r.convs.length-S.unread;render();scrollTo(0,0)}
+async function openChat(opid,oname,from,er){if(!tok||!S||!S.login)return needLogin();const r=await api('/api/msg/thread?token='+tq()+'&pid='+encodeURIComponent(opid));
+  if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');view={k:'chat',pid:opid,name:r.name||oname,msgs:r.msgs,from:from||'',err:er||''};render();scrollTo(0,document.body.scrollHeight)}
+function renderView(){const v=view;let h='';
+  if(v.k==='list'){const l=v.convs.filter(c=>v.kind==='new'?c.unread>0:c.unread===0);
+    h+='<div class="mtop"><a data-a="back">← geri dön</a></div><div class="mbox"><div class="mt">'+(v.kind==='new'?'Yeni':'Eski')+' Mesajlar</div>'+
+      (l.map(c=>`<div class="mr" data-c="${esc(c.pid)}" data-n="${esc(c.name)}"><span>${esc(c.pid)}</span><b style="font-weight:400">[${esc(c.name)}]</b>${c.unread?`<i>${c.unread}</i>`:''}</div>`).join('')||'<div class="mr" style="cursor:default">Mesaj yok</div>')+'</div>'+
+      `<div class="ml2"><a id="inn">Yeni Mesajlar (${S.unread})</a> &nbsp;|&nbsp; <a id="inb">Eski Mesajlar (${S.old})</a></div>`}
+  else{h+='<div class="mtop"><a data-a="back">← geri dön</a> &nbsp;|&nbsp; <b>'+esc(v.name)+'</b> &nbsp;|&nbsp; <button class="cdl" data-a="cdel">konuşmayı sil</button></div><div class="cb">'+
+      v.msgs.map(m=>`<div class="bb ${m.mine?'me':'ot'}"><div class="bt">${esc(m.text)}</div><div class="bm">${dt(m.at)}<button class="mdl" data-mdel="${esc(m.id)}">sil</button></div></div>`).join('')+'</div>'+
+      `<div class="cmp"><textarea id="ctx" maxlength="300"></textarea><br><button data-a="send">Mesaj Gönder</button>${v.err?`<div class="me">${esc(v.err)}</div>`:''}</div>`}
+  $('v').innerHTML=h}
+function render(){document.body.classList.toggle('mv',!!view);
+  if(view)return renderView();
+  if(D)return draw();
+  $('v').innerHTML=bar()+'<p class="hidx">'+esc(hidErr)+'</p>'}
 function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
@@ -119,15 +139,22 @@ function draw(){
 async function load(){
   const [d,s]=await Promise.all([api('/api/profile/'+pid+(tok?'?token='+encodeURIComponent(tok):'')),api('/api/social?pid='+pid+'&token='+tq())]);
   if(!s.err)S=s;
-  if(d.err){D=null;$('v').innerHTML=bar()+'<p class="hidx">'+esc(d.err)+'</p>';return}
-  D=d;draw()
+  if(d.err){D=null;hidErr=d.err;render();return}
+  D=d;render()
 }
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
   if(id==='mg'){manage=!manage;err='';draw();return}
-  if(id==='inn'){inbox('new');return}
-  if(id==='inb'){inbox('old');return}
-  if(id==='snd'){compose(pid,S.name);return}
+  const da=e.target.closest('[data-a]'),dc=e.target.closest('[data-c]'),dm=e.target.closest('[data-mdel]');
+  if(da&&view){const a=da.dataset.a;
+    if(a==='back'){if(view.k==='chat'&&view.from){await openList(view.from)}else{view=null;await load()}return}
+    if(a==='cdel'){if(confirm('Konuşma silinsin mi?')){await api('/api/msg/delconv',{token:tok,pid:view.pid});view=null;await load()}return}
+    if(a==='send'){const t=$('ctx').value.trim();if(!t)return;const r=await api('/api/msg/send',{token:tok,pid:view.pid,text:t});await openChat(view.pid,view.name,view.from,r.err||'');return}}
+  if(dc&&view&&view.k==='list'){await openChat(dc.dataset.c,dc.dataset.n,view.kind);return}
+  if(dm&&view&&view.k==='chat'){await api('/api/msg/del',{token:tok,id:dm.dataset.mdel});await openChat(view.pid,view.name,view.from);return}
+  if(id==='inn'){openList('new');return}
+  if(id==='inb'){openList('old');return}
+  if(id==='snd'){openChat(pid,S.name,'');return}
   if(id==='f1'){flist('followers','Takipçiler');return}
   if(id==='f2'){flist('following','Takip ediliyor');return}
   if(id==='flw'){if(!tok||!S.login)return needLogin();const r=await api('/api/follow',{token:tok,pid,on:S.isFollowing?0:1});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else await load();return}

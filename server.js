@@ -83,7 +83,7 @@ function nameOwner(n) {   // ismin sahibi (satın alan ya da o isimle kayıtlı 
   return undefined;
 }
 const nameFree = (n, email, adm) => adm || !nameOwner(n) || nameOwner(n) === email;
-const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k) return pidOf(e); } return undefined; };
+const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k && !a.hide) return pidOf(e); } return undefined; };
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || !p.email || !db.acc[p.email]) return;
   const a = db.acc[p.email]; pidOf(p.email);
@@ -719,11 +719,17 @@ const server = http.createServer(async (req, res) => {
   // ---- Takip, mesaj, sayfa gizleme ----
   const MS = () => db.msgs || (db.msgs = []), clean = (x, n) => String(x || '').replace(/[<>]/g, '').trim().slice(0, n);
   const who = e => ({ name: db.acc[e].name, pid: pidOf(e) });
+  const vis = (m, e) => (m.to === e && !m.dto) || (m.from === e && !m.dfrom);   // silme sadece kendi tarafında olur
+  const convsOf = e => {   // her kişiyle tek konuşma
+    const mp = {};
+    for (const m of MS()) { if (!vis(m, e)) continue; const o = m.to === e ? m.from : m.to; if (!db.acc[o]) continue; const c = mp[o] || (mp[o] = { o, at: 0, unread: 0 }); if (m.at > c.at) c.at = m.at; if (m.to === e && !m.read) c.unread++; }
+    return Object.values(mp).sort((a, b) => b.at - a.at);
+  };
   const followersOf = e => Object.keys(db.acc).filter(k => (db.acc[k].following || []).includes(e));
   if (p === '/api/social') {
     const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), hid = !!a.hide && !own;
-    return J({ name: a.name, own, login: !!t, hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? MS().filter(m => m.to === e && !m.read).length : 0, old: own ? MS().filter(m => m.to === e && m.read).length + Math.min(50, MS().filter(m => m.from === e).length) : 0 });
+    return J({ name: a.name, own, login: !!t, hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? convsOf(e).filter(c => c.unread).length : 0, old: own ? convsOf(e).filter(c => !c.unread).length : 0 });
   }
   if (p === '/api/social/list') {
     const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ list: [] });
@@ -756,16 +762,27 @@ const server = http.createServer(async (req, res) => {
     MS().push({ id: now.toString(36) + Math.random().toString(36).slice(2, 6), from: t.e, to: e, text: tx, at: now, read: 0 });
     save(); return J({ ok: 1 });
   }
-  if (p === '/api/msg/inbox') {
+  if (p === '/api/msg/convs') {
     const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' });
-    const l = MS().filter(m => m.to === t.e && db.acc[m.from]).sort((a, b) => b.at - a.at).slice(0, 100);
-    const sent = MS().filter(m => m.from === t.e && db.acc[m.to]).sort((a, b) => b.at - a.at).slice(0, 50);
-    return J({ msgs: l.map(m => ({ id: m.id, from: who(m.from), text: m.text, at: m.at, read: m.read ? 1 : 0 })), sent: sent.map(m => ({ to: who(m.to), text: m.text, at: m.at })) });
+    return J({ convs: convsOf(t.e).map(c => ({ ...who(c.o), at: c.at, unread: c.unread })) });
   }
-  if (req.method === 'POST' && (p === '/api/msg/read' || p === '/api/msg/del')) {
+  if (p === '/api/msg/thread') {
+    const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    const o = emailByPid(String(u.searchParams.get('pid') || '')); if (!o || !db.acc[o]) return J({ err: 'Kullanıcı bulunamadı.' });
+    let ch = false; const l = MS().filter(m => ((m.from === t.e && m.to === o) || (m.from === o && m.to === t.e)) && vis(m, t.e)).sort((a, b) => a.at - b.at);
+    for (const m of l) if (m.to === t.e && !m.read) { m.read = 1; ch = true; }
+    if (ch) save();
+    return J({ ...who(o), msgs: l.slice(-200).map(m => ({ id: m.id, mine: m.from === t.e ? 1 : 0, text: m.text, at: m.at })) });
+  }
+  if (req.method === 'POST' && (p === '/api/msg/del' || p === '/api/msg/delconv')) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
-    if (p === '/api/msg/read') MS().forEach(m => { if (m.to === t.e) m.read = 1; });
-    else db.msgs = MS().filter(m => !(m.to === t.e && m.id === b.id));
+    const o = p === '/api/msg/delconv' ? emailByPid(String(b.pid || '')) : null;
+    for (const m of MS()) {
+      if (m.from !== t.e && m.to !== t.e) continue;
+      if (p === '/api/msg/del' ? m.id !== b.id : !(o && (m.from === o || m.to === o))) continue;
+      if (m.from === t.e) m.dfrom = 1; if (m.to === t.e) m.dto = 1;
+    }
+    db.msgs = MS().filter(m => !(m.dfrom && m.dto));
     save(); return J({ ok: 1 });
   }
   const mi = /^\/api\/skin\/img\/([0-9a-f]{10})$/.exec(p);
