@@ -34,7 +34,9 @@ input{user-select:text;-webkit-user-select:text}
 .ib,.ab{font-weight:700;border:2px solid #fff6;background:#1d2a44;color:var(--ink);cursor:pointer;touch-action:none}
 .ib{width:44px;height:44px;border-radius:10px;font-size:1.3rem;padding:0}
 .ab{width:68px;height:68px;border-radius:50%;font-size:1rem;background:#2a3a9e}
-.ab.e{background:#1f7a2c}.ab.g{background:#b8860b;color:#fff8d0;display:none}
+.ab.e{background:#1f7a2c}
+#aim{position:fixed;width:64px;height:64px;border-radius:50%;border:3px solid #ff4a3d;background:rgba(255,74,61,.12);z-index:5;display:none;touch-action:none;cursor:grab;box-shadow:0 0 10px #ff4a3d88}
+#aim:before,#aim:after{content:"";position:absolute;background:#ff4a3d}#aim:before{left:50%;top:6px;bottom:6px;width:2px;margin-left:-1px}#aim:after{top:50%;left:6px;right:6px;height:2px;margin-top:-1px}.ab.g{background:#b8860b;color:#fff8d0;display:none}
 #ann{top:calc(100px + env(safe-area-inset-top,0px));left:12px;right:12px;text-align:center;background:rgba(200,30,30,.85);padding:8px 12px;border-radius:10px;display:none;z-index:5}
 /* sohbet (sol alt) */
 #chb{position:fixed;left:8px;bottom:calc(50px + env(safe-area-inset-bottom,0px));background:#2a3a9e;z-index:3}
@@ -187,6 +189,7 @@ body.menu #cl{display:none}
 <canvas id="mm" width="100" height="100"></canvas>
 <div id="t5"></div><div id="wf"></div>
 <div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="pfb">👤</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
+<div id="aim" title="Nişan: sürükle"></div>
 <div id="act"><button class="ab" id="sp">Böl</button><button class="ab e" id="ej">E</button><button class="ab g" id="gd">Gold</button></div>
 <div id="ann" class="hud"></div>
 <div id="sk" class="hud"></div>
@@ -214,7 +217,7 @@ function hideMsg(){$('msg').style.display='none';document.body.classList.remove(
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 let S={name:'',team:'',skin:'',uskin:'',room:1,last:1,stats:true};
 try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
-S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0},S.o||{});
+S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0,aim:0},S.o||{});
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
 const KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);
 let bgw=false;
@@ -252,7 +255,7 @@ function menu(note){
   <div class="row"><input id="tm" maxlength="12" placeholder="Takım" value="${esc(S.team)}"><button class="l" id="sg">Skin Galerisi</button></div>
   <button id="go">Oyna</button>
   <div class="row"><button class="o" id="wt">İzle</button><button class="o" id="rp">Tekrar</button></div>
-  <div class="cks">${ck('skin','Skin göster')}${ck('name','İsim göster')}${ck('dark','Karanlık')}${ck('alpha','Saydam')}${ck('score','Skor göster')}${ck('info','Bilgi göster')}${ck('chat','Chat göster')}${ck('fx','Taç ve kanatları göster')}<label class="ck"><input type="checkbox" id="fsc"${document.fullscreenElement?' checked':''}>Tam Ekran</label>${ck('big','Büyük menü')}</div>
+  <div class="cks">${ck('skin','Skin göster')}${ck('name','İsim göster')}${ck('dark','Karanlık')}${ck('alpha','Saydam')}${ck('score','Skor göster')}${ck('info','Bilgi göster')}${ck('chat','Chat göster')}${ck('fx','Taç ve kanatları göster')}<label class="ck"><input type="checkbox" id="fsc"${document.fullscreenElement?' checked':''}>Tam Ekran</label>${ck('big','Büyük menü')}${ck('aim','Nişan imleci (bölme yönü)')}</div>
   <div class="ttl">${titles[mode]}</div>${amsg?`<p class="${amsg.ok?'ok':'err'}">${esc(amsg.t)}</p>`:''}${au}</div>
   <div class="rc"><div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div>
   <div class="sl r">Sohbet için sol alttaki kutuya yaz ya da <b>Enter</b> tuşuna bas.</div></div></div>`;
@@ -582,7 +585,14 @@ bind('ej',hE);bind('gd',hG);
 const offAll=()=>{hE.off();hG.off()};
 addEventListener('pointerup',offAll);addEventListener('pointercancel',offAll);addEventListener('touchend',offAll);addEventListener('blur',offAll);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)offAll();else if(!ws||ws.readyState>1)connect()});
-$('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(live)send({t:'split'})});
+const aimO={x:0,y:-130};
+function aimPlace(){const a=$('aim');a.style.left=(innerWidth/2+aimO.x-32)+'px';a.style.top=(innerHeight/2+aimO.y-32)+'px'}
+function aimShow(){const on=!!(live&&S.o.aim);if($('aim').style.display!==(on?'block':'none')){$('aim').style.display=on?'block':'none';if(on)aimPlace()}}
+setInterval(aimShow,250);addEventListener('resize',aimPlace);
+$('aim').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('aim').setPointerCapture(e.pointerId);aimMv(e)});
+$('aim').addEventListener('pointermove',e=>{if($('aim').hasPointerCapture(e.pointerId))aimMv(e)});
+function aimMv(e){aimO.x=Math.max(-innerWidth/2+20,Math.min(innerWidth/2-20,e.clientX-innerWidth/2));aimO.y=Math.max(-innerHeight/2+20,Math.min(innerHeight/2-20,e.clientY-innerHeight/2));aimPlace()}
+$('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!live)return;if(S.o.aim)send({t:'split',x:Math.round(cam.x+aimO.x/zz),y:Math.round(cam.y+aimO.y/zz)});else send({t:'split'})});
 $('sp').addEventListener('contextmenu',e=>e.preventDefault());
 $('zi').onclick=()=>{uz=Math.min(3,uz*1.25)};$('zo').onclick=()=>{uz=Math.max(.15,uz/1.25)};
 addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split'})}if(e.code==='KeyE')hE.on()});

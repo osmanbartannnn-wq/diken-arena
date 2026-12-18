@@ -284,13 +284,14 @@ function endRound(r) {
 
 // ---------- oyun mekaniği ----------
 let FEED_OFF = false;
-function split(p) {
+function split(p, ax, ay) {
   if (p.fz) return;
-  const now = Date.now();
+  const now = Date.now(), aim = typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay);   // nişan imleci: bölme yönü istemciden gelir
+  const tx = aim ? clamp(ax, 0, W) : p.tx, ty = aim ? clamp(ay, 0, W) : p.ty;
   for (const c of [...p.cells]) {
     if (p.cells.length >= MAXC) break;
     if (c.m < 40) continue;
-    const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1, h = c.m / 2;
+    const dx = tx - c.x, dy = ty - c.y, d = hy(dx, dy) || 1, h = c.m / 2;
     c.m = h; const n = mkCell(c.x, c.y, h); n.vx = dx / d * 750; n.vy = dy / d * 750;
     c.mg = n.mg = now + mergeT(h); p.cells.push(n);
   }
@@ -614,7 +615,7 @@ function onMsg(ws, m) {
   const p = ws.p; if (!p) return;
   switch (m.t) {
     case 'in': if (p.alive) { p.tx = clamp(+m.x || 0, 0, W); p.ty = clamp(+m.y || 0, 0, W); } break;
-    case 'split': if (p.alive) split(p); break;
+    case 'split': if (p.alive) split(p, typeof m.x === 'number' ? m.x : undefined, typeof m.y === 'number' ? m.y : undefined); break;
     case 'ej': if (p.alive && m.on) eject(p); break;
     case 'gold': if (p.alive && m.on && isGold(p)) p.goldAt = Date.now(); break;   // basılı tutma sinyali 350ms içinde yenilenmezse büyüme durur
     case 'prof': {   // oyundayken isim/skin değiştir
