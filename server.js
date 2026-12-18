@@ -19,7 +19,7 @@ const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot
 const DB_FILE = path.join(DATA_DIR, 'data.json');
 let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {}, nextPid: 750 };   // nextPid: bir sonraki profil kodu (750'den başlar)
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch { }
-let dirty = false, lastRecSave = 0; const save = () => { dirty = true; };
+let dirty = false; const save = () => { dirty = true; };
 
 // ---------- Neon (Postgres) ----------
 const { Pool } = require('pg');
@@ -220,25 +220,15 @@ async function authApi(p, b, ip) {
   return { err: 'Bilinmeyen istek.' };
 }
 
-// ---------- odalar ve etkinlikler ----------
+// ---------- odalar ----------
 const rooms = [null];
-for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: Date.now() + ROUND, ps: new Set(), chat: [], world: null, ev: null });
-function startEvent(r, kind, sec = 60) {
-  const now = Date.now(), exp = now + clamp(+sec || 60, 10, 600) * 1000;
-  r.ev = { kind, exp };
-  if (r.world) {
-    if (kind === 'foodrain') for (let i = 0; i < 900 && r.world.food.length < FOOD_N * 2; i++) r.world.food.push(mkFood());
-    if (kind === 'thornstorm') for (let i = 0; i < 12 && r.world.thorn.length < 40; i++) r.world.thorn.push(mkThorn());
-  }
-  const names = { foodrain: 'Yem Yağmuru', thornstorm: 'Diken Fırtınası', goldboost: 'Gold x1.25' };
-  bc(r, { t: 'ann', x: `🎉 Etkinlik başladı: ${names[kind] || kind} (${Math.round((exp - now) / 1000)} sn)` });
-}
+for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: Date.now() + ROUND, ps: new Set(), chat: [], world: null });
 const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
 function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
 const vipGold = p => !!(p.adm || p.goldT || (p.email && db.golds.includes(p.email)));   // sınırsız ve bedava
 const isGold = p => vipGold(p) || (p.email && goldBal(p.email) > 0);
 const snd = (ws, o) => {
-  if (!ws || ws.readyState !== 1) return;
+  if (ws.readyState !== 1) return;
   if (typeof o === 'object' && o.t === 's' && ws.bufferedAmount > 131072) return;   // istemci yetişemiyorsa eski kareyi atla
   ws.send(typeof o === 'string' ? o : JSON.stringify(o));
 };
@@ -286,9 +276,9 @@ function leave(p) {
   const r = rooms[p.room]; record(p); p.alive = false; p.cells = [];
   r.ps.delete(p); if (!r.ps.size) r.world = null;
 }
-const evict = p => { leave(p); if (p.ws && p.ws.p === p) p.ws.p = null; };
+const evict = p => { leave(p); if (p.ws.p === p) p.ws.p = null; };
 function endRound(r) {
-  r.endsAt = Date.now() + ROUND; r.ev = null;
+  r.endsAt = Date.now() + ROUND;
   if (!r.world) return;
   let top = null, tt = 0;
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
@@ -388,9 +378,7 @@ function think(b, all, w) {
 
 function tickRoom(r) {
   const now = Date.now(), w = r.world; w.tk++;
-  if (r.ev && now >= r.ev.exp) { r.ev = null; bc(r, { t: 'ann', x: 'Etkinlik sona erdi.' }); }
   if (now >= r.endsAt) endRound(r);
-  const eventGoldMul = (r.ev && r.ev.kind === 'goldboost') ? 1.25 : 1;
   const want = Math.max(0, Math.min(BOTS, 12 - r.ps.size));
   while (w.bots.length < want) mkBot(r);
   while (w.bots.length > want) w.bots.pop();
@@ -402,17 +390,17 @@ function tickRoom(r) {
 
   // hareket, gold, çürüme
   for (const p of all) {
-    let gold = !p.isBot && now - p.goldAt < 350, gf = GOLD_GROW * eventGoldMul;
+    let gold = !p.isBot && now - p.goldAt < 350, gf = GOLD_GROW;
     if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer
       if (!p.email || goldBal(p.email) < GOLD_COST) gold = false;
       else {
         db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save();
         const t = tot(p);   // GOLD_CAP'ten sonra büyüme yavaşça sönümlenir ve erime çarpanı (GOLD_DECAY) ile birleşir: yükselirken aynı anda düşer, ~4,6M civarında dengelenir
-        if (t > GOLD_CAP) { const x = Math.min(1, (t - GOLD_CAP) / GOLD_SOFT); gf = (1 + (GOLD_GROW * eventGoldMul - 1) * (1 - x) * (1 - x)) * GOLD_DECAY; }
+        if (t > GOLD_CAP) { const x = Math.min(1, (t - GOLD_CAP) / GOLD_SOFT); gf = (1 + (GOLD_GROW - 1) * (1 - x) * (1 - x)) * GOLD_DECAY; }
       }
     }
     for (const c of p.cells) {
-      if (gold) c.m *= (vipGold(p) ? 1.068 * eventGoldMul : gf);   // admin/VIP Gold ~3 kat hızlı büyür, sınırı yok
+      if (gold) c.m *= (vipGold(p) ? 1.068 : gf);   // admin/VIP Gold ~3 kat hızlı büyür, sınırı yok
       else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00001 + c.m * 2e-11);   // erime: çok yavaş (küçük ~%0,02/sn, 220K parça ~%0,03/sn)
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
@@ -499,14 +487,10 @@ function tickRoom(r) {
     if (!p.cells.length) die(p);
     else if (!p.isBot) { const t = tot(p); if (t > p.best) p.best = t; }
   }
-  // canlı rekor (oda en yüksek skoru) - disk/Neon yükünü azaltmak için en az 5 sn arayla kaydet
-  if (w.tk % 20 === 0) {
-    let changed = false;
-    for (const p of r.ps) if (p.alive) {
-      const t = Math.round(tot(p)), h = hall(r.n);
-      if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '', email: p.email || '' }; h.fresh = true; noteRec(p, r.n, t); changed = true; }
-    }
-    if (changed && now - lastRecSave > 5000) { lastRecSave = now; save(); }
+  // canlı rekor (oda en yüksek skoru)
+  if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive) {
+    const t = Math.round(tot(p)), h = hall(r.n);
+    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '', email: p.email || '' }; h.fresh = true; noteRec(p, r.n, t); save(); }
   }
   snapshots(r, all, now);
 }
@@ -613,7 +597,7 @@ function adminData() {
   players.sort((a, b) => b.m - a.m);
   return {
     t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, golds: db.golds, hall: db.hall, fo: FEED_OFF,
-    rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, nf: !!r.nf, ev: r.ev && r.ev.exp > now ? r.ev.kind : '', l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
+    rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, nf: !!r.nf, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
   };
 }
 function setGoldMail(e, on) {
@@ -621,7 +605,6 @@ function setGoldMail(e, on) {
   for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (q.email === e) snd(q.ws, { t: 'goldok', on: isGold(q) });
 }
 function setScore(f, n) {
-  if (!f.cells || !f.cells.length) return;
   n = clamp(Math.round(n) || 0, 10, CAP * .9 * MAXC); const k = Math.ceil(n / (CAP * .9)), b = f.cells[0], now = Date.now();
   f.cells = []; for (let i = 0; i < k; i++) { const c = mkCell(clamp(b.x + rnd(-40, 40), 0, W), clamp(b.y + rnd(-40, 40), 0, W), n / k); c.mg = now + mergeT(n / k); f.cells.push(c); }
 }
@@ -629,25 +612,7 @@ function admin(p, a) {
   const f = a.id ? findP(a.id) : null, now = Date.now(), rn = clamp(parseInt(a.room) || 1, 1, NR);
   const tgt = f && !f.adm; let msg = '';
   switch (a.a) {
-    case 'list': break;
-    case 'event':
-      if (a.kind === 'stop') { rooms[rn].ev = null; bc(rooms[rn], { t: 'ann', x: 'Etkinlik sonlandırıldı.' }); msg = 'FFA-' + rn + ' etkinliği durduruldu.'; }
-      else { startEvent(rooms[rn], String(a.kind || 'foodrain'), a.sec || 90); msg = 'FFA-' + rn + ' etkinliği başlatıldı: ' + a.kind; }
-      break;
-    case 'center':
-      if (tgt && f.alive && f.cells.length) {
-        for (const c of f.cells) { c.x = W / 2 + rnd(-120, 120); c.y = W / 2 + rnd(-120, 120); c.vx = c.vy = 0; }
-        snd(f.ws, { t: 'ann', x: 'Yönetici seni arenanın merkezine taşıdı.' });
-        msg = f.name + ' merkeze taşındı.';
-      }
-      break;
-    case 'pop':
-      if (tgt && f.alive && f.cells.length) {
-        const big = f.cells.reduce((x, y) => x.m > y.m ? x : y);
-        if (big.m >= 120) { explode(f, big, now); msg = f.name + ' patlatıldı!'; }
-      }
-      break;
-    case 'grow': if (tgt && f.alive && f.cells.length) { const c = f.cells.reduce((x, y) => x.m > y.m ? x : y); c.m += clamp(+a.n || 0, 0, 1e6); } break;
+    case 'grow': if (tgt && f.alive) { const c = f.cells.reduce((x, y) => x.m > y.m ? x : y); c.m += clamp(+a.n || 0, 0, 1e6); } break;
     case 'setscore': if (tgt && f.alive) setScore(f, +a.n); break;
     case 'gold':
       if (a.email) { const e = String(a.email).trim().toLowerCase(); if (e) setGoldMail(e, !!a.on); }
