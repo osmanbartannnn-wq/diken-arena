@@ -303,11 +303,8 @@ async function gallery(){
   ov(`<h1>Skin Galerisi</h1><div class="grid">${SKINS.map(s=>`<button data-s="${s}">${s}</button>`).join('')}<button data-s="">✖</button></div>
   <div class="ttl">Resimli skinlerim</div>
   ${tok?`<div class="sg">${mine.length?mine.map(k=>`<div class="sk${S.uskin===k.id?' sel':''}" data-k="${k.id}" data-st="${k.status}">${k.status==='no'?'<img alt="">':`<img src="${iu(k.id)}" alt="">`}<span class="x" data-del="${k.id}">✕</span><small>${esc(k.name)}</small><small>${T[k.status]||''}</small></div>`).join(''):'<p class="note">Henüz skin yüklemedin.</p>'}</div>
-  <div class="ttl">Skin Yükle</div>
-  <div class="row"><input id="un" maxlength="16" placeholder="Skin adı"></div>
-  <div class="row"><input id="uf" type="file" accept="image/*"></div>
-  <button class="l" id="ub">Yükle (yönetici onayına gönder)</button>
-  <p class="rules">Onaydan sonra kullanabilirsin. Çıplak/müstehcen içerik, şiddet, reşit olmayan görünümlü kişiler, başkasının izinsiz fotoğrafı ve nefret içeriği onaylanmaz.</p>`
+  <button class="l" id="ub">Skin Yükle (ayrı sayfada açılır)</button>
+  <p class="rules">Skin adını oyunda Skin alanına yazarak da kullanabilirsin. Skinler yönetici onayından sonra çalışır.</p>`
   :'<p class="note">Resimli skin yüklemek için önce menüden giriş yap.</p>'}
   ${galNote?`<p class="${galNote.ok?'ok':'err'}">${esc(galNote.t)}</p>`:''}<button id="bk">Geri</button>`);
   galNote=null;
@@ -318,14 +315,15 @@ async function gallery(){
     if(el.dataset.st==='ok'){S.uskin=el.dataset.k;S.skin='';saveS();gBack()}
     else{galNote={t:el.dataset.st==='pending'?'Bu skin henüz onaylanmadı.':'Bu skin reddedildi.'};gallery()}});
   $('bk').onclick=()=>gBack();
-  if($('ub'))$('ub').onclick=async()=>{
+  if($('ub'))$('ub').onclick=()=>{go('/skinyukle')};
+  if(0)$('ub').onclick=async()=>{
     const f=$('uf').files[0];if(!f){galNote={t:'Önce bir fotoğraf seç.'};gallery();return}
     $('ub').disabled=true;$('ub').textContent='Yükleniyor…';
     try{
       const img=await new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>no();im.src=u});
-      const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),m=Math.min(img.naturalWidth,img.naturalHeight);
-      g.drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,128,128);
-      const r=await api('/api/skin/upload',{token:tok,name:$('un').value.trim(),img:c.toDataURL('image/jpeg',.85)});
+      const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),m=Math.min(img.naturalWidth,img.naturalHeight);g.imageSmoothingQuality='high';
+      g.drawImage(img,(img.naturalWidth-m)/2,(img.naturalHeight-m)/2,m,m,0,0,512,512);
+      const r=await api('/api/skin/upload',{token:tok,name:$('un').value.trim(),img:c.toDataURL('image/jpeg',.92)});
       galNote=r.err?{t:r.err}:{ok:1,t:'Yüklendi! Yönetici onaylayınca kullanabilirsin.'}
     }catch{galNote={t:'Bu resim açılamadı. JPG veya PNG dene.'}}
     gallery()}}
@@ -629,7 +627,7 @@ function draw(){
   const list=[];
   for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(d)list.push({x:d.x,y:d.y,m:d.m,c:en[2],n:en[1],k:en[4],me:en[0]===me,fx:en[5]})}
   list.sort((a,b)=>a.m-b.m);
-  for(const o of list){const r=R(o.m);if(Math.abs(o.x-X)>vw+r||Math.abs(o.y-Y)>vh+r)continue;circ(o.x,o.y,r,O.alpha?`hsla(${o.c},55%,38%,.8)`:`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&o.k.startsWith('u:'),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke();
+  for(const o of list){const r=R(o.m);if(Math.abs(o.x-X)>vw+r||Math.abs(o.y-Y)>vh+r)continue;circ(o.x,o.y,r,O.alpha?`hsla(${o.c},55%,38%,.8)`:`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&o.k.startsWith('u:'),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke();
     if(O.fx&&o.fx&&RC[o.fx.r]&&r*zz>14){const pu=1+.08*Math.sin(Date.now()/160);cx.save();cx.font=`${r*.3*pu}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(RC[o.fx.r][1],o.x-r*.7,o.y-r*.1);cx.fillText(RC[o.fx.r][1],o.x+r*.7,o.y-r*.1);cx.restore()}
     if(r*zz>22){cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';let y0=o.y;
       if(o.k&&!isU&&O.skin){cx.font=`${r*.7}px sans-serif`;cx.fillText(o.k,o.x,o.y-r*.2);y0=o.y+r*.38}

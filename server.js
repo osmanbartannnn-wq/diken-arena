@@ -113,7 +113,7 @@ function skinUpload(t, b) {
   const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img || ''));
   if (!m) return { err: 'Geçersiz resim.' };
   const buf = Buffer.from(m[1], 'base64'), ext = sniff(buf);
-  if (!ext || buf.length > 150000) return { err: 'Resim geçersiz veya çok büyük.' };
+  if (!ext || buf.length > 400000) return { err: 'Resim geçersiz veya çok büyük.' };
   const name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Skin', id = newId();
   try { fs.mkdirSync(SKIN_DIR, { recursive: true }); fs.writeFileSync(path.join(SKIN_DIR, id + '.' + ext), buf); if (pool) pool.query('INSERT INTO skin_files (id, ext, data) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [id, ext, buf]).catch(e => console.error('skin neon hatası', e.message)); } catch { return { err: 'Kaydedilemedi.' }; }
   db.skins[id] = { id, email: t.e, name, ext, status: 'pending', at: Date.now() }; save();
@@ -683,7 +683,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
@@ -802,7 +802,7 @@ const server = http.createServer(async (req, res) => {
     return J({ skins: Object.values(db.skins).filter(s => s.email === t.e).sort((a, b) => b.at - a.at).map(s => ({ id: s.id, name: s.name, status: s.status })) });
   }
   if (req.method === 'POST' && (p === '/api/skin/upload' || p === '/api/skin/del')) {
-    const b = await readBody(req, 220000), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    const b = await readBody(req, 700000), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     if (p === '/api/skin/del') { const s = db.skins[b.id]; if (s && s.email === t.e) skinRemove(s.id); return J({ ok: 1 }); }
     return J(skinUpload(t, b));
   }

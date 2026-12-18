@@ -131,7 +131,7 @@ function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
-  h+=`<div class="lk">${d.own?'<a href="/#skin">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
+  h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
