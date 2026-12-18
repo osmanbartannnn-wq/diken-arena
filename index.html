@@ -86,6 +86,15 @@ body.menu #chat,body.menu #chb{display:none}
 #ap .bt{border:0;border-radius:8px;padding:10px 12px;background:var(--acc);color:#fff}
 #ap .bt.g{background:#2f8f4a}#ap .bt.r{background:#c0392b}#ap .bt.y{background:#c78a1d}#ap .bt.n{background:#38446e}
 #ap .em{color:#8ea0d6;text-align:center;padding:8px}
+
+/* onur tablosu ve yönetim paneli (v2.1) */
+.hl small{display:block;color:#9fb0e0;font-size:.68rem}.hl tr.on td:first-child{color:#7dff7d}.hl .tm,#ap .tm{font-variant-numeric:tabular-nums;color:#8fd0ff;font-weight:700}
+#hb{background:linear-gradient(90deg,#2a1d63,#1c3a63);border-radius:12px;margin-bottom:6px}
+#ap{background:radial-gradient(120% 60% at 50% 0,#17214a 0,#0b1020 60%)}
+#ap .ah{box-shadow:0 2px 12px #0008}#ap .bx{box-shadow:0 1px 0 #ffffff0d inset}
+#ap .lb2{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#8ea0d6;margin-top:2px}
+#ap .rr .rt{display:flex;align-items:baseline;gap:8px}#ap .rr .rt .tm{margin-left:auto;font-size:1.3rem}#ap .rr .rt small{color:#8ea0d6}
+#ap .bt{font-weight:700;font-size:.85rem}#ap .bt:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -120,7 +129,7 @@ let S={name:'',team:'',skin:'',room:1,last:1,stats:true};
 try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
 const KEYQ=new URLSearchParams(location.search).get('admin')||'';
-let annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',tab='',amsg=null;
+let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',tab='',amsg=null;
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
 async function initAcc(){if(!tok)return;const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.email)acc=r;else{tok='';ls.del('dk_tok')}}
 async function loadRooms(){const r=await api('/api/rooms');rc={};for(const x of r.rooms||[])rc[x.n]=x.c}
@@ -198,7 +207,7 @@ function connect(){
   ws.onopen=async()=>{await initAcc();showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.')};
   ws.onclose=()=>{if(banned)return;live=false;ov('<h1>Bağlantı koptu</h1><button onclick="location.reload()">Yenile</button>')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.t==='init'){me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';for(const c of m.chat||[])chatAdd(c)}
+    if(m.t==='init'){me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
     else if(m.t==='chat')chatAdd(m);
     else if(m.t==='chatx')chatAdd(m,1);
     else if(m.t==='chatclr')$('cl').innerHTML='';
@@ -221,12 +230,11 @@ function closeMenu(){if(live||spec)hideMsg();else menu()}
 function mainMenu(){
   ov('<h1>Menü</h1><div class="sub">'+[['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
   document.querySelectorAll('.sub [data-k]').forEach(b=>b.onclick=()=>panel(b.dataset.k));$('cl2').onclick=closeMenu}
-async function panel(k,q){
+const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small></td>`:'<td>-</td>';
+  return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
+async function panel(k,q){clearInterval(hT);
   let b='',wide=false;
-  if(k==='hall'){
-    wide=true;const d=await api('/api/hall');
-    const c=(x,y)=>x?`<td>${esc(x.name)}</td><td>${fmt(x.score)}</td>`:'<td>-</td><td>-</td>';
-    b=`<div id="hb">En iyi skor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name):'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Son Kazanan</th><th></th><th>En yüksek skor</th><th></th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr><td>FFA-${r.n}</td>${c(r.w)}${c(r.t)}<td>${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table>`}
+  if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
   else{
     const s=await stats(),P=s.players;
     if(k==='best')b=tbl(P.slice(0,30).map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${fmt(p.best)}</td></tr>`),'Henüz oyuncu yok.');
@@ -234,35 +242,50 @@ async function panel(k,q){
     else if(k==='rec')b=tbl(s.recent.map(r=>`<tr><td>${r.room?'FFA-'+r.room:'FFA'}</td><td>${esc(r.name)}</td><td>${ago(r.at)}</td><td>${fmt(r.score)}</td></tr>`),'Henüz rekor yok.');
     else{const f=(q||'').toLowerCase();b=`<input id="sq" placeholder="İsim" value="${esc(q||'')}"><button id="sb">Ara</button>`+(q?tbl(P.filter(p=>p.name.toLowerCase().includes(f)).slice(0,20).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.team)}</td><td>${fmt(p.best)}</td></tr>`),'Bulunamadı.'):'')}}
   ov(`<h1>${({hall:'Onur Tablosu',best:'En İyi Oyuncular',clan:'En İyi Klanlar',rec:'Son Rekorlar',srch:'İsim Ara'})[k]}</h1><div id="pn">${b}</div><button id="bk">Geri</button>`,wide);
-  $('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};if(k==='srch')$('sb').onclick=()=>panel('srch',$('sq').value.trim())}
+  if(k==='hall')hT=setInterval(async()=>{if(!$('hbx')){clearInterval(hT);return}const d=await api('/api/hall'),pn=$('pn');if(pn&&$('hbx'))pn.innerHTML=hallHtml(d)},5000);
+  $('bk').onclick=()=>{clearInterval(hT);if(live||spec)mainMenu();else menu()};if(k==='srch')$('sb').onclick=()=>panel('srch',$('sq').value.trim())}
 $('mn').onclick=mainMenu;
 
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
-let aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''};
-const AT=[['pl','👥 Oyuncular'],['hl','🏆 Onur Tablosu'],['an','📢 Duyuru / Sohbet'],['bn','🚫 Ban / Gold']];
-function admOpen(){const a=$('ap');a.style.display='flex';a.innerHTML='<div class="ah"><b>🛡 Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'})}
-function admClose(){$('ap').style.display='none'}
-function hfRead(){if($('hr')){hf.room=+$('hr').value;hf.kind=$('hk').value;hf.name=$('hn').value;hf.score=$('hs').value}}
+let aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rf=1,aTm=0;
+const AT=[['pl','👥 Oyuncular'],['rm','⏱ Odalar'],['hl','🏆 Onur'],['an','📢 Duyuru'],['bn','🚫 Ban/Gold']];
 const emp=t=>`<div class="em">${t}</div>`;
+function admOpen(){const a=$('ap');a.style.display='flex';a.innerHTML='<div class="ah"><b>🛡 Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
+  clearInterval(aTm);aTm=setInterval(()=>{if($('ap').style.display!=='flex'){clearInterval(aTm);return}const f=document.activeElement;if(f&&$('ap').contains(f)&&/INPUT|SELECT/.test(f.tagName))return;adm({a:'list'})},3000)}
+function admClose(){$('ap').style.display='none';clearInterval(aTm)}
+function admWatch(room){S.room=room;S.last=room;saveS();spec=true;best=0;snap=null;disp=new Map();$('cl').innerHTML='';live=false;
+  send({t:'join',room,name:S.name||(acc&&acc.name)||'Yönetici',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ});hideMsg();admClose()}
+function hfRead(){if($('hr')){hf.room=+$('hr').value;hf.kind=$('hk').value;hf.name=$('hn').value;hf.score=$('hs').value}}
 function admDraw(){
   const d=admD,a=$('ap');if(!d||a.style.display!=='flex')return;
   let b='';
   if(aT==='pl'){
-    const p=aSel&&d.players.find(x=>x.id===aSel);
+    let p=aSel&&d.players.find(x=>x.id===aSel);if(!p)aSel=null;
     if(p){
-      b=p.adm?`<div class="bx"><h3>${esc(p.name)} 🛡</h3>${emp('Admin oyuncuya işlem yapılamaz.')}<button class="bt n" data-x="back">← Geri</button></div>`
-      :`<div class="bx"><h3>${esc(p.name)}</h3><small>${esc(p.email||'Misafir')} · FFA-${p.room} · Kütle ${fmt(p.m)}${p.gold?' · Gold ★':''}${p.mu?' · 🔇 Susturulu':''}</small>
-        <div class="rw"><button class="bt g" data-x="grow" data-v="1000">+1.000</button><button class="bt g" data-x="grow" data-v="10000">+10.000</button><button class="bt g" data-x="grow" data-v="100000">+100.000</button></div>
-        <div class="rw"><button class="bt" data-x="gld">${p.gold?'Gold Al':'Gold Ver'}</button><button class="bt y" data-x="mute">${p.mu?'Susturmayı Aç':'Sustur'}</button><button class="bt y" data-x="kill">Öldür</button></div>
-        <div class="rw"><button class="bt y" data-x="kick">Odadan At</button><button class="bt r" data-x="ban">Banla</button><button class="bt r" data-x="ipban">IP Banla</button></div>
-        <button class="bt n" data-x="back">← Geri</button></div>`}
-    else b=d.players.length?d.players.map(p=>`<div class="pl" data-x="sel" data-v="${p.id}"><span>${esc(p.name)}${p.adm?' 🛡':''}${p.gold?' ★':''}${p.mu?' 🔇':''}<small>${esc(p.email||'misafir')}</small></span><em>FFA-${p.room}${p.spec?' 👁':''} · ${fmt(p.m)}</em></div>`).join(''):emp('Şu an oyuncu yok.')}
+      b=p.adm?`<div class="bx"><h3>${esc(p.name)} 🛡</h3>${emp('Yönetici oyuncuya işlem yapılamaz.')}<button class="bt n" data-x="back">← Geri</button></div>`
+      :`<div class="bx"><h3>${esc(p.name)}${p.gold?' ★':''}${p.mu?' 🔇':''}</h3><small>${esc(p.email||'Misafir')} · FFA-${p.room} · Skor <b>${fmt(p.m)}</b></small>
+        <div class="lb2">Skoru ayarla</div>
+        <div class="rw"><input id="sc" type="number" min="10" inputmode="numeric" placeholder="İstediğin skor"><button class="bt g f0" data-x="setsc">Uygula</button></div>
+        <div class="rw"><button class="bt n" data-x="setq" data-v="100">100</button><button class="bt n" data-x="setq" data-v="1000">1K</button><button class="bt n" data-x="setq" data-v="10000">10K</button><button class="bt n" data-x="setq" data-v="100000">100K</button><button class="bt n" data-x="setq" data-v="220000">220K</button></div>
+        <div class="lb2">Skor ekle</div>
+        <div class="rw"><button class="bt g" data-x="grow" data-v="1000">+1K</button><button class="bt g" data-x="grow" data-v="10000">+10K</button><button class="bt g" data-x="grow" data-v="100000">+100K</button></div>
+        <div class="lb2">İşlemler</div>
+        <div class="rw"><button class="bt" data-x="gld">${p.gold?'★ Gold Al':'★ Gold Ver'}</button><button class="bt y" data-x="mute">${p.mu?'Susturmayı Aç':'🔇 Sustur'}</button><button class="bt y" data-x="kill">💀 Öldür</button></div>
+        <div class="rw"><button class="bt y" data-x="kick">🚪 Odadan At</button><button class="bt r" data-x="ban">⛔ Banla</button><button class="bt r" data-x="ipban">IP Banla</button></div>
+        <div class="rw"><button class="bt n" data-x="back">← Liste</button><button class="bt" data-x="watch" data-v="${p.room}">👁 Odayı İzle</button></div></div>`}
+    else b=(d.players.length?d.players.map(p=>`<div class="pl" data-x="sel" data-v="${p.id}"><span>${esc(p.name)}${p.adm?' 🛡':''}${p.gold?' ★':''}${p.mu?' 🔇':''}<small>${esc(p.email||'misafir')}</small></span><em>FFA-${p.room}${p.spec?' 👁':''} · ${fmt(p.m)}</em></div>`).join(''):emp('Şu an oyuncu yok.'))+emp('İpucu: izleyici modunda bir oyuncuya dokunursan burası açılır.')}
+  else if(aT==='rm'){
+    const L=d.rl.filter(r=>!rf||r.c>0);
+    b=`<div class="bx"><h3>Oda Süreleri</h3><button class="bt y" data-x="rall">⟲ Tüm odaları 60:00 yap</button>
+      <div class="rw"><button class="bt ${rf?'':'n'}" data-x="rf" data-v="1">Dolu odalar</button><button class="bt ${rf?'n':''}" data-x="rf" data-v="0">Hepsi (77)</button></div></div>`+
+      (L.length?L.map(r=>`<div class="bx rr"><div class="rt"><b>FFA-${r.n}</b><small>${r.c} oyuncu</small><span class="tm">${mmss(r.l)}</span></div>
+        <div class="rw"><button class="bt y" data-x="rr" data-v="${r.n}">⟲ 60:00</button><button class="bt n" data-x="ra" data-v="${r.n}:10">+10dk</button><button class="bt n" data-x="ra" data-v="${r.n}:-10">−10dk</button><button class="bt r" data-x="re" data-v="${r.n}">Bitir</button><button class="bt f0" data-x="watch" data-v="${r.n}">👁</button></div></div>`).join(''):emp('Şu an dolu oda yok.'))}
   else if(aT==='hl'){
     const rows=[];
-    for(const n of Object.keys(d.hall).map(Number).sort((x,y)=>x-y))for(const k of['win','top'])if(d.hall[n][k])rows.push(`<div class="pl"><span data-x="hed" data-v="${n}:${k}" style="flex:1">FFA-${n} · ${k==='win'?'Son Kazanan':'En Yüksek Skor'}<small>${esc(d.hall[n][k].name)} — ${fmt(d.hall[n][k].score)} (dokun: düzenle)</small></span><button class="bt r f0" data-x="hdel" data-v="${n}:${k}">Sil</button></div>`);
+    for(const n of Object.keys(d.hall).map(Number).sort((x,y)=>x-y))for(const k of['win','top'])if(d.hall[n][k])rows.push(`<div class="pl"><span data-x="hed" data-v="${n}:${k}" style="flex:1">FFA-${n} · ${k==='win'?'Son Kazanan':'Rekor'}<small>${esc(d.hall[n][k].name)} — ${fmt(d.hall[n][k].score)} (dokun: düzenle)</small></span><button class="bt r f0" data-x="hdel" data-v="${n}:${k}">Sil</button></div>`);
     b=`<div class="bx"><h3>Ekle / Güncelle</h3>
-      <div class="rw"><select id="hr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${hf.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><select id="hk"><option value="win"${hf.kind==='win'?' selected':''}>Son Kazanan</option><option value="top"${hf.kind==='top'?' selected':''}>En Yüksek Skor</option></select></div>
+      <div class="rw"><select id="hr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${hf.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><select id="hk"><option value="win"${hf.kind==='win'?' selected':''}>Son Kazanan</option><option value="top"${hf.kind==='top'?' selected':''}>Rekor</option></select></div>
       <div class="rw"><input id="hn" maxlength="20" placeholder="Oyuncu adı" value="${esc(hf.name)}"><input id="hs" type="number" min="0" placeholder="Skor" value="${esc(hf.score)}"></div>
       <button class="bt g" data-x="hset">Kaydet</button></div>
       <div class="bx"><h3>Kayıtlar (${rows.length})</h3>${rows.join('')||emp('Henüz kayıt yok. Oyuncular oynadıkça otomatik dolar.')}<button class="bt r" data-x="hclr">Tüm Onur Tablosunu Temizle</button></div>`}
@@ -273,8 +296,9 @@ function admDraw(){
   else
     b=`<div class="bx"><h3>Banlılar (${d.bans.length})</h3>${d.bans.map(x=>`<div class="pl"><span>${esc(x.l)}<small>${ago(x.at)}</small></span><button class="bt n f0" data-x="unban" data-v="${esc(x.k)}">Kaldır</button></div>`).join('')||emp('Banlı yok.')}</div>
        <div class="bx"><h3>Gold verilenler (${d.golds.length})</h3>${d.golds.map(e=>`<div class="pl"><span>${esc(e)}</span><button class="bt n f0" data-x="gdel" data-v="${esc(e)}">Al</button></div>`).join('')||emp('Kimse yok.')}</div>`;
+  const live2=d.rl.filter(r=>r.c>0).length;
   a.innerHTML=`<div class="ah"><b>🛡 Yönetim Paneli</b><span><button data-x="ref">⟳</button> <button data-x="close">✕</button></span></div>
-    <div class="kp"><div><b>${d.players.length}</b>Çevrimiçi</div><div><b>${d.rooms}</b>Aktif oda</div><div><b>${d.bans.length}</b>Banlı</div><div><b>${d.golds.length}</b>Gold</div></div>
+    <div class="kp"><div><b>${d.players.length}</b>Çevrimiçi</div><div><b>${live2}</b>Dolu oda</div><div><b>${d.bans.length}</b>Banlı</div><div><b>${d.golds.length}</b>Gold</div></div>
     <div class="tb">${AT.map(t=>`<button class="${aT===t[0]?'on':''}" data-x="tab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div><div class="bd">${b}</div>`}
 $('ap').addEventListener('click',e=>{
   const t=e.target.closest('[data-x]');if(!t)return;hfRead();
@@ -285,10 +309,18 @@ $('ap').addEventListener('click',e=>{
   else if(x==='sel'){aSel=v;admDraw()}
   else if(x==='back'){aSel=null;admDraw()}
   else if(x==='grow')adm({a:'grow',id:aSel,n:+v});
+  else if(x==='setsc'){const n=+$('sc').value;if(n>0)adm({a:'setscore',id:aSel,n})}
+  else if(x==='setq')adm({a:'setscore',id:aSel,n:+v});
   else if(x==='gld'){const p=admD.players.find(o=>o.id===aSel);adm({a:'gold',id:aSel,on:!(p&&p.gold)})}
   else if(x==='mute'||x==='kill'||x==='kick'){adm({a:x,id:aSel});if(x!=='mute')aSel=null}
   else if(x==='ban'){if(confirm('Banlansın mı?')){adm({a:'ban',id:aSel,how:'acc'});aSel=null}}
   else if(x==='ipban'){if(confirm('IP banı aynı internetteki başka kişileri de engelleyebilir. Devam?')){adm({a:'ban',id:aSel,how:'ip'});aSel=null}}
+  else if(x==='watch')admWatch(+v);
+  else if(x==='rf'){rf=+v;admDraw()}
+  else if(x==='rr')adm({a:'rreset',room:+v});
+  else if(x==='ra'){const[n,m]=v.split(':');adm({a:'radd',room:+n,min:+m})}
+  else if(x==='re'){if(confirm('FFA-'+v+' turu şimdi bitsin mi? (kazanan kaydedilir, oda sıfırlanır)'))adm({a:'rend',room:+v})}
+  else if(x==='rall'){if(confirm('Tüm odalar 60:00 olarak yeniden başlasın mı?'))adm({a:'rall'})}
   else if(x==='ann'){const s=$('an').value.trim();if(s){adm({a:'announce',x:s});$('an').value=''}}
   else if(x==='gmail'){const s=$('ge').value.trim();if(s){adm({a:'gold',email:s,on:true});$('ge').value=''}}
   else if(x==='clrchat')adm({a:'clrchat'});
@@ -299,6 +331,12 @@ $('ap').addEventListener('click',e=>{
   else if(x==='hdel')adm({a:'hdel',room:+v.split(':')[0],kind:v.split(':')[1]});
   else if(x==='hclr'){if(confirm('Tüm onur tablosu silinsin mi?'))adm({a:'hclr'})}
 });
+// izleyici modunda bir oyuncuya dokununca yönetim paneli o oyuncuyla açılır
+cv.addEventListener('pointerdown',e=>{
+  if(!spec||!isAdm||!snap)return;
+  const wx=cam.x+(e.clientX-w/2)/zz,wy=cam.y+(e.clientY-h/2)/zz;let pick=null,bd=1e9;
+  for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(!d)continue;const dd=Math.hypot(d.x-wx,d.y-wy);if(dd<R(d.m)+10&&dd<bd){bd=dd;pick=en[0]}}
+  if(pick){aSel=pick;aT='pl';admOpen()}});
 $('ad').onclick=admOpen;
 
 connect();applyStats();
@@ -329,8 +367,8 @@ function circ(x,y,r,c){cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fillStyle=c;cx.fi
 function draw(){
   cx.fillStyle='#101010';cx.fillRect(0,0,w,h);
   if(!snap)return;
-  const fid=spec?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0;
-  if(mine){let sx=0,sy=0;for(const q of mine[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t+=d.m;cnt++}}if(t){X=sx/t;Y=sy/t;cam={x:X,y:Y}}}
+  const fid=spec?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
+  if(mine){let sx=0,sy=0;for(const q of mine[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t+=d.m;cnt++;if(d.m>mx)mx=d.m}}if(t){X=sx/t;Y=sy/t;cam={x:X,y:Y}}}
   zz=Math.max(.04,Math.min(1.3,h*.17/R(t||250)))*uz;
   cx.save();cx.translate(w/2,h/2);cx.scale(zz,zz);cx.translate(-X,-Y);
   cx.strokeStyle='#ff3b30';cx.lineWidth=10;cx.strokeRect(0,0,W,W);
@@ -352,7 +390,7 @@ function draw(){
     $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>Önceki tur kazananı: ${esc(snap.w.name)} · Skor ${fmt(snap.w.score)}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}">${i+1}. ${esc(x[1])}</div>`).join('');
     $('sk').innerHTML=`Skor: ${tm}<br>Maks: ${best}`;
-    $('st').innerHTML=`Ping: ${ping}<br>Fps: ${fps}<br>Parça boyutu: ${tm}<br>Parça sayısı: ${cnt}<br>Diken: ${snap.s.length}<br>Oyuncu sayısı: ${snap.n}`}
+    $('st').innerHTML=`Ping: ${ping}<br>Fps: ${fps}<br>Parça boyutu: ${Math.round(mx)} / 220K<br>Parça sayısı: ${cnt}<br>Diken: ${snap.s.length}<br>Oyuncu sayısı: ${snap.n}`}
 }
 function loop(now){
   fc++;if(now-fT>1000){fps=fc;fc=0;fT=now}
