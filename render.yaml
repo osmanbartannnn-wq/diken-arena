@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: diken-arena
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: NODE_VERSION
+        value: 20
