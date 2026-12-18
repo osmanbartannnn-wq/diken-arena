@@ -267,7 +267,7 @@ function menu(note){
   if($('l1'))$('l1').onclick=()=>{rd();mode=mode==='reg'?'login':'reg';amsg=null;menu(note)};
   if($('l2'))$('l2').onclick=()=>{rd();mode=mode==='pw'?'login':'pw';amsg=null;menu(note)};
   if($('l3'))$('l3').onclick=()=>{rd();mode=(mode==='fg'||mode==='rs')?'login':'fg';amsg=null;menu(note)};
-  if($('pf'))$('pf').onclick=async()=>{rd();const wn=window.open('about:blank','_blank');let id=acc&&acc.pid;if(!id){const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.pid){acc.pid=id=r.pid}}const u=id&&'/tr/home/'+id;if(u){wn?wn.location.href=u:location.href=u}else if(wn)wn.close()};
+  if($('pf'))$('pf').onclick=async()=>{rd();let id=acc&&acc.pid;if(!id){const r=await api('/api/me?token='+encodeURIComponent(tok));if(r&&r.pid){acc.pid=id=r.pid}}if(id)location.href='/tr/home/'+id};
   if($('lo'))$('lo').onclick=()=>{rd();tok='';acc=null;ls.del('dk_tok');amsg=null;menu(note)};
   if($('ab'))$('ab').onclick=()=>auth(note);
 }

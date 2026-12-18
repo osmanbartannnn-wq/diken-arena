@@ -97,7 +97,9 @@ function compose(toPid,toName){if(!tok||!S||!S.login)return needLogin();
 async function inbox(kind){const r=await api('/api/msg/inbox?token='+tq());if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');
   const isNew=kind==='new',l=r.msgs.filter(x=>isNew?!x.read:x.read);
   const one=x=>`<div class="mg2${isNew?' new':''}"><a href="/tr/home/${esc(x.from.pid)}">${esc(x.from.name)}</a> <small>${ago(x.at)}</small><p>${esc(x.text)}</p><button class="gb s" data-r="${esc(x.from.pid)}" data-n="${esc(x.from.name)}">Yanıtla</button><button class="gb n s" data-d="${esc(x.id)}">Sil</button></div>`;
-  modal('<h3>'+(isNew?'Yeni':'Eski')+' Mesajlar ('+l.length+')</h3>'+(l.map(one).join('')||'<p>Mesaj yok.</p>'));
+  const sn=x=>`<div class="mg2"><small>Gönderilen:</small> <a href="/tr/home/${esc(x.to.pid)}">${esc(x.to.name)}</a> <small>${ago(x.at)}</small><p>${esc(x.text)}</p></div>`;
+  const all=isNew?l.map(x=>({at:x.at,h:one(x)})):l.map(x=>({at:x.at,h:one(x)})).concat((r.sent||[]).map(x=>({at:x.at,h:sn(x)}))).sort((a,b)=>b.at-a.at);
+  modal('<h3>'+(isNew?'Yeni':'Eski')+' Mesajlar ('+all.length+')</h3>'+(all.map(x=>x.h).join('')||'<p>Mesaj yok.</p>'));
   $('md').onclick=e=>{const t=e.target;if(t.dataset&&t.dataset.r)compose(t.dataset.r,t.dataset.n);else if(t.dataset&&t.dataset.d)api('/api/msg/del',{token:tok,id:t.dataset.d}).then(()=>{if(!isNew)S.old=Math.max(0,(S.old||0)-1);if(D)draw();inbox(kind)})};
   if(isNew&&l.length){await api('/api/msg/read',{token:tok});S.unread=0;S.old=(S.old||0)+l.length;if(D)draw()}}
 function draw(){

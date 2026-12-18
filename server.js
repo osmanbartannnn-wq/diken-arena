@@ -723,7 +723,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/social') {
     const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), hid = !!a.hide && !own;
-    return J({ name: a.name, own, login: !!t, hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? MS().filter(m => m.to === e && !m.read).length : 0, old: own ? MS().filter(m => m.to === e && m.read).length : 0 });
+    return J({ name: a.name, own, login: !!t, hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? MS().filter(m => m.to === e && !m.read).length : 0, old: own ? MS().filter(m => m.to === e && m.read).length + Math.min(50, MS().filter(m => m.from === e).length) : 0 });
   }
   if (p === '/api/social/list') {
     const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ list: [] });
@@ -759,7 +759,8 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/msg/inbox') {
     const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' });
     const l = MS().filter(m => m.to === t.e && db.acc[m.from]).sort((a, b) => b.at - a.at).slice(0, 100);
-    return J({ msgs: l.map(m => ({ id: m.id, from: who(m.from), text: m.text, at: m.at, read: m.read ? 1 : 0 })) });
+    const sent = MS().filter(m => m.from === t.e && db.acc[m.to]).sort((a, b) => b.at - a.at).slice(0, 50);
+    return J({ msgs: l.map(m => ({ id: m.id, from: who(m.from), text: m.text, at: m.at, read: m.read ? 1 : 0 })), sent: sent.map(m => ({ to: who(m.to), text: m.text, at: m.at })) });
   }
   if (req.method === 'POST' && (p === '/api/msg/read' || p === '/api/msg/del')) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
