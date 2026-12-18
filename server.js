@@ -75,6 +75,7 @@ function migratePids() {   // kodu olmayan / eski tip kodlu hesaplara sırayla n
   for (const e of old) pidOf(e);
 }
 function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid || db.acc[e].opid === pid) return e; return null; }
+const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k) return pidOf(e); } return undefined; };
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || !p.email || !db.acc[p.email]) return;
   const a = db.acc[p.email]; pidOf(p.email);
@@ -355,7 +356,8 @@ function tickRoom(r) {
       else { db.acc[p.email].gold -= GOLD_COST; save(); }
     }
     for (const c of p.cells) {
-      if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
+      if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür
+      else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00008 + c.m * 1e-9);   // erime: kütle büyüdükçe daha hızlı (220K parça ~%0,6/sn)
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
@@ -706,13 +708,14 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now(); let best = null;
     const rows = rooms.slice(1).map(r => {
       const h = hall(r.n), ld = r.world && r.world.lb[0] ? r.world.lb[0][1] : '';
-      if (h.top && (!best || h.top.score > best.score)) best = { ...h.top, room: r.n };
-      return { n: r.n, w: h.win || null, t: h.top || null, l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
+      const wp = x => x ? { ...x, pid: x.pid || pidByName(x.name) } : null;
+      if (h.top && (!best || h.top.score > best.score)) best = { ...wp(h.top), room: r.n };
+      return { n: r.n, w: wp(h.win), t: wp(h.top), l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
     });
     return J({ best, rows });
   }
   if (p === '/api/stats') {
-    const players = Object.values(db.best).sort((a, b) => b.best - a.best).slice(0, 100), tm = {};
+    const players = Object.values(db.best).sort((a, b) => b.best - a.best).slice(0, 100).map(x => ({ ...x, pid: pidByName(x.name) })), tm = {};
     for (const x of players) if (x.team) { const t = tm[x.team] || (tm[x.team] = { team: x.team, n: 0, score: 0 }); t.n++; t.score += x.best; }
     return J({ players, teams: Object.values(tm).sort((a, b) => b.score - a.score).slice(0, 30), recent: db.recent.slice(0, 30), top: players[0] || null });
   }

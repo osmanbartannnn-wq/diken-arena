@@ -27,6 +27,7 @@ tr.on td:first-child{color:#7dff7d}
 td.nm{display:table-cell}td.nm .av{width:20px;height:20px;border-width:1px;margin-right:6px;font-size:12px}
 td a{color:#9fc3ff;font-size:11px;margin-left:6px;text-decoration:none}
 td.sc{font-variant-numeric:tabular-nums}td.tmv{text-align:center;font-variant-numeric:tabular-nums}
+.bs a.nl,td a.nl{font-size:inherit;margin:0;color:#9fc3ff;text-decoration:underline;font-weight:600}.bs a.nl{color:#fff;display:inline}
 .em{color:#bbb;text-align:center;padding:30px}
 </style>
 </head>
@@ -40,12 +41,13 @@ td.sc{font-variant-numeric:tabular-nums}td.tmv{text-align:center;font-variant-nu
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
 const mmss=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+const lk=(x,t)=>x&&x.pid?`<a class="nl" href="/tr/home/${x.pid}">${t}</a>`:t;
 const av=(s,cls)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s);return`<span class="av ${cls||''}">${i?`<img src="/api/skin/img/${s.slice(2)}" alt="">`:(s?esc(s):'●')}</span>`};
 async function load(){
   let d;try{d=await (await fetch('/api/hall')).json()}catch{return}
   const b=d.best;
-  $('bs').innerHTML=b?`En iyi skor<b>${fmt(b.score)}</b>${esc(b.name)} · FFA-${b.room}<br>${av(b.skin,'big')}`:'Henüz rekor yok';
-  $('tb').innerHTML=(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.w?esc(r.w.name):'-'}</td><td class="sc">${r.w?fmt(r.w.score):'-'}</td><td class="nm">${r.t?av(r.t.skin)+esc(r.t.name):'-'}</td><td class="sc">${r.t?fmt(r.t.score):'-'}<a href="/?watch=${r.n}">İzle</a></td><td class="tmv">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')||'<tr><td colspan="6" class="em">Kayıt yok.</td></tr>'}
+  $('bs').innerHTML=b?`En iyi skor<b>${fmt(b.score)}</b>${lk(b,esc(b.name))} · FFA-${b.room}<br>${av(b.skin,'big')}`:'Henüz rekor yok';
+  $('tb').innerHTML=(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.w?lk(r.w,esc(r.w.name)):'-'}</td><td class="sc">${r.w?fmt(r.w.score):'-'}</td><td class="nm">${r.t?av(r.t.skin)+lk(r.t,esc(r.t.name)):'-'}</td><td class="sc">${r.t?fmt(r.t.score):'-'}<a href="/?watch=${r.n}">İzle</a></td><td class="tmv">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')||'<tr><td colspan="6" class="em">Kayıt yok.</td></tr>'}
 load();setInterval(load,5000);
 </script>
 </body>

@@ -27,7 +27,7 @@ const av=(s,z)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s);return`<span
 (async()=>{
   let d;try{d=await (await fetch('/api/stats')).json()}catch{$('ls').innerHTML='<div class="em">Yüklenemedi.</div>';return}
   const P=(d.players||[]).slice(0,100);
-  $('ls').innerHTML=P.length?P.map((p,i)=>`<div class="p"><div class="nm">${i+1}. ${esc(p.name)}</div>${av(p.skin,i?84:170)}<div class="sc">${fmt(p.best)}</div></div>`).join(''):'<div class="em">Henüz oyuncu yok.</div>'})();
+  $('ls').innerHTML=P.length?P.map((p,i)=>`<div class="p"><div class="nm">${i+1}. ${p.pid?`<a href="/tr/home/${p.pid}" style="color:inherit;text-decoration:underline">${esc(p.name)}</a>`:esc(p.name)}</div>${av(p.skin,i?84:170)}<div class="sc">${fmt(p.best)}</div></div>`).join(''):'<div class="em">Henüz oyuncu yok.</div>'})();
 </script>
 </body>
 </html>
