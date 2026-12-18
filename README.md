@@ -58,3 +58,8 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Giriş paneli:** Beyaz kart, yan link kutuları ve ayar kutucukları (skin / isim / skor / bilgi / chat / taç göster). Ayarlar tarayıcıda saklanır.
 - **Hücre görünümü:** Sade dolgu, ince çerçeve, ince grid, yumuşak yemler.
 - **Gold:** Admin/VIP Gold basılı tutunca ~3 kat hızlı büyür; sol üstte büyük Gold sayacı; Admin paneli → Duyuru → **Gold ver (miktar)**.
+
+## v2.7
+- **Onur Tablosu** (`/halloffame`) ve **En İyi Oyuncular** (`/bestplayers`) artık ayrı sayfa. GitHub'a `halloffame.html` ve `bestplayers.html` dosyalarını da yükle.
+- Onur Tablosu'nda en yüksek rekor üstte sahibinin skiniyle görünür; her oda için son kazanan, rekor, **İzle** bağlantısı (`/?watch=ODA`) ve kalan süre listelenir.
+- Rekor ve kazanan kayıtlarına skin eklendi; eski kayıtlar skinsiz görünür, yeni rekorlarla dolar.

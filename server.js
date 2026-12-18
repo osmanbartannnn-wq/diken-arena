@@ -218,7 +218,7 @@ function record(p) {
   if (p.isBot || !p.best || p.best <= START) { p.best = START; return; }
   const k = p.name.toLowerCase(), b = db.best[k], sc = Math.round(p.best);
   if (!b || sc > b.best) {
-    db.best[k] = { name: p.name, team: p.team, best: sc };
+    db.best[k] = { name: p.name, team: p.team, best: sc, skin: p.skin || '' };   // skin: rekor sahibinin skini sayfalarda gösterilir
     if (sc >= 300) { db.recent.unshift({ room: p.room, name: p.name, at: Date.now(), score: sc }); db.recent.length = Math.min(db.recent.length, 60); }
     save();
   }
@@ -244,7 +244,7 @@ function endRound(r) {
   rank.sort((a, b) => b[1] - a[1]);
   if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
   if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: Math.round(tt), r: r.n });   // galibiyet efekti
-  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt) }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
+  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
   for (const b of r.world.bots) spawn(b);
@@ -424,7 +424,7 @@ function tickRoom(r) {
   // canlı rekor (oda en yüksek skoru)
   if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive && !p.adm) {
     const t = Math.round(tot(p)), h = hall(r.n);
-    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t }; save(); }
+    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '' }; save(); }
   }
   snapshots(r, all, now);
 }
@@ -629,6 +629,8 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html' }[p];
+  if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);

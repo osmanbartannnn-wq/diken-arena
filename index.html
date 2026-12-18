@@ -305,7 +305,8 @@ $('ci').addEventListener('keyup',e=>e.stopPropagation());
 // ---------- bağlantı ----------
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=async()=>{await initAcc();const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk&&tok){history.replaceState(null,'','/');gallery()}};
+  ws.onopen=async()=>{await initAcc();const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk&&tok){history.replaceState(null,'','/');gallery()}
+    const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=77){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}};
   ws.onclose=()=>{if(banned)return;live=false;ov('<h1>Bağlantı koptu</h1><button onclick="location.reload()">Yenile</button>')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='init'){me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
@@ -337,6 +338,7 @@ function mainMenu(){
 const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small></td>`:'<td>-</td>';
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
 async function panel(k,q){clearInterval(hT);if(k==='mkt'){market();return}
+  if(k==='hall'||k==='best'){location.href=k==='hall'?'/halloffame':'/bestplayers';return}
   let b='',wide=false;
   if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
   else{
