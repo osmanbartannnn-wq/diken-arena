@@ -143,7 +143,7 @@ let S={name:'',team:'',skin:'',room:1,last:1,stats:true};
 try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
 const KEYQ=new URLSearchParams(location.search).get('admin')||'';
-let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',tab='',amsg=null;
+let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',pendMail='',tab='',amsg=null;
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
 async function initAcc(){if(!tok)return;const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.email)acc=r;else{tok='';ls.del('dk_tok')}}
 async function loadRooms(){const r=await api('/api/rooms');rc={};for(const x of r.rooms||[])rc[x.n]=x.c}
@@ -155,9 +155,12 @@ function menu(note){
   let tabHtml='';
   if(tab==='set')tabHtml=`<div class="sub"><label><input type="checkbox" id="ck"${S.stats?' checked':''}> İstatistikleri göster (ping, fps...)</label></div>`;
   else if(tab==='oth')tabHtml=`<div class="sub"><button class="l" data-k="mkt">💎 Diken Pazarı</button><button class="l" data-k="hall">Onur Tablosu</button><button class="l" data-k="best">En İyi Oyuncular</button><button class="l" data-k="clan">En İyi Klanlar</button><button class="l" data-k="rec">Son Rekorlar</button><button class="l" data-k="srch">İsim Ara</button></div>`;
-  const titles={login:'Kullanıcı Giriş',reg:'Kayıt Ol',pw:'Şifre Değiştir'},btn={login:'Giriş',reg:'Kayıt Ol',pw:'Değiştir'};
+  const titles={login:'Kullanıcı Giriş',reg:'Kayıt Ol',pw:'Şifre Değiştir',ver:'E-posta Doğrula',fg:'Şifremi Unuttum',rs:'Yeni Şifre'},btn={login:'Giriş',reg:'Kayıt Ol',pw:'Değiştir'};
   let au;
   if(acc&&mode==='login')au=`<p class="ok">Giriş yapıldı: <b>${esc(acc.email)}</b></p><button class="link" id="lo">Çıkış</button>`;
+  else if(mode==='ver')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span></span><button id="ab">Doğrula</button></label>`;
+  else if(mode==='fg')au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span></span><button id="ab">Kod Gönder</button></label>`;
+  else if(mode==='rs')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label><label><span></span><button id="ab">Şifreyi Yenile</button></label>`;
   else au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span>Parola</span><input id="pw" type="password" autocomplete="${mode==='reg'?'new-password':'current-password'}"></label>${mode==='pw'?'<label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label>':''}<label><span></span><button id="ab">${btn[mode]}</button></label>`;
   ov(`<div class="logo">DİKEN ARENA</div>${note?`<p class="note">${esc(note)}</p>`:''}
   <div class="row"><input id="nm" maxlength="14" placeholder="İsim" value="${esc(S.name)}"><select id="rm">${opts}</select><button class="sq" id="fs">⛶</button></div>
@@ -167,7 +170,7 @@ function menu(note){
   <div class="row"><button class="o" id="wt">İzle</button><button class="o" id="rp">Tekrar</button></div>
   <button class="l" id="mk">💎 Diken Pazarı</button>
   <div class="tabs"><span id="t1" class="${tab==='set'?'on':''}">Ayarlar</span>|<span id="t2" class="${tab==='oth'?'on':''}">Diğer</span></div>${tabHtml}
-  <div class="links"><span id="l1" class="${mode==='reg'?'on':''}">Kayıt Ol</span><span id="l2" class="${mode==='pw'?'on':''}">Şifre Değiştir</span></div>
+  <div class="links"><span id="l1" class="${mode==='reg'?'on':''}">Kayıt Ol</span><span id="l2" class="${mode==='pw'?'on':''}">Şifre Değiştir</span><span id="l3" class="${mode==='fg'||mode==='rs'?'on':''}">Şifremi Unuttum</span></div>
   <div class="ttl">${titles[mode]}</div>${amsg?`<p class="${amsg.ok?'ok':'err'}">${esc(amsg.t)}</p>`:''}${au}`);
   $('go').onclick=()=>join(false,false);$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
   $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
@@ -178,14 +181,28 @@ function menu(note){
   if($('ck'))$('ck').onchange=e=>{S.stats=e.target.checked;saveS();applyStats()};
   $('l1').onclick=()=>{rd();mode=mode==='reg'?'login':'reg';amsg=null;menu(note)};
   $('l2').onclick=()=>{rd();mode=mode==='pw'?'login':'pw';amsg=null;menu(note)};
+  $('l3').onclick=()=>{rd();mode=(mode==='fg'||mode==='rs')?'login':'fg';amsg=null;menu(note)};
   if($('lo'))$('lo').onclick=()=>{rd();tok='';acc=null;ls.del('dk_tok');amsg=null;menu(note)};
   if($('ab'))$('ab').onclick=()=>auth(note);
 }
 async function auth(note){
-  rd();const email=$('em').value.trim(),pass=$('pw').value;let r;
-  if(mode==='login')r=await api('/api/login',{email,pass});
-  else if(mode==='reg')r=await api('/api/register',{email,pass,name:S.name});
-  else r=await api('/api/passwd',{email,pass,np:$('np').value});
+  rd();let r;
+  if(mode==='ver'){r=await api('/api/verify',{email:pendMail,code:$('cd').value.trim()})}
+  else if(mode==='fg'){
+    const email=$('em').value.trim();r=await api('/api/forgot',{email});
+    if(r.err){amsg={t:r.err};menu(note);return}
+    pendMail=email;mode='rs';amsg={t:'Bu e-posta kayıtlıysa kod gönderildi.',ok:1};menu(note);return}
+  else if(mode==='rs'){
+    r=await api('/api/reset',{email:pendMail,code:$('cd').value.trim(),np:$('np').value});
+    if(r.err){amsg={t:r.err};menu(note);return}
+    mode='login';amsg={t:'Şifre yenilendi. Yeni şifrenle giriş yap.',ok:1};menu(note);return}
+  else{
+    const email=$('em').value.trim(),pass=$('pw').value;
+    if(mode==='login')r=await api('/api/login',{email,pass});
+    else if(mode==='reg')r=await api('/api/register',{email,pass,name:S.name});
+    else r=await api('/api/passwd',{email,pass,np:$('np').value});
+    if(!r.err&&r.need==='verify'){pendMail=r.email;mode='ver';amsg=null;menu(note);return}
+  }
   if(r.err){amsg={t:r.err};menu(note);return}
   if(mode==='pw'){amsg={t:'Şifre değişti. Yeni şifrenle giriş yap.',ok:1};mode='login';menu(note);return}
   tok=r.token;ls.set('dk_tok',tok);acc={email:r.email,name:r.name};

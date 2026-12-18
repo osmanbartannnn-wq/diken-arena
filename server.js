@@ -24,12 +24,27 @@ for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { flush(); process.ex
 process.on('uncaughtException', e => console.error('hata', e));
 const hall = n => db.hall[n] || (db.hall[n] = {});
 
+// ---------- e-posta (Brevo) ----------
+const BREVO_KEY = process.env.BREVO_KEY || '', MAIL_FROM = process.env.MAIL_FROM || '', BREVO_URL = process.env.BREVO_URL || 'https://api.brevo.com/v3/smtp/email';
+const MAIL_ON = !!(BREVO_KEY && MAIL_FROM);   // anahtar yoksa eski sistem (doğrulamasız kayıt) çalışır
+const pend = {}, rst = {};                      // bellekte bekleyen kayıt / şifre sıfırlama kodları
+async function sendMail(to, subject, html) {
+  try {
+    const r = await fetch(BREVO_URL, { method: 'POST', headers: { 'api-key': BREVO_KEY, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify({ sender: { name: 'Diken Arena', email: MAIL_FROM }, to: [{ email: to }], subject, htmlContent: html }) });
+    if (!r.ok) { console.error('mail hatası', r.status, (await r.text()).slice(0, 200)); return false; }
+    return true;
+  } catch (e) { console.error('mail hatası', e.message); return false; }
+}
+const mailBody = (code, what) => '<div style="font-family:Arial,sans-serif"><h2>Diken Arena</h2><p>' + what + '</p><p style="font-size:32px;letter-spacing:6px"><b>' + code + '</b></p><p>Kod 10 dakika geçerli. Bunu sen istemediysen bu maili yok say.</p></div>';
+const newCode = () => String(crypto.randomInt(100000, 1000000));
+setInterval(() => { const n = Date.now(); for (const o of [pend, rst]) for (const k in o) if (o[k].exp < n) delete o[k]; }, 60000);
+
 // ---------- hesaplar ----------
 const hp = (p, s) => crypto.scryptSync(p, s, 32).toString('hex');
 const okMail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e) && e.length <= 60;
 const fails = {};
 function newTok(email) { const t = crypto.randomBytes(24).toString('hex'); db.tok[t] = email; save(); return t; }
-function authApi(p, b, ip) {
+async function authApi(p, b, ip) {
   const email = String(b.email || '').trim().toLowerCase(), pass = String(b.pass || '');
   const f = fails[ip] || (fails[ip] = { n: 0, t: Date.now() });
   if (Date.now() - f.t > 600000) { f.n = 0; f.t = Date.now(); }
@@ -39,8 +54,44 @@ function authApi(p, b, ip) {
     if (pass.length < 4 || pass.length > 60) return { err: 'Parola en az 4 karakter olmalı.' };
     if (db.acc[email]) return { err: 'Bu e-posta zaten kayıtlı.' };
     const name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 14) || email.split('@')[0].slice(0, 14);
-    const salt = crypto.randomBytes(8).toString('hex'); db.acc[email] = { salt, h: hp(pass, salt), name }; save();
-    return { token: newTok(email), email, name };
+    const salt = crypto.randomBytes(8).toString('hex');
+    if (!MAIL_ON) { db.acc[email] = { salt, h: hp(pass, salt), name }; save(); return { token: newTok(email), email, name }; }
+    const old = pend[email]; if (old && Date.now() - old.at < 60000) return { err: 'Yeni kod için 1 dakika bekle.' };
+    const code = newCode(); f.n++;
+    pend[email] = { salt, h: hp(pass, salt), name, code, at: Date.now(), exp: Date.now() + 600000, n: 0 };
+    if (!await sendMail(email, 'Diken Arena doğrulama kodu', mailBody(code, 'Kayıt için doğrulama kodun:'))) { delete pend[email]; return { err: 'Mail gönderilemedi. Adresi kontrol edip tekrar dene.' }; }
+    return { need: 'verify', email };
+  }
+  if (p === '/api/verify') {
+    const q = pend[email];
+    if (!q || q.exp < Date.now()) return { err: 'Kodun süresi doldu. Baştan kayıt ol.' };
+    if (++q.n > 5) { delete pend[email]; return { err: 'Çok fazla yanlış kod. Baştan kayıt ol.' }; }
+    if (q.code !== String(b.code || '').trim()) { f.n++; return { err: 'Kod hatalı.' }; }
+    delete pend[email];
+    if (db.acc[email]) return { err: 'Bu e-posta zaten kayıtlı.' };
+    db.acc[email] = { salt: q.salt, h: q.h, name: q.name, ver: 1 }; save();
+    return { token: newTok(email), email, name: q.name };
+  }
+  if (p === '/api/forgot') {
+    if (!MAIL_ON) return { err: 'E-posta sistemi kapalı.' };
+    if (!okMail(email)) return { err: 'Geçerli bir e-posta yaz.' };
+    const old = rst[email];
+    if (db.acc[email] && !(old && Date.now() - old.at < 60000)) {
+      const code = newCode(); f.n++;
+      rst[email] = { code, at: Date.now(), exp: Date.now() + 600000, n: 0 };
+      await sendMail(email, 'Diken Arena şifre sıfırlama', mailBody(code, 'Şifre sıfırlama kodun:'));
+    }
+    return { ok: 1 };   // hesap var mı yok mu belli etmez
+  }
+  if (p === '/api/reset') {
+    const q = rst[email], np = String(b.np || ''), a2 = db.acc[email];
+    if (!q || !a2 || q.exp < Date.now()) return { err: 'Kodun süresi doldu. Yeniden kod iste.' };
+    if (++q.n > 5) { delete rst[email]; return { err: 'Çok fazla yanlış kod. Yeniden kod iste.' }; }
+    if (q.code !== String(b.code || '').trim()) { f.n++; return { err: 'Kod hatalı.' }; }
+    if (np.length < 4 || np.length > 60) return { err: 'Yeni parola en az 4 karakter olmalı.' };
+    a2.salt = crypto.randomBytes(8).toString('hex'); a2.h = hp(np, a2.salt);
+    for (const t of Object.keys(db.tok)) if (db.tok[t] === email) delete db.tok[t];
+    delete rst[email]; save(); return { ok: 1 };
   }
   const a = db.acc[email];
   if (!a || hp(pass, a.salt) !== a.h) { f.n++; return { err: 'E-posta veya parola hatalı.' }; }
@@ -490,7 +541,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     return J(p === '/api/buy' ? buy(t.a, b.id, b.plan) : equip(t.e, t.a, b.slot, b.id));
   }
-  if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd'].includes(p)) return J(authApi(p, await readBody(req), ip));
+  if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd', '/api/verify', '/api/forgot', '/api/reset'].includes(p)) return J(await authApi(p, await readBody(req), ip));
   res.writeHead(404); res.end('yok');
 });
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
@@ -500,4 +551,4 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => { leave(ws.p); ws.p = null; });
   ws.on('error', () => { });
 });
-server.listen(PORT, '0.0.0.0', () => console.log('Diken Arena :' + PORT + (ADMIN_KEY ? '' : ' (ADMIN_KEY tanımlı değil!)')));
+server.listen(PORT, '0.0.0.0', () => console.log('Diken Arena :' + PORT + (ADMIN_KEY ? '' : ' (ADMIN_KEY tanımlı değil!)') + (MAIL_ON ? ' [e-posta açık]' : ' [e-posta kapalı: BREVO_KEY/MAIL_FROM yok]')));
