@@ -126,7 +126,7 @@ input{user-select:text;-webkit-user-select:text}
 #ap .bt.g{background:#2b6cdf;border-color:#2b6cdf;color:#fff}
 #ap .bt.r{background:none;border-color:#5a2a2a;color:#ff7b72}
 #ap .bt.y{background:none;border-color:#4a3f22;color:#e3b341}
-#ap.half{top:auto;bottom:0;height:46vh;border-top:1px solid #2c3240;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0008}#ap.half .kp{display:none}#ap.half .ah{padding-top:8px;padding-bottom:8px}
+#ap.half{top:auto;bottom:0;height:42vh;border-top:1px solid #2c3240;border-radius:14px 14px 0 0;box-shadow:0 -6px 24px #0008}#ap.half .kp{display:none}#ap.half .ah{padding-top:8px;padding-bottom:8px}
 #ap .fg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}#ap .fg .bt{padding:11px 6px}
 #ap .bt.n{background:none;color:#9aa4ba}
 #ap .em{color:#7d869b;text-align:center;padding:10px;font-size:13px}
@@ -671,10 +671,11 @@ const FC={},TP=[];for(let i=0;i<72;i++){const a=i/72*6.283,rr=i%2?.9:1.12;TP.pus
 function draw(){
   cx.fillStyle=S.o.dark?'#000':'#101010';cx.fillRect(0,0,w,h);
   if(!snap)return;
+  const hv=(aHalf&&$('ap').style.display==='flex')?h*.58:h;   // yönetim paneli yarım açıkken kamera panelin üstündeki alana ortalanır
   const O=S.o,fid=(spec||bgw)?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
   if(mine){let sx=0,sy=0;for(const q of mine[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t+=d.m;cnt++;if(d.m>mx)mx=d.m}}if(t){X=sx/t;Y=sy/t;cam={x:X,y:Y}}}
-  zz=Math.max(.002,Math.min(1.3,h*.17/R(t||250)))*uz;
-  cx.save();cx.translate(w/2,h/2);cx.scale(zz,zz);cx.translate(-X,-Y);
+  zz=Math.max(.002,Math.min(1.3,hv*.17/R(t||250)))*uz;
+  cx.save();cx.translate(w/2,hv/2);cx.scale(zz,zz);cx.translate(-X,-Y);
   {const gx0=Math.max(0,Math.floor((X-w/2/zz)/100)*100),gx1=Math.min(W,X+w/2/zz),gy0=Math.max(0,Math.floor((Y-h/2/zz)/100)*100),gy1=Math.min(W,Y+h/2/zz);cx.beginPath();for(let x=gx0;x<=gx1;x+=100){cx.moveTo(x,gy0);cx.lineTo(x,gy1)}for(let y=gy0;y<=gy1;y+=100){cx.moveTo(gx0,y);cx.lineTo(gx1,y)}cx.strokeStyle='#ffffff0d';cx.lineWidth=1/zz;cx.stroke()}
   cx.strokeStyle='#ff3b30';cx.lineWidth=10;cx.strokeRect(0,0,W,W);
   const vw=w/2/zz+40,vh=h/2/zz+40;
