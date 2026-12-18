@@ -171,7 +171,7 @@ body.menu #cl{display:none}
 #cbar #chq{color:#e8b400;font-weight:700}
 #ci{flex:1;min-width:0;background:transparent;border:0;color:#fff;padding:8px 4px;font-size:.9rem;outline:0}
 #ci::placeholder{color:#8f8f8f}
-#cbar .co{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.72rem;color:#fff;padding:0 2px 3px}#cbar .co label{display:flex;align-items:center;gap:3px;cursor:pointer}#cbar .co input{accent-color:#2f6fdc;margin:0}#cl .m.t b:before{content:'[Takım] ';color:#7dff7d}#cl .m.k b:before{content:'[Klan] ';color:#ffb86b}#cl small.pid{font-size:.62rem;opacity:.7;font-style:italic;margin-left:2px}
+#cbar .co{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.72rem;color:#fff;padding:0 2px 3px}#cbar .co label{display:flex;align-items:center;gap:3px;cursor:pointer}#cbar .co input{accent-color:#2f6fdc;margin:0}#cl .m.t b:before{content:'[Takım] ';color:#7dff7d}#cl .m.k b:before{content:'[Klan] ';color:#ffb86b}#cbar .co button{background:#1d2a44;border:1px solid #fff5;border-radius:6px;font-size:.7rem;padding:1px 6px;color:#9fd0ff}#cl small.pid{font-size:.62rem;opacity:.7;font-style:italic;margin-left:2px}
 .tg{position:relative;width:46px;height:20px;flex:none;cursor:pointer}.tg input{display:none}
 .tg span{position:absolute;inset:0;border-radius:11px;background:#777;border:1px solid #aaa;font-size:.58rem;color:#222;font-weight:700;line-height:18px;text-align:right;padding-right:6px}
 .tg span:before{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#ddd;transition:.15s}
@@ -195,7 +195,7 @@ body.menu #cl{display:none}
 <div id="ann" class="hud"></div>
 <div id="sk" class="hud"></div>
 <div id="st" class="hud"></div>
-<div id="chat"><div id="cl"></div><div id="emj"></div><div id="cbar"><button id="ctr" title="Sohbeti temizle">🗑</button><input id="ci" maxlength="120" placeholder="Yazmak için enter tuşuna basın!" autocomplete="off" enterkeyhint="send"><button id="chq" title="Yardım">?</button><button id="cem" title="Emoji">😊</button><label class="tg" title="Sohbeti aç / kapat"><input type="checkbox" id="cto" checked><span></span></label><div class="co"><label><input type="radio" name="cm" value="all" checked>Herkes</label><label><input type="radio" name="cm" value="team">Takım</label><label><input type="radio" name="cm" value="klan">Klan</label><label><input type="radio" name="cm" value="shout">Haykır!(5.000.000 Gold)</label><label><input type="checkbox" id="cfl">Filtre</label></div></div></div>
+<div id="chat"><div id="cl"></div><div id="emj"></div><div id="cbar"><button id="ctr" title="Sohbeti temizle">🗑</button><input id="ci" maxlength="120" placeholder="Yazmak için enter tuşuna basın!" autocomplete="off" enterkeyhint="send"><button id="chq" title="Yardım">?</button><button id="cem" title="Emoji">😊</button><label class="tg" title="Sohbeti aç / kapat"><input type="checkbox" id="cto" checked><span></span></label><div class="co"><label><input type="radio" name="cm" value="all" checked>Herkes</label><label><input type="radio" name="cm" value="team">Takım</label><label><input type="radio" name="cm" value="klan">Klan</label><label><input type="radio" name="cm" value="shout">Haykır!(5.000.000 Gold)</label><label><input type="checkbox" id="cfl">Filtre</label><button id="tmb" title="Takım adını değiştir (arkadaşın da aynı adı yazarsa özel konuşursunuz)"></button></div></div></div>
 <div id="ap"></div>
 <div id="msg"><div class="card"><h1>Bağlanıyor…</h1></div></div>
 <script>
@@ -352,6 +352,10 @@ function chatAdd(o,sys){
   setTimeout(()=>d.classList.add('f'),10000);$('cl').scrollTop=1e9}
 function chatFocus(on){chOpen=on;$('chat').classList.toggle('open',on);if(on){$('cl').scrollTop=1e9;$('ci').focus()}else $('ci').blur()}
 function chatToggle(){chatFocus(!chOpen)}
+function teamSet(){const v=prompt('Takım adı yaz (arkadaşın da AYNI adı yazarsa özel konuşursunuz, örn: 66):',S.team||'');if(v===null)return false;S.team=v.replace(/[<>]/g,'').trim().slice(0,12);saveS();send({t:'team',team:S.team});teamLbl();return !!S.team}
+function teamLbl(){const b=$('tmb');if(b)b.textContent='✎ Takım: '+(S.team||'yok')}
+document.querySelectorAll('input[name=cm]').forEach(r=>r.addEventListener('click',()=>{if((r.value==='team'||r.value==='klan')&&!S.team&&!teamSet())document.querySelector('input[name=cm][value=all]').checked=true}));
+$('tmb').onclick=teamSet;teamLbl();
 function chatSend(){const x=$('ci').value.trim();if(!x)return;const md=(document.querySelector('input[name=cm]:checked')||{}).value||'all';if(md==='shout'){if(!confirm('Haykır: mesajın TÜM odalara gösterilir. 5.000.000 Gold harcanır (yönetici/VIP bedava). Gönderilsin mi?'))return;send({t:'shout',x})}else send({t:'chat',x,m:md});$('ci').value=''}
 $('ci').addEventListener('focus',()=>{chOpen=true;$('chat').classList.add('open')});
 $('ci').addEventListener('blur',()=>{chOpen=false;$('chat').classList.remove('open');$('emj').style.display='none'});
@@ -379,7 +383,7 @@ function connect(){
     if(m.t==='init'){PZ=m.pz||0;me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
     else if(m.t==='chat')chatAdd(m);
     else if(m.t==='chatx')chatAdd(m,1);
-    else if(m.t==='shout'){const d=document.createElement('div');d.className='m h';d.innerHTML='📣 <b>'+(m.a?'🛡 ':'')+esc(m.n)+(m.pid?' #'+m.pid:'')+':</b> '+esc(flt(m.x));$('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();setTimeout(()=>d.classList.add('f'),15000);$('cl').scrollTop=1e9;const a=$('ann');a.textContent='📣 '+m.n+': '+m.x;a.style.display='block';clearTimeout(annT);annT=setTimeout(()=>a.style.display='none',7000)}
+    else if(m.t==='shout'){const d=document.createElement('div');d.className='m h';d.innerHTML='📣 <b>'+(m.a?'🛡 ':'')+esc(m.n)+(m.pid?' #'+m.pid:'')+':</b> '+esc(flt(m.x));$('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();setTimeout(()=>d.classList.add('f'),15000);$('cl').scrollTop=1e9}
     else if(m.t==='chatclr')$('cl').innerHTML='';
     else if(m.t==='goldok'){$('gd').style.display=m.on?'block':'none';if(!m.on)hG.off()}
     else if(m.t==='ann'){const a=$('ann');a.textContent='📢 '+m.x;a.style.display='block';clearTimeout(annT);annT=setTimeout(()=>a.style.display='none',7000)}

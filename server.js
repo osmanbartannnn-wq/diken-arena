@@ -659,6 +659,7 @@ function onMsg(ws, m) {
     }
     case 'chat': chat(p, m.x, m.m); break;
     case 'shout': shout(p, m.x); break;
+    case 'team': { const t = String(m.team || '').replace(/[<>]/g, '').trim().slice(0, 12); p.team = t; snd(p.ws, { t: 'chatx', x: t ? 'Takımın: ' + t + ' (aynı adı yazan arkadaşların Takım sohbetinde seni görür)' : 'Takımdan çıktın.' }); } break;
     case 'adm': if (p.adm) admin(p, m); break;
   }
 }
