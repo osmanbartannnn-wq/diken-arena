@@ -4,7 +4,9 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
 const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 25;
-const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_DECAY = +process.env.GOLD_DECAY || 0.999;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
+const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.999;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
+const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
+const ROOM_PRIZE = +process.env.ROOM_PRIZE || 25000000, PRIZE_MIN_PL = 2;   // tur kazananına Gold ödülü; ödül için turun sonunda odada en az PRIZE_MIN_PL gerçek oyuncu hayatta olmalı (tek başına sömürmeyi önler)
 const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = 25000, gk = m => Math.max(0, 1 - m / FOOD_FULL);   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
 const hy = (a, b) => Math.sqrt(a * a + b * b);   // Math.hypot'tan çok daha hızlı
@@ -275,7 +277,12 @@ function endRound(r) {
       save();
     }
     h.fresh = false; }
-  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name }); }
+  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
+    const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
+    if (top.email && db.acc[top.email] && !top.adm && humans >= PRIZE_MIN_PL) {   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
+      goldBal(top.email); db.acc[top.email].gold += ROOM_PRIZE; save();
+      bc(r, { t: 'chatx', x: '💰 ' + top.name + ' ' + ROOM_PRIZE.toLocaleString('tr-TR') + ' Gold ödül kazandı!' });
+    } }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
   for (const b of r.world.bots) spawn(b);
@@ -366,15 +373,17 @@ function tickRoom(r) {
 
   // hareket, gold, çürüme
   for (const p of all) {
-    let gold = !p.isBot && now - p.goldAt < 350, shrink = false;
-    if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer, GOLD_CAP kütleye kadar büyür
+    let gold = !p.isBot && now - p.goldAt < 350, gf = GOLD_GROW;
+    if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer
       if (!p.email || goldBal(p.email) < GOLD_COST) gold = false;
-      else if (tot(p) >= GOLD_CAP) { gold = false; shrink = true; }   // toplam kütle 4.000.000'a gelince Gold basmaya devam edersen skor düşer (Gold harcanmaz); parmağı çekince normal erime
-      else { db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save(); }
+      else {
+        db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save();
+        const t = tot(p);   // GOLD_CAP'ten sonra büyüme yavaşça sönümlenir ve erime çarpanı (GOLD_DECAY) ile birleşir: yükselirken aynı anda düşer, ~4,6M civarında dengelenir
+        if (t > GOLD_CAP) { const x = Math.min(1, (t - GOLD_CAP) / GOLD_SOFT); gf = (1 + (GOLD_GROW - 1) * (1 - x) * (1 - x)) * GOLD_DECAY; }
+      }
     }
     for (const c of p.cells) {
-      if (gold) c.m *= (vipGold(p) ? 1.068 : GOLD_GROW);   // admin/VIP Gold ~3 kat hızlı büyür
-      else if (shrink) c.m = Math.max(START, c.m * GOLD_DECAY);
+      if (gold) c.m *= (vipGold(p) ? 1.068 : gf);   // admin/VIP Gold ~3 kat hızlı büyür, sınırı yok
       else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00001 + c.m * 2e-11);   // erime: çok yavaş (küçük ~%0,02/sn, 220K parça ~%0,03/sn)
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
@@ -508,11 +517,32 @@ setInterval(() => {
 }, DT * 1000);
 
 // ---------- sohbet ----------
-function chat(p, x) {
+function shout(p, x) {   // Haykır: 5M Gold ile tüm odalara görünen mesaj (yönetici/VIP bedava)
+  x = String(x || '').replace(/[<>]/g, '').trim().slice(0, 100); if (!x) return;
+  if (p.mu) return snd(p.ws, { t: 'chatx', x: 'Susturuldun.' });
+  if (!p.email) return snd(p.ws, { t: 'chatx', x: 'Haykırmak için giriş yapmalısın.' });
+  const now = Date.now(); if (now - (p.shAt || 0) < SHOUT_CD) return snd(p.ws, { t: 'chatx', x: 'Biraz bekle, tekrar haykırabilirsin.' });
+  if (!vipGold(p)) {
+    if (goldBal(p.email) < SHOUT_COST) return snd(p.ws, { t: 'chatx', x: 'Haykırmak için ' + SHOUT_COST.toLocaleString('tr-TR') + ' Gold gerekir.' });
+    db.acc[p.email].gold -= SHOUT_COST; save();
+  }
+  p.shAt = now;
+  const sa = JSON.stringify({ t: 'shout', n: p.name, x, a: p.adm, pid: p.email ? pidOf(p.email) : undefined });
+  for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) snd(q.ws, sa);
+}
+function chat(p, x, mode) {   // mode: all (herkes, oda) | team (aynı odada aynı takım) | klan (tüm odalarda aynı takım)
   x = String(x || '').trim().slice(0, 120); if (!x) return;
   if (p.mu) { snd(p.ws, { t: 'chatx', x: 'Susturuldun.' }); return; }
   const now = Date.now(); if (now - (p.lc || 0) < 800) return; p.lc = now;
-  const r = rooms[p.room], o = { n: p.name, x, a: p.adm, c: (p.fx && p.fx.chatc) || undefined };
+  const o = { n: p.name, x, a: p.adm, c: (p.fx && p.fx.chatc) || undefined, pid: p.email ? pidOf(p.email) : undefined };
+  if (mode === 'team' || mode === 'klan') {
+    const tm = (p.team || '').toLowerCase();
+    if (!tm) return snd(p.ws, { t: 'chatx', x: 'Takım/Klan sohbeti için girişte Takım alanına bir isim yazmalısın.' });
+    const msg = JSON.stringify({ t: 'chat', ...o, k: mode === 'team' ? 't' : 'k' });
+    for (let n = mode === 'team' ? p.room : 1; n <= (mode === 'team' ? p.room : NR); n++) for (const q of rooms[n].ps) if ((q.team || '').toLowerCase() === tm) snd(q.ws, msg);
+    return;
+  }
+  const r = rooms[p.room];
   r.chat.push(o); if (r.chat.length > 40) r.chat.shift(); bc(r, { t: 'chat', ...o });
 }
 
@@ -539,7 +569,7 @@ function join(ws, m) {
   ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
-  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, chat: r.chat.slice(-20) });
+  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: ROOM_PRIZE, chat: r.chat.slice(-20) });
 }
 
 // ---------- yönetim ----------
@@ -627,7 +657,8 @@ function onMsg(ws, m) {
       p.skin = skinFor(m.skin, p.email);
       break;
     }
-    case 'chat': chat(p, m.x); break;
+    case 'chat': chat(p, m.x, m.m); break;
+    case 'shout': shout(p, m.x); break;
     case 'adm': if (p.adm) admin(p, m); break;
   }
 }
