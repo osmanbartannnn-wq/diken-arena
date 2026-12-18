@@ -286,7 +286,7 @@ function endRound(r) {
     h.fresh = false; }
   if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
     const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
-    if (top.email && db.acc[top.email] && !top.adm && humans >= PRIZE_MIN_PL) {   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
+    if (top.email && db.acc[top.email] && (humans >= PRIZE_MIN_PL || top.adm)) {   // yönetici tek başına bile ödül alır (deneme için)   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
       goldBal(top.email); db.acc[top.email].gold += ROOM_PRIZE; save();
       bc(r, { t: 'chatx', x: '💰 ' + top.name + ' ' + ROOM_PRIZE.toLocaleString('tr-TR') + ' Gold ödül kazandı!' });
     } }
@@ -568,7 +568,7 @@ function join(ws, m) {
   let wantName = clean(m.name, 14), nameTaken = false;
   if (wantName && !nameFree(wantName, email, isAK(m.key, email))) { wantName = ''; nameTaken = true; }   // başkasına ait isim
   const p = {
-    id: 'p' + (++pid), ws, name: wantName || guestName(r), team: clean(m.team, 12), skin: skinFor(m.skin, email),
+    id: 'p' + (++pid), ws, name: wantName || (email && db.acc[email].name) || guestName(r), team: clean(m.team, 12), skin: skinFor(m.skin, email),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: isAK(m.key, email),
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
