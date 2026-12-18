@@ -260,7 +260,7 @@ function endRound(r) {
       save();
     }
     h.fresh = false; }
-  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
+  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name }); }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
   for (const b of r.world.bots) spawn(b);
@@ -357,7 +357,7 @@ function tickRoom(r) {
     }
     for (const c of p.cells) {
       if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür
-      else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00004 + c.m * 1.5e-10);   // erime: küçük hücre ~%0,08/sn, 220K parça ~%0,15/sn (ugarz gibi yavaş)
+      else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00001 + c.m * 2e-11);   // erime: çok yavaş (küçük ~%0,02/sn, 220K parça ~%0,03/sn)
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
