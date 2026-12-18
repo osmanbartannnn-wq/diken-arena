@@ -521,11 +521,11 @@ function join(ws, m) {
   let wantName = clean(m.name, 14), nameTaken = false;
   if (wantName && !nameFree(wantName, email, !!ADMIN_KEY && m.key === ADMIN_KEY)) { wantName = ''; nameTaken = true; }   // başkasına ait isim
   const p = {
-    id: 'p' + (++pid), ws, name: wantName || (email ? db.acc[email].name : guestName(r)), team: clean(m.team, 12), skin: skinFor(m.skin, email),
+    id: 'p' + (++pid), ws, name: wantName || guestName(r), team: clean(m.team, 12), skin: skinFor(m.skin, email),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
-  if (email && p.name) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
+  if (email && wantName) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
   ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
