@@ -249,7 +249,7 @@ function menu(note){
   <div class="rc"><div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div>
   <div class="sl r">Sohbet için sol alttaki kutuya yaz ya da <b>Enter</b> tuşuna bas.</div></div></div>`;
   $('msg').style.display='flex';
-  $('go').onclick=()=>join(false,false);$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
+  if(inProf&&(live||spec)){$('go').textContent='Kaydet ve Devam';$('go').onclick=profSave;$('rm').disabled=true}else{inProf=false;$('go').onclick=()=>join(false,false)}$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
   $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
   $('sg').onclick=gallery;
   $('fsc').onchange=()=>$('fs').onclick();
@@ -289,7 +289,7 @@ async function auth(note){
   mode='login';amsg=null;menu(note)}
 const SKINS=['😀','😎','🤖','👻','🐱','🐶','🦊','🐼','🐸','🦁','🐯','🐵','🐧','🦄','🐲','💀','👽','🔥','⭐','❤️','⚡','🌈','🍕','🍔'];
 let galNote=null;
-let inProf=false;const gBack=()=>inProf?profile():menu();
+let inProf=false;const gBack=()=>menu();
 async function gallery(){
   rd();let mine=[];
   if(tok){const r=await api('/api/skin/mine?token='+encodeURIComponent(tok));mine=r.skins||[]}
@@ -583,20 +583,11 @@ addEventListener('keyup',e=>{if(e.code==='KeyE')hE.off()});
 
 
 // ---------- oyun içi isim / skin değiştirme (Tab tuşu veya 👤 butonu) ----------
-function profile(){
-  inProf=true;
-  ov(`<h1>İsim / Skin</h1><div class="row"><input id="pn1" maxlength="14" placeholder="İsim" value="${esc(S.name)}"></div><div class="row"><input id="pn2" maxlength="4" placeholder="${S.uskin?'🖼 Resimli skin seçili':'Skin (emoji)'}" value="${S.uskin?'':esc(S.skin)}"></div><button class="l" id="pn3">Skin Galerisi</button><button id="pn4">Kaydet</button><button class="o" id="pn5">Kapat</button>`);
-  for(const id of ['pn1','pn2'])for(const ev of ['keydown','keyup'])$(id).addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'){if(e.key==='Enter')profSave();else if(e.key==='Escape'||e.key==='Tab'){e.preventDefault();profClose()}}});
-  $('pn3').onclick=()=>{S.name=$('pn1').value.trim();const v=$('pn2').value.trim();if(v){S.skin=v;S.uskin=''}saveS();gallery()};
-  $('pn4').onclick=profSave;$('pn5').onclick=profClose;
-  setTimeout(()=>{const i=$('pn1');if(i)i.focus()},50)}
-function profSave(){
-  const nm=$('pn1').value.trim(),v=$('pn2').value.trim();
-  if(nm)S.name=nm;if(v){S.skin=v;S.uskin=''}else if(!S.uskin)S.skin='';
-  saveS();send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin});profClose()}
+function profile(){inProf=true;menu()}
 function profClose(){inProf=false;hideMsg()}
+function profSave(){rd();send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin});profClose()}
 $('pfb').onclick=()=>{if(live||spec)profile()};
-addEventListener('keydown',e=>{if(e.code==='Tab'&&(live||spec)){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;e.preventDefault();if(inProf&&$('pn1'))profClose();else profile()}});
+addEventListener('keydown',e=>{if(!(live||spec))return;if(e.code==='Escape'&&inProf){profClose();return}if(e.code==='Tab'){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;e.preventDefault();if(inProf)profClose();else profile()}});
 
 // ---------- çizim ----------
 function circ(x,y,r,c){cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fillStyle=c;cx.fill()}

@@ -347,7 +347,7 @@ function tickRoom(r) {
       else { db.acc[p.email].gold -= GOLD_COST; save(); }
     }
     for (const c of p.cells) {
-      if (gold) c.m *= (vipGold(p) ? 1.02 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
+      if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
@@ -715,8 +715,9 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd', '/api/verify', '/api/forgot', '/api/reset'].includes(p)) return J(await authApi(p, await readBody(req), ip));
   res.writeHead(404); res.end('yok');
 });
-const wss = new WebSocketServer({ server, maxPayload: 4096 });
+const wss = new WebSocketServer({ server, maxPayload: 4096, perMessageDeflate: false });
 wss.on('connection', (ws, req) => {
+  try { ws._socket.setNoDelay(true); } catch { }   // Nagle kapalı: paketler beklemeden gider, ping düşer
   ws.ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); ws.p = null;
   ws.on('message', d => { let m; try { m = JSON.parse(d); } catch { return; } if (m && typeof m === 'object') { try { onMsg(ws, m); } catch (e) { console.error('msg', e); } } });
   ws.on('close', () => { leave(ws.p); ws.p = null; });
