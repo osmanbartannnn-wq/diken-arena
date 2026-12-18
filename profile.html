@@ -25,6 +25,10 @@ a{color:#1a1aa6;text-decoration:none}a:hover{text-decoration:underline}
 .pill.on{background:linear-gradient(180deg,#ffe9c4,#f5b74e)}
 .note{font-size:9.5px;color:#7b86a5;max-width:380px;margin:0 auto 10px}
 .cnt{font-size:17px;margin:16px 0 4px}
+.ttl2{text-align:center;font-size:22px;margin:14px 0 4px}.sn{text-align:center;font-size:12px;color:#556;margin:0 8px 8px}
+.ks{display:grid;grid-template-columns:1fr 1fr;gap:18px 8px;max-width:420px;margin:0 auto 14px;text-align:center}
+.ks img{width:min(38vw,150px);height:min(38vw,150px);border-radius:50%;object-fit:cover;display:block;margin:0 auto 4px}
+.ks b{display:block;font-weight:400;font-size:15px;margin-bottom:4px}.ks button{font-size:12px;padding:1px 8px}
 .skins{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 4px}
 .skins div{width:70px;font-size:10px;color:#444}
 .skins img{width:58px;height:58px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 2px;border:2px solid #fff;box-shadow:0 0 0 1px #9bb}
@@ -127,13 +131,13 @@ function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
-  h+=`<div class="lk">${d.own?'<a href="/#skin">Skin Yükle</a> &nbsp;|&nbsp; ':''}<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a></div>`;
+  h+=`<div class="lk">${d.own?'<a href="/#skin">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
   if(d.own)h+=`<button class="pill${manage?' on':''}" id="mg">${manage?'Bitti':'Galibiyet gizleme / yönet'}</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> Gold. Tekrar göstermek ücretsiz.${manage?'<br><b>Gizlemek veya göstermek için bir galibiyete dokun.</b>':''}</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
   h+=`<div class="cnt" id="skins">${fmt(d.n)} Galibiyet</div>`;
-  if(d.skins.length)h+=`<div class="skins">${d.skins.map(s=>`<div><img src="/api/skin/img/${s.id}" alt="">${esc(s.name)}</div>`).join('')}</div>`;
+  if(d.own&&d.skins.length)h+=`<div class="ttl2">Kayıtlı Skinler</div><p class="sn">Oyunda <b>Skin</b> alanına skin adını yaz, skinin görünsün. Skinlerini sadece sen görürsün.</p><div class="ks">${d.skins.map(s=>`<div><img src="/api/skin/img/${s.id}" alt=""><b>${esc(s.name)}</b><button data-sdel="${s.id}">Sil</button></div>`).join('')}</div>`;
   h+=`<div class="bars${manage?' mg':''}">${d.wins.length?d.wins.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small><small>${wdt(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
   $('v').innerHTML=h;
 }
@@ -163,6 +167,8 @@ $('v').addEventListener('click',async e=>{
   if(id==='nbuyb'){const n=$('nbuy').value.trim();if(!n)return;const r=await api('/api/name/buy',{token:tok,name:n});bmsg=r.err?{t:r.err}:{ok:1,t:'"'+n+'" artık senin!'};await load();return}
   const dn=e.target.closest('[data-dn]');
   if(dn){if(confirm('"'+dn.dataset.dn+'" silinsin mi?')){await api('/api/name/del',{token:tok,name:dn.dataset.dn});load()}return}
+  const sd=e.target.closest('[data-sdel]');
+  if(sd){if(confirm('Bu skin silinsin mi?')){await api('/api/skin/del',{token:tok,id:sd.dataset.sdel});load()}return}
   const b=e.target.closest('.b');
   if(b&&manage&&D.own){
     const hid=b.dataset.h==='1',at=+b.dataset.at;

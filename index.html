@@ -247,7 +247,7 @@ function menu(note){
   $('msg').innerHTML=`<div class="lw">${lc}
   <div class="card mn"><div class="logo">DİKEN ARENA</div>${note?`<p class="note">${esc(note)}</p>`:''}
   <div class="row"><input id="nm" maxlength="14" placeholder="İsim" value="${esc(S.name)}"><select id="rm">${opts}</select><button class="sq" id="fs">F</button></div>
-  <div class="row"><input id="sk2" maxlength="4" placeholder="${S.uskin?'🖼 Resimli skin seçili':'Skin (emoji)'}" value="${S.uskin?'':esc(S.skin)}"></div>
+  <div class="row"><input id="sk2" maxlength="16" placeholder="${S.uskin?'🖼 Resimli skin seçili':'Skin adı veya emoji'}" value="${S.uskin?'':esc(S.skin)}"></div>
   <div class="row"><input id="tm" maxlength="12" placeholder="Takım" value="${esc(S.team)}"><button class="l" id="sg">Skin Galerisi</button></div>
   <button id="go">Oyna</button>
   <div class="row"><button class="o" id="wt">İzle</button><button class="o" id="rp">Tekrar</button></div>

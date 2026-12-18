@@ -90,7 +90,12 @@ function addWin(p, room, score) {   // tur kazananını hesabının profiline ya
   a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() }); if (a.wins.length > 200) a.wins.length = 200;
 }
 function skinFor(raw, email) {      // 'u:<id>' sadece sahibi kullanabilir ve onaylı olmalı
-  raw = String(raw || '');
+  raw = String(raw || '').trim();
+  if (email && raw && !raw.startsWith('u:')) {   // skin adını yazınca: sadece kendi onaylı skinin eşleşirse resimli skin olur
+    const k = raw.toLowerCase(), s = Object.values(db.skins).find(x => x.email === email && x.status === 'ok' && String(x.name).toLowerCase() === k);
+    if (s) return 'u:' + s.id;
+  }
+  if (raw.length > 4 && !raw.startsWith('u:')) return '';
   if (raw.startsWith('u:')) { const s = db.skins[raw.slice(2)]; return s && s.status === 'ok' && email && s.email === email ? 'u:' + s.id : ''; }
   return raw.slice(0, 4);
 }
@@ -690,7 +695,7 @@ const server = http.createServer(async (req, res) => {
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
-    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: ok.map(s => ({ id: s.id, name: s.name })), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
+    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
   if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
   if (req.method === 'POST' && p === '/api/name/buy') {
