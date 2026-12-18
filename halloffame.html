@@ -42,7 +42,7 @@ td.sc{font-variant-numeric:tabular-nums}td.tmv{text-align:center;font-variant-nu
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
 const mmss=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const lk=(x,t)=>x&&x.pid?`<a class="nl" href="/tr/home/${x.pid}">${t}</a>`:t;
-const av=(s,cls)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s);return`<span class="av ${cls||''}">${i?`<img src="/api/skin/img/${s.slice(2)}" alt="">`:(s?esc(s):'●')}</span>`};
+const av=(s,cls)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s);return`<span class="av ${cls||''}">${i?`<img src="/api/skin/img/${s.slice(2)}" alt="">`:(s&&!/^g:/.test(s)?esc(s):'●')}</span>`};
 async function load(){
   let d;try{d=await (await fetch('/api/hall')).json()}catch{return}
   const b=d.best;

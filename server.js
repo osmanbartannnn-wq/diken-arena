@@ -57,7 +57,7 @@ async function initDb() {
 const IMG_TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const newId = () => crypto.randomBytes(5).toString('hex');
 const isNum = p => /^\d+$/.test(p || '');
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();   // bu hesabın profil kodu her zaman 1
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'mehmetkaya82844@gmail.com').trim().toLowerCase();   // bu hesabın profil kodu her zaman 1
 function pidOf(e) {   // profil kodu: yönetici 1, diğerleri 750, 751, 752 ... (kayıt sırasına göre)
   const a = db.acc[e]; if (!a) return '';
   if (ADMIN_EMAIL && e === ADMIN_EMAIL && a.pid !== '1') {
@@ -89,12 +89,14 @@ function addWin(p, room, score) {   // tur kazananını hesabının profiline ya
   const a = db.acc[p.email]; pidOf(p.email);
   a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() }); if (a.wins.length > 200) a.wins.length = 200;
 }
+const GAL_NAMES = ['gunbatimi', 'gunes', 'okyanus', 'dalga', 'aurora', 'orman', 'galaksi', 'sarmal', 'gece', 'neon', 'halka', 'yildiz', 'isik', 'mandala', 'cicek', 'kristal', 'buz', 'ates', 'nane', 'kehribar', 'pembe', 'mor', 'mercan', 'cizgi', 'satranc', 'kum'];   // yerleşik telifsiz galeri skinleri (görüntü tarayıcıda çizilir)
 function skinFor(raw, email) {      // 'u:<id>' sadece sahibi kullanabilir ve onaylı olmalı
   raw = String(raw || '').trim();
   if (email && raw && !raw.startsWith('u:')) {   // skin adını yazınca: sadece kendi onaylı skinin eşleşirse resimli skin olur
     const k = raw.toLowerCase(), s = Object.values(db.skins).find(x => x.email === email && x.status === 'ok' && String(x.name).toLowerCase() === k);
     if (s) return 'u:' + s.id;
   }
+  { const gk = raw.toLowerCase().replace(/^g:/, ''); if (GAL_NAMES.includes(gk)) return 'g:' + gk; }
   if (raw.length > 4 && !raw.startsWith('u:')) return '';
   if (raw.startsWith('u:')) { const s = db.skins[raw.slice(2)]; return s && s.status === 'ok' && email && s.email === email ? 'u:' + s.id : ''; }
   return raw.slice(0, 4);
@@ -524,10 +526,10 @@ function join(ws, m) {
   const n = clamp(parseInt(m.room) || 1, 1, NR), r = rooms[n];
   const clean = (s, l) => String(s || '').replace(/[<>]/g, '').trim().slice(0, l);
   let wantName = clean(m.name, 14), nameTaken = false;
-  if (wantName && !nameFree(wantName, email, !!ADMIN_KEY && m.key === ADMIN_KEY)) { wantName = ''; nameTaken = true; }   // başkasına ait isim
+  if (wantName && !nameFree(wantName, email, isAK(m.key, email))) { wantName = ''; nameTaken = true; }   // başkasına ait isim
   const p = {
     id: 'p' + (++pid), ws, name: wantName || guestName(r), team: clean(m.team, 12), skin: skinFor(m.skin, email),
-    hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
+    hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: isAK(m.key, email),
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
   if (email && wantName) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
@@ -654,7 +656,7 @@ function inv(a) {
   for (const k of Object.keys(a.eq)) if (!a.inv.some(x => x.id === a.eq[k])) delete a.eq[k];
   return a;
 }
-const isAK = k => !!ADMIN_KEY && k === ADMIN_KEY;
+const isAK = (k, e) => !!ADMIN_KEY && k === ADMIN_KEY && !!e && e === ADMIN_EMAIL;   // yönetici: hem anahtar hem admin hesabıyla giriş şart
 const shopState = (a, adm) => { inv(a); return { dia: adm ? ADMIN_DIA : (a.dia || 0), inv: a.inv, eq: a.eq }; };
 function fxOf(a) { const f = {}; if (!a) return f; inv(a); for (const k in a.eq) { const it = ITEM[a.eq[k]]; if (it) f[k] = it.v; } return f; }
 function buy(a, id, pl, adm) {
@@ -706,7 +708,7 @@ const server = http.createServer(async (req, res) => {
     const ow = nameOwner(nm);
     if (ow === t.e) return J({ err: 'Bu isim zaten senin.' });
     if (ow) return J({ err: 'Bu isim başkasına ait.' });
-    const free = db.golds.includes(t.e) || isAK(b.key);
+    const free = db.golds.includes(t.e) || isAK(b.key, t.e);
     if (!free) { if (goldBal(t.e) < NAME_COST) return J({ err: 'Yeterli Gold yok (1.000.000 gerekir).' }); t.a.gold -= NAME_COST; }
     NM()[nm.toLowerCase()] = t.e; (t.a.owned = t.a.owned || []).unshift(nm);
     t.a.names = t.a.names || []; if (!t.a.names.some(x => x.toLowerCase() === nm.toLowerCase())) t.a.names.unshift(nm);
@@ -824,10 +826,10 @@ const server = http.createServer(async (req, res) => {
     for (const x of players) if (x.team) { const t = tm[x.team] || (tm[x.team] = { team: x.team, n: 0, score: 0 }); t.n++; t.score += x.best; }
     return J({ players, teams: Object.values(tm).sort((a, b) => b.score - a.score).slice(0, 30), recent: db.recent.slice(0, 100).map(x => ({ ...x, pid: pidByName(x.name) })), top: players[0] || null });
   }
-  if (p === '/api/shop') { const t = accOf(u.searchParams.get('token')); return J({ cats: CATS, items: CAT, ...(t ? shopState(t.a, isAK(u.searchParams.get('key'))) : { login: false }) }); }
+  if (p === '/api/shop') { const t = accOf(u.searchParams.get('token')); return J({ cats: CATS, items: CAT, ...(t ? shopState(t.a, isAK(u.searchParams.get('key'), t.e)) : { login: false }) }); }
   if (req.method === 'POST' && (p === '/api/buy' || p === '/api/equip')) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
-    return J(p === '/api/buy' ? buy(t.a, b.id, b.plan, isAK(b.key)) : equip(t.e, t.a, b.slot, b.id, isAK(b.key)));
+    return J(p === '/api/buy' ? buy(t.a, b.id, b.plan, isAK(b.key, t.e)) : equip(t.e, t.a, b.slot, b.id, isAK(b.key, t.e)));
   }
   if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd', '/api/verify', '/api/forgot', '/api/reset'].includes(p)) return J(await authApi(p, await readBody(req), ip));
   res.writeHead(404); res.end('yok');
