@@ -52,3 +52,9 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Arayüz:** Sol üstte Skor / Maks. / Parçalar, altında harita; sağ altta Oyuncu ve **İzleyici sayısı**; sıralama 18 kişi.
 - **Tur sonu:** Süre 0 olunca odadaki ilk 5 kişi (isim + skor) herkese pencerede gösterilir.
 - **Market:** Galibiyet Efekti (7), Odaya Giriş (8), yeni Hücre Çerçeveleri (8; 3'ü yalnız kasadan), Sağ Üst Fontu (Google Fonts).
+
+## v2.6
+- **Diken Pazarı ayrı sayfa:** `/market` adresinde (`market.html`) açılır. GitHub'a `market.html` dosyasını da yükle.
+- **Giriş paneli:** Beyaz kart, yan link kutuları ve ayar kutucukları (skin / isim / skor / bilgi / chat / taç göster). Ayarlar tarayıcıda saklanır.
+- **Hücre görünümü:** Sade dolgu, ince çerçeve, ince grid, yumuşak yemler.
+- **Gold:** Admin/VIP Gold basılı tutunca ~3 kat hızlı büyür; sol üstte büyük Gold sayacı; Admin paneli → Duyuru → **Gold ver (miktar)**.

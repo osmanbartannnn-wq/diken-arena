@@ -337,7 +337,7 @@ function tickRoom(r) {
       else { db.acc[p.email].gold -= GOLD_COST; save(); }
     }
     for (const c of p.cells) {
-      if (gold) c.m *= 1.006; else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
+      if (gold) c.m *= (vipGold(p) ? 1.02 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
       const dx = p.tx - c.x, dy = p.ty - c.y, d = Math.hypot(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
@@ -551,6 +551,7 @@ function admin(p, a) {
     } break;
     case 'skinok': { const k = db.skins[a.id]; if (k && k.status === 'pending') { k.status = 'ok'; save(); msg = 'Skin onaylandı.'; } } break;
     case 'skinno': { const k = db.skins[a.id]; if (k && k.status !== 'no') { k.status = 'no'; skinFile(k); save(); msg = 'Skin reddedildi/kaldırıldı.'; } } break;
+    case 'goldamt': { const e = String(a.email || '').trim().toLowerCase(), ac = db.acc[e]; if (!ac) msg = 'Bu e-posta ile hesap bulunamadı.'; else { goldBal(e); ac.gold = Math.max(0, ac.gold + clamp(Math.round(+a.n) || 0, -1e12, 1e12)); save(); msg = 'Gold · ' + e + ' yeni bakiye: ' + Math.round(ac.gold).toLocaleString('tr-TR'); } } break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = now + ROUND; break;
   }
   snd(p.ws, { ...adminData(), msg });
@@ -628,6 +629,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);
   if (mp) {
