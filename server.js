@@ -75,6 +75,26 @@ function migratePids() {   // kodu olmayan / eski tip kodlu hesaplara sırayla n
   for (const e of old) pidOf(e);
 }
 function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid || db.acc[e].opid === pid) return e; return null; }
+const NAME_COST = 1000000, NM = () => db.names || (db.names = {});   // satın alınan isimler: küçük harf isim -> hesap e-postası
+function nameOwner(n) {   // ismin sahibi (satın alan ya da o isimle kayıtlı hesap); yoksa undefined
+  const k = String(n || '').toLowerCase(); if (!k) return undefined;
+  if (NM()[k]) return NM()[k];
+  for (const e in db.acc) if (String(db.acc[e].name || '').toLowerCase() === k) return e;
+  return undefined;
+}
+const nameFree = (n, email, adm) => adm || !nameOwner(n) || nameOwner(n) === email;
+// profil sayfasına "İsim Satın Al" kutusu eklenir (profile.html'e dokunmadan, sunulurken enjekte edilir)
+const PROFILE_INJECT = `<script>(function(){var tok='';try{tok=localStorage.getItem('dk_tok')||''}catch(e){}if(!tok)return;
+function find(){var els=document.body.getElementsByTagName('*');for(var i=0;i<els.length;i++){var e=els[i];for(var j=0;j<e.childNodes.length;j++){var n=e.childNodes[j];if(n.nodeType===3&&n.nodeValue.indexOf('Kay\\u0131tl\\u0131 \\u0130simler')>-1)return e}}return null}
+function mount(){if(document.getElementById('nbuy-box'))return true;var h=find();if(!h)return false;
+var box=h.children.length>3?h:(h.parentElement||h);if(box===document.body||box===document.documentElement)box=h;
+var d=document.createElement('div');d.id='nbuy-box';d.style.cssText='text-align:center;margin:12px 0';
+d.innerHTML='<input id="nbuy" maxlength="14" placeholder="\\u0130stedi\\u011fin isim" style="padding:7px;font-size:16px;max-width:60vw"> <button id="nbuyb" style="padding:7px 10px;font-size:15px">\\u0130sim Sat\\u0131n Al (1.000.000 Gold)</button><div id="nbuym" style="margin-top:6px;font-size:14px"></div>';
+box.parentNode.insertBefore(d,box.nextSibling);
+document.getElementById('nbuyb').onclick=function(){var n=document.getElementById('nbuy').value.trim(),m=document.getElementById('nbuym');if(!n)return;m.style.color='#555';m.textContent='...';
+fetch('/api/name/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:n})}).then(function(r){return r.json()}).then(function(r){if(r.err){m.style.color='#c00';m.textContent=r.err}else{m.style.color='#080';m.textContent='"'+n+'" art\\u0131k senin!';setTimeout(function(){location.reload()},900)}}).catch(function(){m.style.color='#c00';m.textContent='Ba\\u011flant\\u0131 hatas\\u0131.'})};
+return true}
+var t=0,iv=setInterval(function(){if(mount()||++t>80)clearInterval(iv)},300)})();</script>`;
 const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k) return pidOf(e); } return undefined; };
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || !p.email || !db.acc[p.email]) return;
@@ -510,14 +530,17 @@ function join(ws, m) {
   if (db.bans.some(b => (email && b.k === 'a:' + email) || b.k === 'i:' + ws.ip)) { snd(ws, { t: 'banned', x: 'Bu hesap veya IP yasaklı.' }); ws.close(); return; }
   const n = clamp(parseInt(m.room) || 1, 1, NR), r = rooms[n];
   const clean = (s, l) => String(s || '').replace(/[<>]/g, '').trim().slice(0, l);
+  let wantName = clean(m.name, 14), nameTaken = false;
+  if (wantName && !nameFree(wantName, email, !!ADMIN_KEY && m.key === ADMIN_KEY)) { wantName = ''; nameTaken = true; }   // başkasına ait isim
   const p = {
-    id: 'p' + (++pid), ws, name: clean(m.name, 14) || (email ? db.acc[email].name : guestName(r)), team: clean(m.team, 12), skin: skinFor(m.skin, email),
+    id: 'p' + (++pid), ws, name: wantName || (email ? db.acc[email].name : guestName(r)), team: clean(m.team, 12), skin: skinFor(m.skin, email),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
   if (email && p.name) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
   ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
+  if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, chat: r.chat.slice(-20) });
 }
 
@@ -602,7 +625,7 @@ function onMsg(ws, m) {
     case 'prof': {   // oyundayken isim/skin değiştir
       const now = Date.now(); if (now - (p.pfAt || 0) < 1000) break; p.pfAt = now;
       const nm = String(m.name || '').replace(/[<>]/g, '').trim().slice(0, 14);
-      if (nm) p.name = nm;
+      if (nm && nameFree(nm, p.email, p.adm)) p.name = nm; else if (nm) snd(p.ws, { t: 'chatx', x: 'Bu isim başkasına ait.' });
       p.skin = skinFor(m.skin, p.email);
       break;
     }
@@ -671,7 +694,7 @@ const server = http.createServer(async (req, res) => {
   const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); const h = d.toString('utf8'); res.end(/<\/body>/i.test(h) ? h.replace(/<\/body>/i, () => PROFILE_INJECT + '</body>') : h + PROFILE_INJECT); });
   const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);
   if (mp) {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
@@ -680,6 +703,21 @@ const server = http.createServer(async (req, res) => {
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
     return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: ok.map(s => ({ id: s.id, name: s.name })), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST } : {}) });
+  }
+  if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
+  if (req.method === 'POST' && p === '/api/name/buy') {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    const nm = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 14);
+    if (nm.length < 2) return J({ err: 'İsim en az 2 harf olmalı.' });
+    if (/^diken arena/i.test(nm)) return J({ err: 'Bu isim ayrılmış.' });
+    const ow = nameOwner(nm);
+    if (ow === t.e) return J({ err: 'Bu isim zaten senin.' });
+    if (ow) return J({ err: 'Bu isim başkasına ait.' });
+    const free = db.golds.includes(t.e) || isAK(b.key);
+    if (!free) { if (goldBal(t.e) < NAME_COST) return J({ err: 'Yeterli Gold yok (1.000.000 gerekir).' }); t.a.gold -= NAME_COST; }
+    NM()[nm.toLowerCase()] = t.e; (t.a.owned = t.a.owned || []).unshift(nm);
+    t.a.names = t.a.names || []; if (!t.a.names.some(x => x.toLowerCase() === nm.toLowerCase())) t.a.names.unshift(nm);
+    save(); return J({ ok: 1, gold: Math.round(goldBal(t.e)), owned: t.a.owned });
   }
   if (req.method === 'POST' && (p === '/api/win/hide' || p === '/api/name/del')) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });

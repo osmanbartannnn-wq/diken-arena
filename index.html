@@ -175,6 +175,7 @@ body.menu #cl{display:none}
 .tg input:checked+span{background:#3d9a52;text-align:left;padding-left:6px}.tg input:checked+span:before{left:28px}.tg input:checked+span:after{content:"ON"}
 #emj{display:none;flex-wrap:wrap;gap:2px;background:rgba(0,0,0,.85);border-radius:8px;padding:6px;margin-bottom:4px}
 #emj span{font-size:1.4rem;padding:2px 4px;cursor:pointer}
+.lw.stk .sl{font-size:.95rem;padding:8px 12px;gap:2px}.lw.stk .sl a{font-size:1.02rem;line-height:1.5;padding:6px 0;display:block}
 </style>
 </head>
 <body>
@@ -204,7 +205,7 @@ addEventListener('resize',rs);rs();
 const go=u=>{const w=window.open(u,'_blank');if(!w)location.href=u};
 const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function ov(html,wide){document.body.classList.add('menu');$('msg').innerHTML='<div class="card'+(wide?' w':'')+'">'+html+'</div>';$('msg').style.display='flex'}
-function fitLw(){const l=document.querySelector('.lw');if(!l)return;const big=!!S.o.big;l.classList.toggle('stk',big);l.style.zoom=big?1:Math.max(.38,Math.min(1,(innerWidth-16)/940))}
+function fitLw(){const l=document.querySelector('.lw');if(!l)return;const big=!!S.o.big||innerWidth<760;l.classList.toggle('stk',big);l.style.zoom=big?1:Math.max(.38,Math.min(1,(innerWidth-16)/940))}
 addEventListener('resize',fitLw);
 function hideMsg(){$('msg').style.display='none';document.body.classList.remove('menu')}
 
@@ -239,7 +240,7 @@ function menu(note){
   else if(mode==='rs')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label><label><span></span><button id="ab">Şifreyi Yenile</button></label>`;
   else au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span>Parola</span><input id="pw" type="password" autocomplete="${mode==='reg'?'new-password':'current-password'}"></label>${mode==='pw'?'<label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label>':''}<label><span></span><button id="ab">${btn[mode]}</button></label>`;
   const O=S.o,ck=(k,t)=>`<label class="ck"><input type="checkbox" data-o="${k}"${O[k]?' checked':''}>${t}</label>`;
-  const LK=[['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara'],['mkt','💎 Diken Pazarı']];
+  const LK=[['name','🏷️ İsim Satın Al'],['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara'],['mkt','💎 Diken Pazarı']];
   document.body.classList.add('menu');
   const lc=`<div class="lc"><div class="sl l">${LK.map(a=>`<a data-k="${a[0]}">${a[1]}</a>`).join('')}</div>
   <div class="sl l">${acc?`<a id="pf">Sayfam</a><a id="lo">Çıkış Yap</a>`:`<a id="l1">${mode==='reg'?'Giriş Yap':'Kayıt Ol'}</a>`}<a id="l2">Şifre Değiştir</a>${acc?'':'<a id="l3">Şifremi Unuttum</a>'}</div></div>`;
@@ -393,11 +394,11 @@ async function stats(){try{return await (await fetch('/api/stats')).json()}catch
 const tbl=(rows,empty)=>rows.length?'<table>'+rows.join('')+'</table>':`<p>${empty}</p>`;
 function closeMenu(){if(live||spec)hideMsg();else menu()}
 function mainMenu(){
-  ov('<h1>Menü</h1><div class="sub">'+[['prof','👤 İsim / Skin Değiştir'],['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
+  ov('<h1>Menü</h1><div class="sub">'+[['prof','👤 İsim / Skin Değiştir'],['name','🏷️ İsim Satın Al'],['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
   document.querySelectorAll('.sub [data-k]').forEach(b=>b.onclick=()=>panel(b.dataset.k));$('cl2').onclick=closeMenu}
 const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small></td>`:'<td>-</td>';
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
-async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k==='mkt'){market();return}
+async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k==='name'){nameShop();return}if(k==='mkt'){market();return}
   if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};return}
   if(k==='hall'||k==='best'){go(k==='hall'?'/halloffame':'/bestplayers');return}
   let b='',wide=false;
@@ -592,6 +593,16 @@ addEventListener('keyup',e=>{if(e.code==='KeyE')hE.off()});
 
 // ---------- oyun içi isim / skin değiştirme (Tab tuşu veya 👤 butonu) ----------
 function profile(){inProf=true;menu()}
+async function nameShop(msg){
+  const back=()=>{if(live||spec)mainMenu();else menu()};
+  if(!acc||!tok){ov('<h1>🏷️ İsim Satın Al</h1><p class="note">İsim satın almak için önce giriş yap veya kayıt ol.</p><button id="bk">Geri</button>');$('bk').onclick=back;return}
+  const d=await api('/api/name/mine?token='+encodeURIComponent(tok));
+  if(d.err){ov('<h1>🏷️ İsim Satın Al</h1><p class="note">'+esc(d.err)+'</p><button id="bk">Geri</button>');$('bk').onclick=back;return}
+  ov(`<h1>🏷️ İsim Satın Al</h1><p class="note">Satın aldığın isim sadece sana ait olur, kimse kullanamaz. Fiyat: <b>${fmt(d.cost)}</b> Gold · Bakiye: <b>${fmt(d.gold)}</b></p>${msg?`<p class="${msg.ok?'ok':'err'}">${esc(msg.t)}</p>`:''}<div class="row"><input id="nb" maxlength="14" placeholder="İstediğin isim"></div><button id="nby">Satın Al</button>${d.owned.length?'<p class="note">Senin isimlerin (seçmek için bas):</p><div class="sub">'+d.owned.map(n=>`<button class="l" data-n="${esc(n)}">${esc(n)}</button>`).join('')+'</div>':''}<button id="bk">Geri</button>`);
+  for(const ev of ['keydown','keyup'])$('nb').addEventListener(ev,e=>e.stopPropagation());
+  $('bk').onclick=back;
+  $('nby').onclick=async()=>{const n=$('nb').value.trim();if(!n)return;const r=await api('/api/name/buy',{token:tok,name:n});nameShop(r.err?{t:r.err}:{ok:1,t:'"'+n+'" artık senin!'})};
+  document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.name=b.dataset.n;saveS();if(live||spec)send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin});nameShop({ok:1,t:'İsim seçildi: '+S.name})})}
 function profClose(){inProf=false;hideMsg()}
 function profSave(){rd();send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin});profClose()}
 $('pfb').onclick=()=>{if(live||spec)profile()};
