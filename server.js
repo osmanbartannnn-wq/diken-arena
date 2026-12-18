@@ -4,7 +4,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
 const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 25;
-const GOLD_START = 50e6, GOLD_CAP = 10000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000;   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
+const GOLD_START = 50e6, GOLD_CAP = 10000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.02;   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = 25000, gk = m => Math.max(0, 1 - m / FOOD_FULL);   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
 const hy = (a, b) => Math.sqrt(a * a + b * b);   // Math.hypot'tan çok daha hızlı
@@ -364,7 +364,7 @@ function tickRoom(r) {
       else { db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save(); }
     }
     for (const c of p.cells) {
-      if (gold) c.m *= (vipGold(p) ? 1.068 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür
+      if (gold) c.m *= (vipGold(p) ? 1.068 : GOLD_GROW);   // admin/VIP Gold ~3 kat hızlı büyür
       else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - (.00001 + c.m * 2e-11);   // erime: çok yavaş (küçük ~%0,02/sn, 220K parça ~%0,03/sn)
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;

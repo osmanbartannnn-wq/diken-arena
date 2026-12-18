@@ -104,6 +104,7 @@ const counts=()=>S&&!(S.hidden&&!S.own)?`<div class="fl"><a id="f1"><b>${S.follo
 const tq=()=>encodeURIComponent(tok);
 async function flist(kind,title){const r=await api('/api/social/list?pid='+pid+'&kind='+kind+'&token='+tq()),l=r.list||[];
   modal('<h3>'+title+' ('+l.length+')</h3>'+(l.length?l.map(x=>`<div class="li"><a href="/tr/home/${esc(x.pid)}">${esc(x.name)}</a></div>`).join(''):'<p>Kimse yok.</p>'))}
+const wdt=t=>{const f=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(t)),g=k=>f.find(x=>x.type===k).value;return g('day')+'.'+g('month')+'.'+g('year')+' '+g('hour')+':'+g('minute')};
 const dt=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds())};
 async function openList(kind){if(!tok||!S||!S.login)return needLogin();const r=await api('/api/msg/convs?token='+tq());if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');
   view={k:'list',kind,convs:r.convs};S.unread=r.convs.filter(c=>c.unread).length;S.old=r.convs.length-S.unread;render();scrollTo(0,0)}
@@ -133,7 +134,7 @@ function draw(){
   if(d.own)h+=`<button class="pill${manage?' on':''}" id="mg">${manage?'Bitti':'Galibiyet gizleme / yönet'}</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> Gold. Tekrar göstermek ücretsiz.${manage?'<br><b>Gizlemek veya göstermek için bir galibiyete dokun.</b>':''}</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
   h+=`<div class="cnt" id="skins">${fmt(d.n)} Galibiyet</div>`;
   if(d.skins.length)h+=`<div class="skins">${d.skins.map(s=>`<div><img src="/api/skin/img/${s.id}" alt="">${esc(s.name)}</div>`).join('')}</div>`;
-  h+=`<div class="bars${manage?' mg':''}">${d.wins.length?d.wins.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
+  h+=`<div class="bars${manage?' mg':''}">${d.wins.length?d.wins.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small><small>${wdt(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
   $('v').innerHTML=h;
 }
 async function load(){
