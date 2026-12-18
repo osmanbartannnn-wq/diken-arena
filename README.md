@@ -63,3 +63,10 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Onur Tablosu** (`/halloffame`) ve **En İyi Oyuncular** (`/bestplayers`) artık ayrı sayfa. GitHub'a `halloffame.html` ve `bestplayers.html` dosyalarını da yükle.
 - Onur Tablosu'nda en yüksek rekor üstte sahibinin skiniyle görünür; her oda için son kazanan, rekor, **İzle** bağlantısı (`/?watch=ODA`) ve kalan süre listelenir.
 - Rekor ve kazanan kayıtlarına skin eklendi; eski kayıtlar skinsiz görünür, yeni rekorlarla dolar.
+
+## Takip, mesaj, gizli sayfa (v2.5)
+- Her oyuncu sayfasında (`/tr/home/<kod>`) **Mesaj gönder**, **Takip et**, **Takipçiler / Takip ediliyor** listeleri çıkar. Kendi sayfanda **Mesajlar** (yeni/eski, yanıtla, sil) ve **Sayfamı gizle / göster** düğmeleri olur.
+- Gizli sayfada başkaları "Kullanıcı Gizli" görür; mesaj gönderebilir.
+- Ana ekran telefonda da Ugarz gibi geniş yerleşimde açılır; küçük gelirse **Büyük menü** kutusunu işaretle.
+- Sayfam'daki İsim Satın Al kutusu renkli yapıldı, Kayıtlı İsimler ortalandı.
+- GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `profile.html`, `README.md`.

@@ -83,20 +83,6 @@ function nameOwner(n) {   // ismin sahibi (satın alan ya da o isimle kayıtlı 
   return undefined;
 }
 const nameFree = (n, email, adm) => adm || !nameOwner(n) || nameOwner(n) === email;
-// profil sayfasına "İsim Satın Al" kutusu eklenir (profile.html'e dokunmadan, sunulurken enjekte edilir)
-const PROFILE_INJECT = `<script>(function(){var tok='';try{tok=localStorage.getItem('dk_tok')||''}catch(e){}if(!tok)return;
-function find(){var els=document.body.getElementsByTagName('*');for(var i=0;i<els.length;i++){var e=els[i];for(var j=0;j<e.childNodes.length;j++){var n=e.childNodes[j];if(n.nodeType===3&&n.nodeValue.indexOf('Kay\\u0131tl\\u0131 \\u0130simler')>-1)return e}}return null}
-function mount(){if(document.getElementById('nbuy-box'))return true;var h=find();if(!h)return false;
-var box=h.children.length>3?h:(h.parentElement||h);if(box===document.body||box===document.documentElement)box=h;
-var d=document.createElement('div');d.id='nbuy-box';d.style.cssText='text-align:center;margin:12px 0';
-d.innerHTML='<input id="nbuy" maxlength="14" placeholder="\\u0130stedi\\u011fin isim" style="padding:7px;font-size:16px;max-width:60vw"> <button id="nbuyb" style="padding:7px 10px;font-size:15px">\\u0130sim Sat\\u0131n Al (1.000.000 Gold)</button><div id="nbuym" style="margin-top:6px;font-size:14px"></div>';
-box.parentNode.insertBefore(d,box.nextSibling);
-document.getElementById('nbuyb').onclick=function(){var n=document.getElementById('nbuy').value.trim(),m=document.getElementById('nbuym');if(!n)return;m.style.color='#555';m.textContent='...';
-fetch('/api/name/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:n})}).then(function(r){return r.json()}).then(function(r){if(r.err){m.style.color='#c00';m.textContent=r.err}else{m.style.color='#080';m.textContent='"'+n+'" art\\u0131k senin!';setTimeout(function(){location.reload()},900)}}).catch(function(){m.style.color='#c00';m.textContent='Ba\\u011flant\\u0131 hatas\\u0131.'})};
-return true}
-function ctr(){var h=find();if(!h)return;var box=h.children.length>3?h:(h.parentElement||h);var bs=box.querySelectorAll('button');for(var i=0;i<bs.length;i++){var b=bs[i];if(b.textContent.trim()!=='Sil'||b.dataset.c)continue;var r=b.parentElement;if(!r||r===box)continue;b.dataset.c=1;r.style.cssText+=';display:block;position:relative;text-align:center;padding-left:60px;padding-right:60px';b.style.cssText+=';position:absolute;right:8px;top:50%;transform:translateY(-50%)'}}
-var t2=0,iv2=setInterval(function(){ctr();if(++t2>80)clearInterval(iv2)},300);
-var t=0,iv=setInterval(function(){if(mount()||++t>80)clearInterval(iv)},300)})();</script><script src="/social.js"></script>`;
 const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k) return pidOf(e); } return undefined; };
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || !p.email || !db.acc[p.email]) return;
@@ -695,9 +681,8 @@ const server = http.createServer(async (req, res) => {
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  if (p === '/social.js') return fs.readFile(path.join(__dirname, 'social.js'), (e, d) => { if (e) { res.writeHead(404); return res.end(''); } res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); const h = d.toString('utf8'); res.end(/<\/body>/i.test(h) ? h.replace(/<\/body>/i, () => PROFILE_INJECT + '</body>') : h + PROFILE_INJECT); });
+  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);
   if (mp) {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
@@ -706,7 +691,7 @@ const server = http.createServer(async (req, res) => {
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
-    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: ok.map(s => ({ id: s.id, name: s.name })), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST } : {}) });
+    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: ok.map(s => ({ id: s.id, name: s.name })), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
   if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
   if (req.method === 'POST' && p === '/api/name/buy') {
