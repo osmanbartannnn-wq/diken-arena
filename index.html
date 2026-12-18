@@ -188,7 +188,7 @@ body.menu #cl{display:none}
 <div id="gl" class="hud"></div>
 <canvas id="mm" width="100" height="100"></canvas>
 <div id="t5"></div><div id="wf"></div>
-<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="pfb">👤</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
+<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="pfb">👤</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
 <div id="aim" title="Nişan: sürükle"></div>
 <div id="act"><button class="ab" id="sp">Böl</button><button class="ab e" id="ej">E</button><button class="ab g" id="gd">Gold</button></div>
 <div id="ann" class="hud"></div>
@@ -217,8 +217,9 @@ function hideMsg(){$('msg').style.display='none';document.body.classList.remove(
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 let S={name:'',team:'',skin:'',uskin:'',room:1,last:1,stats:true};
 try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
-S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0,aim:0},S.o||{});
+S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0,nis:1},S.o||{});
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
+if(S.nv2!==1){S.o.nis=1;S.nv2=1;saveS()}   // nişan imleci bir kereliğine açılır (eski kayıtlı 'kapalı' ayar yüzünden imleç görünmüyordu)
 const KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);
 let bgw=false;
 function bgWatch(){if(live||spec||!ws||ws.readyState!==1)return;bgw=true;send({t:'join',room:S.room,name:S.name||'',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ})}
@@ -255,7 +256,7 @@ function menu(note){
   <div class="row"><input id="tm" maxlength="12" placeholder="Takım" value="${esc(S.team)}"><button class="l" id="sg">Skin Galerisi</button></div>
   <button id="go">Oyna</button>
   <div class="row"><button class="o" id="wt">İzle</button><button class="o" id="rp">Tekrar</button></div>
-  <div class="cks">${ck('skin','Skin göster')}${ck('name','İsim göster')}${ck('dark','Karanlık')}${ck('alpha','Saydam')}${ck('score','Skor göster')}${ck('info','Bilgi göster')}${ck('chat','Chat göster')}${ck('fx','Taç ve kanatları göster')}<label class="ck"><input type="checkbox" id="fsc"${document.fullscreenElement?' checked':''}>Tam Ekran</label>${ck('big','Büyük menü')}${ck('aim','Nişan imleci (bölme yönü)')}</div>
+  <div class="cks">${ck('skin','Skin göster')}${ck('name','İsim göster')}${ck('dark','Karanlık')}${ck('alpha','Saydam')}${ck('score','Skor göster')}${ck('info','Bilgi göster')}${ck('chat','Chat göster')}${ck('fx','Taç ve kanatları göster')}<label class="ck"><input type="checkbox" id="fsc"${document.fullscreenElement?' checked':''}>Tam Ekran</label>${ck('big','Büyük menü')}${ck('nis','Nişan imleci (bölme yönü)')}</div>
   <div class="ttl">${titles[mode]}</div>${amsg?`<p class="${amsg.ok?'ok':'err'}">${esc(amsg.t)}</p>`:''}${au}</div>
   <div class="rc"><div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div>
   <div class="sl r">Sohbet için sol alttaki kutuya yaz ya da <b>Enter</b> tuşuna bas.</div></div></div>`;
@@ -571,8 +572,9 @@ $('ad').onclick=admOpen;
 connect();applyStats();
 setInterval(()=>send({t:'ping',a:Date.now()}),2000);
 setInterval(()=>{if(live)send({t:'in',x:cam.x+ptr.x/zz,y:cam.y+ptr.y/zz})},50);
-cv.addEventListener('pointermove',e=>{ptr.x=e.clientX-w/2;ptr.y=e.clientY-h/2});
-cv.addEventListener('pointerdown',e=>{ptr.x=e.clientX-w/2;ptr.y=e.clientY-h/2;if(chOpen&&e.target===cv)chatToggle()});
+function aimFollow(){if(S.o.nis&&live){aimO.x=Math.max(-innerWidth/2+20,Math.min(innerWidth/2-20,ptr.x));aimO.y=Math.max(-innerHeight/2+20,Math.min(innerHeight/2-20,ptr.y));aimPlace()}}   // imleç, oyuncunun gittiği yönü (parmak/fare) takip eder; sürükleyerek de elle ayarlanır
+cv.addEventListener('pointermove',e=>{ptr.x=e.clientX-w/2;ptr.y=e.clientY-h/2;aimFollow()});
+cv.addEventListener('pointerdown',e=>{ptr.x=e.clientX-w/2;ptr.y=e.clientY-h/2;aimFollow();if(chOpen&&e.target===cv)chatToggle()});
 
 // ---------- basılı tutulan tuşlar (E ve Gold) ----------
 function mkHold(fn){let iv=0;return{on(){if(iv)return;fn(true);iv=setInterval(()=>fn(true),100)},off(){if(iv){clearInterval(iv);iv=0;fn(false)}}}}
@@ -587,15 +589,15 @@ addEventListener('pointerup',offAll);addEventListener('pointercancel',offAll);ad
 document.addEventListener('visibilitychange',()=>{if(document.hidden)offAll();else if(!ws||ws.readyState>1)connect()});
 const aimO={x:0,y:-130};
 function aimPlace(){const a=$('aim');a.style.left=(innerWidth/2+aimO.x-32)+'px';a.style.top=(innerHeight/2+aimO.y-32)+'px'}
-function aimShow(){const on=!!(live&&S.o.aim);if($('aim').style.display!==(on?'block':'none')){$('aim').style.display=on?'block':'none';if(on)aimPlace()}}
-setInterval(aimShow,250);addEventListener('resize',aimPlace);
+function aimShow(){const on=!!(live&&S.o.nis);if($('aim').style.display!==(on?'block':'none')){$('aim').style.display=on?'block':'none';if(on)aimPlace()}}
+setInterval(aimShow,250);$('aimb').onclick=()=>{S.o.nis=S.o.nis?0:1;saveS();aimShow();$('aimb').style.opacity=S.o.nis?1:.45};$('aimb').style.opacity=S.o.nis?1:.45;addEventListener('resize',aimPlace);
 $('aim').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('aim').setPointerCapture(e.pointerId);aimMv(e)});
 $('aim').addEventListener('pointermove',e=>{if($('aim').hasPointerCapture(e.pointerId))aimMv(e)});
 function aimMv(e){aimO.x=Math.max(-innerWidth/2+20,Math.min(innerWidth/2-20,e.clientX-innerWidth/2));aimO.y=Math.max(-innerHeight/2+20,Math.min(innerHeight/2-20,e.clientY-innerHeight/2));aimPlace()}
-$('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!live)return;if(S.o.aim)send({t:'split',x:Math.round(cam.x+aimO.x/zz),y:Math.round(cam.y+aimO.y/zz)});else send({t:'split'})});
+$('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!live)return;if(S.o.nis)send({t:'split',x:Math.round(cam.x+aimO.x/zz),y:Math.round(cam.y+aimO.y/zz)});else send({t:'split'})});
 $('sp').addEventListener('contextmenu',e=>e.preventDefault());
 $('zi').onclick=()=>{uz=Math.min(3,uz*1.25)};$('zo').onclick=()=>{uz=Math.max(.15,uz/1.25)};
-addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split'})}if(e.code==='KeyE')hE.on()});
+addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split',x:Math.round(cam.x+ptr.x/zz),y:Math.round(cam.y+ptr.y/zz)})}if(e.code==='KeyE')hE.on()});
 addEventListener('keyup',e=>{if(e.code==='KeyE')hE.off()});
 
 
