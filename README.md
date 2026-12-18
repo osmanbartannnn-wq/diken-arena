@@ -10,6 +10,13 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Yönetim paneli:** oyuncuya istediğin skoru ver (veya 100 / 1K / 10K / 100K / 220K), +skor, Gold ver-al, sustur, öldür, odadan at, banla, **odayı izle**. **⏱ Odalar** sekmesinde her odanın süresini 60:00'a sıfırla, ±10 dk, turu bitir, hepsini sıfırla.
 - **İzleyici modunda** bir oyuncuya dokunursan yönetim paneli o oyuncuyla açılır.
 
+## Diken Pazarı (v2.2)
+- Menü → **💎 Diken Pazarı**. Giriş yapmış oyuncular elmasla alışveriş yapar: Chat Rengi, Sağ Üst Rengi, Sağ Üst Fontu, Hücre Çerçevesi, Şapkalar. Her ürün 7 gün / 30 gün / Sınırsız.
+- Satın alınan ürünü **Tak** ile aktif edersin. Oyunda herkes görür.
+- Elmas yükleme: Admin paneli → 📢 Duyuru sekmesi → **Elmas ver** (e-posta + miktar), ya da oyuncu seçip 💎 +100 / +500 / +1000.
+- **Önemli:** Satın alımlar `data.json` içinde saklanır. Ücretsiz Render'da bu dosya silinebilir. Gerçek para karşılığı elmas satmadan önce Render Disk ekleyip `DATA_DIR` ayarla.
+- Botlar varsayılan kapalı. Açmak için Render → Environment → `BOTS` = `8` (en fazla 8).
+
 ## GitHub
 1. github.com → New repository → `diken-arena` (boş açın).
 2. Tüm dosyaları yükleyin: `server.js`, `index.html`, `package.json`, `render.yaml`, `.gitignore`, `README.md`.

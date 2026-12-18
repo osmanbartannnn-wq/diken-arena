@@ -8,6 +8,7 @@ const FOOD_N = 1100, FOOD_M = 2, THORN_M = 150, THORN_N = 16, EJ_M = 16, EJ_COST
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mergeT = m => Math.min(40000, 12000 + m * 8);
 let uid = 0, pid = 0;
+const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot sayısı: varsayılan 0 (kapalı). Açmak için Render'da BOTS=8 gibi ekle
 
 // ---------- kalıcı veri ----------
 const DB_FILE = path.join(DATA_DIR, 'data.json');
@@ -176,7 +177,7 @@ function think(b, all, w) {
 function tickRoom(r) {
   const now = Date.now(), w = r.world; w.tk++;
   if (now >= r.endsAt) endRound(r);
-  const want = Math.max(0, Math.min(8, 12 - r.ps.size));
+  const want = Math.max(0, Math.min(BOTS, 12 - r.ps.size));
   while (w.bots.length < want) mkBot(r);
   while (w.bots.length > want) w.bots.pop();
   for (const b of w.bots) if (!b.alive && now >= b.wake) spawn(b);
@@ -285,7 +286,7 @@ function snapshots(r, all, now) {
   const w = r.world;
   if (w.tk % 8 === 1) {
     const arr = all.map(p => [p, tot(p)]).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    w.lb = arr.map(a => [a[0].id, a[0].name]); w.lead = arr[0] ? arr[0][0] : null;
+    w.lb = arr.map(a => [a[0].id, a[0].name, (a[0].fx && a[0].fx.lbc) || 0, (a[0].fx && a[0].fx.lbf) || 0]); w.lead = arr[0] ? arr[0][0] : null;
   }
   const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null, n = r.ps.size;
   for (const p of r.ps) {
@@ -299,7 +300,7 @@ function snapshots(r, all, now) {
     for (const q of all) {
       let cs = null;
       for (const c of q.cells) if (c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1) (cs || (cs = [])).push([c.id, Math.round(c.x), Math.round(c.y), Math.round(c.m)]);
-      if (cs) e.push([q.id, q.name, q.hue, cs, q.skin]);
+      if (cs) e.push([q.id, q.name, q.hue, cs, q.skin, q.fx && (q.fx.ring || q.fx.hat) ? { r: q.fx.ring, h: q.fx.hat } : 0]);
     }
     const f = [], pl = [], s = [];
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
@@ -323,7 +324,7 @@ function chat(p, x) {
   x = String(x || '').trim().slice(0, 120); if (!x) return;
   if (p.mu) { snd(p.ws, { t: 'chatx', x: 'Susturuldun.' }); return; }
   const now = Date.now(); if (now - (p.lc || 0) < 800) return; p.lc = now;
-  const r = rooms[p.room], o = { n: p.name, x, a: p.adm };
+  const r = rooms[p.room], o = { n: p.name, x, a: p.adm, c: (p.fx && p.fx.chatc) || undefined };
   r.chat.push(o); if (r.chat.length > 40) r.chat.shift(); bc(r, { t: 'chat', ...o });
 }
 
@@ -337,7 +338,7 @@ function join(ws, m) {
   const p = {
     id: 'p' + (++pid), ws, name: clean(m.name, 14) || (email ? db.acc[email].name : 'Oyuncu'), team: clean(m.team, 12), skin: String(m.skin || '').slice(0, 4),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
-    goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0
+    goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
   ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, chat: r.chat.slice(-20) });
@@ -364,7 +365,7 @@ function setScore(f, n) {
 }
 function admin(p, a) {
   const f = a.id ? findP(a.id) : null, now = Date.now(), rn = clamp(parseInt(a.room) || 1, 1, NR);
-  const tgt = f && !f.adm;
+  const tgt = f && !f.adm; let msg = '';
   switch (a.a) {
     case 'grow': if (tgt && f.alive) { const c = f.cells.reduce((x, y) => x.m > y.m ? x : y); c.m += clamp(+a.n || 0, 0, 1e6); } break;
     case 'setscore': if (tgt && f.alive) setScore(f, +a.n); break;
@@ -394,9 +395,14 @@ function admin(p, a) {
     case 'rreset': rooms[rn].endsAt = now + ROUND; break;
     case 'radd': rooms[rn].endsAt = Math.max(now + 3000, rooms[rn].endsAt + clamp(+a.min || 0, -60, 600) * 60000); break;
     case 'rend': { const r = rooms[rn]; if (r.world) endRound(r); else r.endsAt = now + ROUND; } break;
+    case 'dia': {
+      const e = String(a.email || '').trim().toLowerCase(), ac = db.acc[e];
+      if (!ac) msg = 'Bu e-posta ile hesap bulunamadı.';
+      else { ac.dia = Math.max(0, (ac.dia || 0) + clamp(parseInt(a.n) || 0, -1e6, 1e6)); save(); msg = '💎 ' + e + ' yeni bakiye: ' + ac.dia; }
+    } break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = now + ROUND; break;
   }
-  snd(p.ws, adminData());
+  snd(p.ws, { ...adminData(), msg });
 }
 
 // ---------- mesajlar ----------
@@ -412,6 +418,48 @@ function onMsg(ws, m) {
     case 'chat': chat(p, m.x); break;
     case 'adm': if (p.adm) admin(p, m); break;
   }
+}
+
+// ---------- DİKEN PAZARI ----------
+const COL = [['Mavi', '#4a8cff'], ['Kırmızı', '#ff4a3d'], ['Mor', '#a75cff'], ['Yeşil', '#3dff5a'], ['Turuncu', '#ff9b2e'], ['Sarı', '#ffe94a'], ['Turkuaz', '#2fe6c8'], ['Pembe', '#ff5fa8'], ['Beyaz', '#ffffff']];
+const FONTS = [['Georgia', "Georgia,serif"], ['Daktilo', "'Courier New',monospace"], ['Kalın Impact', "Impact,sans-serif"], ['Eğlenceli', "'Comic Sans MS',cursive"], ['Palatino', "Palatino,serif"], ['Verdana', "Verdana,sans-serif"], ['Times', "'Times New Roman',serif"], ['Fantezi', "fantasy"]];
+const HATS = [['Altın Taç', '👑'], ['Silindir Şapka', '🎩'], ['Mezuniyet Şapkası', '🎓'], ['Noel Şapkası', '🎅'], ['Kasket', '🧢'], ['Hasır Şapka', '👒'], ['Kovboy Şapkası', '🤠'], ['Güvenlik Kaskı', '⛑️'], ['Asker Kaskı', '🪖'], ['Elmas', '💎']];
+const CATS = [['chatc', 'Chat Rengi'], ['lbc', 'Sağ Üst Rengi'], ['lbf', 'Sağ Üst Fontu'], ['ring', 'Hücre Çerçevesi'], ['hat', 'Şapkalar']];
+const CAT = [];
+const addItem = (cat, i, name, desc, v, p) => CAT.push({ id: cat + i, cat, name, desc, v, p });
+COL.forEach((c, i) => addItem('chatc', i, 'Chat ' + c[0] + ' Neon', 'Chat içinde ' + c[0].toLowerCase() + ' renk.', c[1], [250, 500, 1000]));
+COL.forEach((c, i) => addItem('lbc', i, 'Sağ Üst ' + c[0] + ' Neon', 'Sağ üst sıralamada adın ' + c[0].toLowerCase() + ' görünür.', c[1], [250, 500, 1000]));
+FONTS.forEach((f, i) => addItem('lbf', i, 'Sağ Üst ' + f[0], 'Sağ üst sıralamada adın bu yazı tipinde görünür.', f[1], [250, 500, 2000]));
+COL.slice(0, 8).concat([['Altın', '#ffd23f']]).forEach((c, i) => addItem('ring', i, c[0] + ' Çerçeve', 'Hücrenin çevresinde ' + c[0].toLowerCase() + ' çerçeve.', c[1], [500, 1000, 2500]));
+addItem('ring', 99, 'Gökkuşağı Çerçeve', 'Renk değiştiren çerçeve.', 'rainbow', [750, 1500, 3500]);
+HATS.forEach((h, i) => addItem('hat', i, h[0], 'Hücrenin üstünde ' + h[1] + ' görünür.', h[1], [500, 1000, 2500]));
+const ITEM = Object.fromEntries(CAT.map(i => [i.id, i]));
+const PLAN = { '7': [0, 7 * 864e5], '30': [1, 30 * 864e5], 'U': [2, 0] };
+const accOf = t => { const e = db.tok[t]; return e && db.acc[e] ? { e, a: db.acc[e] } : null; };
+function inv(a) {
+  a.inv = (a.inv || []).filter(x => !x.exp || x.exp > Date.now()); a.eq = a.eq || {};
+  for (const k of Object.keys(a.eq)) if (!a.inv.some(x => x.id === a.eq[k])) delete a.eq[k];
+  return a;
+}
+const shopState = a => { inv(a); return { dia: a.dia || 0, inv: a.inv, eq: a.eq }; };
+function fxOf(a) { const f = {}; if (!a) return f; inv(a); for (const k in a.eq) { const it = ITEM[a.eq[k]]; if (it) f[k] = it.v; } return f; }
+function buy(a, id, pl) {
+  const it = ITEM[id], pp = PLAN[pl]; if (!it || !pp) return { err: 'Ürün bulunamadı.' };
+  inv(a); const price = it.p[pp[0]];
+  if ((a.dia || 0) < price) return { err: 'Yeterli elmasın yok.' };
+  const cur = a.inv.find(x => x.id === id);
+  if (cur && !cur.exp) return { err: 'Bu ürüne zaten sınırsız sahipsin.' };
+  a.dia -= price;
+  if (!cur) a.inv.push({ id, exp: pl === 'U' ? 0 : Date.now() + pp[1] }); else cur.exp = pl === 'U' ? 0 : cur.exp + pp[1];
+  save(); return { ok: 1, ...shopState(a) };
+}
+function equip(e, a, slot, id) {
+  inv(a);
+  if (id) { const it = ITEM[id]; if (!it || it.cat !== slot || !a.inv.some(x => x.id === id)) return { err: 'Bu ürüne sahip değilsin.' }; a.eq[slot] = id; }
+  else delete a.eq[slot];
+  save(); const f = fxOf(a);
+  for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (q.email === e) q.fx = f;
+  return { ok: 1, ...shopState(a) };
 }
 
 // ---------- HTTP ----------
@@ -436,6 +484,11 @@ const server = http.createServer(async (req, res) => {
     const players = Object.values(db.best).sort((a, b) => b.best - a.best).slice(0, 100), tm = {};
     for (const x of players) if (x.team) { const t = tm[x.team] || (tm[x.team] = { team: x.team, n: 0, score: 0 }); t.n++; t.score += x.best; }
     return J({ players, teams: Object.values(tm).sort((a, b) => b.score - a.score).slice(0, 30), recent: db.recent.slice(0, 30), top: players[0] || null });
+  }
+  if (p === '/api/shop') { const t = accOf(u.searchParams.get('token')); return J({ cats: CATS, items: CAT, ...(t ? shopState(t.a) : { login: false }) }); }
+  if (req.method === 'POST' && (p === '/api/buy' || p === '/api/equip')) {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    return J(p === '/api/buy' ? buy(t.a, b.id, b.plan) : equip(t.e, t.a, b.slot, b.id));
   }
   if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd'].includes(p)) return J(authApi(p, await readBody(req), ip));
   res.writeHead(404); res.end('yok');
