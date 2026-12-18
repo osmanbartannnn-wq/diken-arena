@@ -46,3 +46,9 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - Ücretsiz Render planında disk kalıcı değildir: yeniden deploy/uyku sonrası `data.json` (hesaplar, rekorlar, onur tablosu) sıfırlanabilir. Kalıcılık için Render Disk ekleyip `DATA_DIR` değişkenini disk yoluna (örn. `/data`) ayarlayın.
 - Oda süreleri bellekte tutulur; sunucu yeniden başlarsa tüm odalar 60:00'dan başlar.
 - **E-posta doğrulama (Brevo):** Render → Environment'a `BREVO_KEY` (Brevo API anahtarı) ve `MAIL_FROM` (Brevo'da doğrulanmış gönderici adresi) ekle. Kayıtta 6 haneli kod mail gelir; "Şifremi Unuttum" da aynı kodla çalışır. İki değişken yoksa eski sistem (doğrulamasız kayıt) çalışır.
+
+## v2.5
+- **Skor sabitleme:** Yem ve fırlatılan yem kütlesi hücre büyüdükçe azalır (`FOOD_FULL` = 25.000'de sıfır). Büyük hücre artık yemle büyüyemez, erime onu yavaşça küçültür.
+- **Arayüz:** Sol üstte Skor / Maks. / Parçalar, altında harita; sağ altta Oyuncu ve **İzleyici sayısı**; sıralama 18 kişi.
+- **Tur sonu:** Süre 0 olunca odadaki ilk 5 kişi (isim + skor) herkese pencerede gösterilir.
+- **Market:** Galibiyet Efekti (7), Odaya Giriş (8), yeni Hücre Çerçeveleri (8; 3'ü yalnız kasadan), Sağ Üst Fontu (Google Fonts).

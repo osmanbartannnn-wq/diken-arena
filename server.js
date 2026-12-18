@@ -6,6 +6,7 @@ const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '',
 const W = 5000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 16;
 const GOLD_START = 50e6, GOLD_CAP = 10000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000;   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const FOOD_N = 1100, FOOD_M = 2, THORN_M = 150, THORN_N = 16, EJ_M = 16, EJ_COST = 18;
+const FOOD_FULL = 25000, gk = m => Math.max(0, 1 - m / FOOD_FULL);   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mergeT = m => Math.min(40000, 12000 + m * 8);
 let uid = 0, pid = 0;
@@ -239,6 +240,10 @@ function endRound(r) {
   if (!r.world) return;
   let top = null, tt = 0;
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
+  const rank = []; for (const p of r.ps) if (p.alive) rank.push([p.name, Math.round(tot(p))]);
+  rank.sort((a, b) => b[1] - a[1]);
+  if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
+  if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: Math.round(tt), r: r.n });   // galibiyet efekti
   if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt) }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
@@ -369,7 +374,7 @@ function tickRoom(r) {
     if (c.dead) continue; const r2 = R(c.m);
     for (let i = food.length - 1; i >= 0; i--) {
       const f = food[i];
-      if (Math.abs(f.x - c.x) < r2 && Math.abs(f.y - c.y) < r2 && Math.hypot(f.x - c.x, f.y - c.y) < r2) { c.m += FOOD_M; food[i] = food[food.length - 1]; food.pop(); }
+      if (Math.abs(f.x - c.x) < r2 && Math.abs(f.y - c.y) < r2 && Math.hypot(f.x - c.x, f.y - c.y) < r2) { c.m += FOOD_M * gk(c.m); food[i] = food[food.length - 1]; food.pop(); }
     }
   }
   for (let i = w.pel.length - 1; i >= 0; i--) {
@@ -387,7 +392,7 @@ function tickRoom(r) {
     }
     if (!used && q.age >= 6) for (const { c } of cl) {
       if (c.dead) continue;
-      if (Math.hypot(c.x - q.x, c.y - q.y) < R(c.m)) { c.m += EJ_M; used = true; break; }
+      if (Math.hypot(c.x - q.x, c.y - q.y) < R(c.m)) { c.m += EJ_M * gk(c.m); used = true; break; }
     }
     if (used) { w.pel[i] = w.pel[w.pel.length - 1]; w.pel.pop(); }
   }
@@ -427,10 +432,10 @@ function tickRoom(r) {
 function snapshots(r, all, now) {
   const w = r.world;
   if (w.tk % 8 === 1) {
-    const arr = all.map(p => [p, tot(p)]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const arr = all.map(p => [p, tot(p)]).sort((a, b) => b[1] - a[1]).slice(0, 18);
     w.lb = arr.map(a => [a[0].id, a[0].name, (a[0].fx && a[0].fx.lbc) || 0, (a[0].fx && a[0].fx.lbf) || 0]); w.lead = arr[0] ? arr[0][0] : null;
   }
-  const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null, n = r.ps.size;
+  const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null; let n = 0, sp = 0; for (const q of r.ps) q.spec ? sp++ : n++;
   for (const p of r.ps) {
     const src = p.alive ? p : (p.spec && w.lead && w.lead.alive ? w.lead : null);
     if (!src && !p.spec) continue;
@@ -448,7 +453,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, sp, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
@@ -484,6 +489,7 @@ function join(ws, m) {
   };
   if (email && p.name) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
   ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
+  if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, chat: r.chat.slice(-20) });
 }
 
@@ -567,17 +573,23 @@ function onMsg(ws, m) {
 
 // ---------- DİKEN PAZARI ----------
 const COL = [['Mavi', '#4a8cff'], ['Kırmızı', '#ff4a3d'], ['Mor', '#a75cff'], ['Yeşil', '#3dff5a'], ['Turuncu', '#ff9b2e'], ['Sarı', '#ffe94a'], ['Turkuaz', '#2fe6c8'], ['Pembe', '#ff5fa8'], ['Beyaz', '#ffffff']];
-const FONTS = [['Georgia', "Georgia,serif"], ['Daktilo', "'Courier New',monospace"], ['Kalın Impact', "Impact,sans-serif"], ['Eğlenceli', "'Comic Sans MS',cursive"], ['Palatino', "Palatino,serif"], ['Verdana', "Verdana,sans-serif"], ['Times', "'Times New Roman',serif"], ['Fantezi', "fantasy"]];
+const FONTS = [['Pacifico', "'Pacifico',cursive"], ['Orbitron', "'Orbitron',sans-serif"], ['Lobster', "'Lobster',cursive"], ['Bangers', "'Bangers',cursive"], ['Cinzel', "'Cinzel',serif"], ['Russo One', "'Russo One',sans-serif"], ['Permanent Marker', "'Permanent Marker',cursive"], ['VT323', "'VT323',monospace"]];
 const HATS = [['Altın Taç', '👑'], ['Silindir Şapka', '🎩'], ['Mezuniyet Şapkası', '🎓'], ['Noel Şapkası', '🎅'], ['Kasket', '🧢'], ['Hasır Şapka', '👒'], ['Kovboy Şapkası', '🤠'], ['Güvenlik Kaskı', '⛑️'], ['Asker Kaskı', '🪖'], ['Elmas', '💎']];
-const CATS = [['chatc', 'Chat Rengi'], ['lbc', 'Sağ Üst Rengi'], ['lbf', 'Sağ Üst Fontu'], ['ring', 'Hücre Çerçevesi'], ['hat', 'Şapkalar']];
+const CATS = [['win', 'Galibiyet Efekti'], ['enter', 'Odaya Giriş'], ['chatc', 'Chat Rengi'], ['lbc', 'Sağ Üst Rengi'], ['lbf', 'Sağ Üst Fontu'], ['ring', 'Hücre Çerçevesi'], ['hat', 'Şapkalar']];
 const CAT = [];
-const addItem = (cat, i, name, desc, v, p) => CAT.push({ id: cat + i, cat, name, desc, v, p });
+const addItem = (cat, i, name, desc, v, p, ch) => CAT.push({ id: cat + i, cat, name, desc, v, p, ch: ch ? 1 : undefined });   // ch: yalnız kasadan çıkar, satılmaz
 COL.forEach((c, i) => addItem('chatc', i, 'Chat ' + c[0] + ' Neon', 'Chat içinde ' + c[0].toLowerCase() + ' renk.', c[1], [250, 500, 1000]));
 COL.forEach((c, i) => addItem('lbc', i, 'Sağ Üst ' + c[0] + ' Neon', 'Sağ üst sıralamada adın ' + c[0].toLowerCase() + ' görünür.', c[1], [250, 500, 1000]));
 FONTS.forEach((f, i) => addItem('lbf', i, 'Sağ Üst ' + f[0], 'Sağ üst sıralamada adın bu yazı tipinde görünür.', f[1], [250, 500, 2000]));
 COL.slice(0, 8).concat([['Altın', '#ffd23f']]).forEach((c, i) => addItem('ring', i, c[0] + ' Çerçeve', 'Hücrenin çevresinde ' + c[0].toLowerCase() + ' çerçeve.', c[1], [500, 1000, 2500]));
 addItem('ring', 99, 'Gökkuşağı Çerçeve', 'Renk değiştiren çerçeve.', 'rainbow', [750, 1500, 3500]);
 HATS.forEach((h, i) => addItem('hat', i, h[0], 'Hücrenin üstünde ' + h[1] + ' görünür.', h[1], [500, 1000, 2500]));
+[['Altın Taç', 'gold', 'Ekrana altın taç iner, altın konfeti yağar. Üst yazı parlayan altın harflerle gelir.'], ['Havai Fişek', 'fw', 'Ekranın her yerinde havai fişekler patlar. Üst yazı renk değiştirerek gelir.'], ['Şimşek', 'bolt', 'Şimşekler çakar, ekran bir an aydınlanır. Üst yazı elektrik mavisi titreyerek gelir.'], ['Cehennem Ateşi', 'fire', 'Alttan alevler ve kıvılcımlar yükselir. Üst yazı ateş gibi yanarak gelir.'], ['Neon Gece', 'neon', 'Neon ışıklar ekranı sarar. Üst yazı neon pembe-mor parlar.'], ['Galaksi', 'gal', 'Yıldızlar kayar, ekran uzaya döner. Üst yazı mor-mavi parlar.'], ['Elmas Yağmuru', 'dia', 'Ekrana elmaslar yağar. Üst yazı buz mavisi parlar.']]
+  .forEach((x, i) => addItem('win', i, x[0], x[2], x[1], [750, 1500, 3500]));
+[['Halkalı Giriş', 'ring:#5b8cff', 'Odaya girince renkli halkalar açılır.'], ['Havai Fişek Giriş', 'burst:rainbow', 'Odaya girince havai fişek patlar.'], ['Patlamalı Giriş', 'blast:#ff9b2e', 'Odaya girince kısa bir patlama efekti.'], ['Şimşek Giriş', 'emoji:⚡', 'Odaya girince şimşek çakar.'], ['Portal Giriş', 'ring:#a75cff', 'Odaya portal halkasıyla giriş.'], ['Kuyruklu Yıldız', 'emoji:☄️', 'Odaya kuyruklu yıldız iziyle giriş.'], ['Kalpli Giriş', 'emoji:💖', 'Odaya girince kalpler yükselir.'], ['Duman Halkası', 'ring:#aab2c5', 'Odaya duman halkasıyla giriş.']]
+  .forEach((x, i) => addItem('enter', i, x[0], x[2], x[1], [500, 1000, 2500]));
+[['Neon Taç', 'crown', 'Hücrenin içinde dönen gökkuşağı neon halka, isminin iki yanında altın taçlar. Yalnız kasadan çıkar.', 0], ['Siber Plaka', 'cyber', 'İsminin arkasında oklu neon plaka, altta akan hız çizgileri.', [500, 1000, 2500]], ['Kalp Ritmi', 'heart', 'Hücrenin içinde nabız gibi atan neon kalp, isminin yanında küçük kalpler.', [500, 1000, 2500]], ['Zafer Defnesi', 'laurel', 'Altın defne dalları, isminin arkasında altın plaka ve parlayan yıldız.', [750, 1500, 3500]], ['Ejder Alevi', 'flame', 'Hücrenin kenarında yanan mor-turuncu alev halkası, isminin yanında alevler.', [750, 1500, 3500]], ['Melek Kanatları', 'wings', 'Mavi-pembe neon halka parçaları, isminin yanında çırpan neon kanatlar.', [500, 1000, 2500]], ['Buz Tacı', 'ice', 'Hücrenin kenarında buz kristalleri ve kırağı, isminin yanında kar taneleri. Yalnız kasadan çıkar.', 0], ['Kara Delik', 'hole', 'Hücrenin kenarında dönen ateşli girdap ve kararan olay ufku. Yalnız kasadan çıkar.', 0]]
+  .forEach((x, i) => addItem('ring', 100 + i, x[0], x[2], x[1], x[3] || [0, 0, 0], !x[3]));
 const ITEM = Object.fromEntries(CAT.map(i => [i.id, i]));
 const PLAN = { '7': [0, 7 * 864e5], '30': [1, 30 * 864e5], 'U': [2, 0] };
 const accOf = t => { const e = db.tok[t]; return e && db.acc[e] ? { e, a: db.acc[e] } : null; };
@@ -591,6 +603,7 @@ const shopState = (a, adm) => { inv(a); return { dia: adm ? ADMIN_DIA : (a.dia |
 function fxOf(a) { const f = {}; if (!a) return f; inv(a); for (const k in a.eq) { const it = ITEM[a.eq[k]]; if (it) f[k] = it.v; } return f; }
 function buy(a, id, pl, adm) {
   const it = ITEM[id], pp = PLAN[pl]; if (!it || !pp) return { err: 'Ürün bulunamadı.' };
+  if (it.ch) return { err: 'Bu ürün satılmaz, sadece kasalardan çıkar.' };
   inv(a); const price = it.p[pp[0]];
   if (!adm && (a.dia || 0) < price) return { err: 'Yeterli elmasın yok.' };
   const cur = a.inv.find(x => x.id === id);
