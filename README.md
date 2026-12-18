@@ -17,6 +17,15 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Önemli:** Satın alımlar `data.json` içinde saklanır. Ücretsiz Render'da bu dosya silinebilir. Gerçek para karşılığı elmas satmadan önce Render Disk ekleyip `DATA_DIR` ayarla.
 - Botlar varsayılan kapalı. Açmak için Render → Environment → `BOTS` = `8` (en fazla 8).
 
+## Profil, galibiyet ve resimli skin (v2.3)
+- **Profilim:** Giriş yapınca menüde 👤 Profilim düğmesi çıkar. Adres `/p/<kod>` (e-posta görünmez). Galibiyet sayısı, en yüksek skor, her galibiyet (`FFA-75 · skor`) ve onaylı skinler listelenir.
+- **Galibiyet kaydı:** 60:00 biten odanın en yüksek skorlu giriş yapmış oyuncusu profiline yazılır. Sağ üst sıralamada da önceki turun kazananı yazar. Misafir, bot ve yönetici yazılmaz.
+- **Skin Yükle:** Menü → Skin Galerisi → fotoğraf seç + ad yaz → Yükle. Resim 128x128 kırpılır, **onay bekler**. E-postası doğrulanmamış hesap yükleyemez; en fazla 3 bekleyen / 12 toplam skin.
+- **Onay:** Admin paneli → 🖼 Skinler → Onayla / Reddet / Kaldır. Onaylanınca sahibi galeriden seçip oyunda kullanır. Başkasının skinini kullanmak sunucuda engellenir.
+- **Onay kuralı:** Çıplak/müstehcen içerik, reşit olmayan görünümlü kişiler, başkasının izinsiz fotoğrafı, şiddet ve nefret içeriği onaylanmamalı.
+- **Önemli:** Skin dosyaları `DATA_DIR/skins` içinde saklanır. Ücretsiz Render'da disk kalıcı değildir; deploy/uyku sonrası skinler ve hesaplar silinebilir. Kalıcılık için ücretli plan + Render Disk ekleyip `DATA_DIR=/data` ayarla.
+- GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `profile.html` (yeni), `README.md`, `.gitignore` (yeni).
+
 ## GitHub
 1. github.com → New repository → `diken-arena` (boş açın).
 2. Tüm dosyaları yükleyin: `server.js`, `index.html`, `package.json`, `render.yaml`, `.gitignore`, `README.md`.

@@ -12,7 +12,7 @@ const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot
 
 // ---------- kalıcı veri ----------
 const DB_FILE = path.join(DATA_DIR, 'data.json');
-let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [] };
+let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {} };
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch { }
 let dirty = false; const save = () => { dirty = true; };
 function flush() {
@@ -23,6 +23,50 @@ setInterval(flush, 3000);
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { flush(); process.exit(0); });
 process.on('uncaughtException', e => console.error('hata', e));
 const hall = n => db.hall[n] || (db.hall[n] = {});
+
+// ---------- profil, galibiyet kaydı, resimli skin ----------
+const SKIN_DIR = path.join(DATA_DIR, 'skins');
+const IMG_TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const newId = () => crypto.randomBytes(5).toString('hex');
+function pidOf(e) { const a = db.acc[e]; if (!a) return ''; if (!a.pid) { a.pid = newId(); save(); } return a.pid; }
+function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid) return e; return null; }
+function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
+  if (p.isBot || p.adm || !p.email || !db.acc[p.email]) return;
+  const a = db.acc[p.email]; pidOf(p.email);
+  a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() }); if (a.wins.length > 200) a.wins.length = 200;
+}
+function skinFor(raw, email) {      // 'u:<id>' sadece sahibi kullanabilir ve onaylı olmalı
+  raw = String(raw || '');
+  if (raw.startsWith('u:')) { const s = db.skins[raw.slice(2)]; return s && s.status === 'ok' && email && s.email === email ? 'u:' + s.id : ''; }
+  return raw.slice(0, 4);
+}
+function sniff(b) {
+  if (b.length > 12 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (b.length > 12 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'png';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  return '';
+}
+function skinUpload(t, b) {
+  if (MAIL_ON && !t.a.ver) return { err: 'Skin yüklemek için e-postanı doğrulamış olmalısın.' };
+  const mine = Object.values(db.skins).filter(s => s.email === t.e);
+  if (mine.filter(s => s.status === 'pending').length >= 3) return { err: 'Onay bekleyen 3 skinin var. Onaylanmasını bekle.' };
+  if (mine.length >= 12) return { err: 'En fazla 12 skin tutabilirsin. Birini sil.' };
+  const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img || ''));
+  if (!m) return { err: 'Geçersiz resim.' };
+  const buf = Buffer.from(m[1], 'base64'), ext = sniff(buf);
+  if (!ext || buf.length > 150000) return { err: 'Resim geçersiz veya çok büyük.' };
+  const name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Skin', id = newId();
+  try { fs.mkdirSync(SKIN_DIR, { recursive: true }); fs.writeFileSync(path.join(SKIN_DIR, id + '.' + ext), buf); } catch { return { err: 'Kaydedilemedi.' }; }
+  db.skins[id] = { id, email: t.e, name, ext, status: 'pending', at: Date.now() }; save();
+  return { ok: 1 };
+}
+function skinFile(s) { try { fs.unlinkSync(path.join(SKIN_DIR, s.id + '.' + s.ext)); } catch { } }
+function skinRemove(id) { const s = db.skins[id]; if (!s) return; skinFile(s); delete db.skins[id]; save(); }
+function skinAdminList() {
+  const all = Object.values(db.skins).sort((a, b) => b.at - a.at), f = s => ({ id: s.id, name: s.name, email: s.email, at: s.at });
+  return { pend: all.filter(s => s.status === 'pending').reverse().map(f), ok: all.filter(s => s.status === 'ok').slice(0, 30).map(f) };
+}
+
 
 // ---------- e-posta (Brevo) ----------
 const BREVO_KEY = process.env.BREVO_KEY || '', MAIL_FROM = process.env.MAIL_FROM || '', BREVO_URL = process.env.BREVO_URL || 'https://api.brevo.com/v3/smtp/email';
@@ -152,7 +196,7 @@ function endRound(r) {
   if (!r.world) return;
   let top = null, tt = 0;
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
-  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt) }; save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
+  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt) }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
   for (const b of r.world.bots) spawn(b);
@@ -387,7 +431,7 @@ function join(ws, m) {
   const n = clamp(parseInt(m.room) || 1, 1, NR), r = rooms[n];
   const clean = (s, l) => String(s || '').replace(/[<>]/g, '').trim().slice(0, l);
   const p = {
-    id: 'p' + (++pid), ws, name: clean(m.name, 14) || (email ? db.acc[email].name : 'Oyuncu'), team: clean(m.team, 12), skin: String(m.skin || '').slice(0, 4),
+    id: 'p' + (++pid), ws, name: clean(m.name, 14) || (email ? db.acc[email].name : 'Oyuncu'), team: clean(m.team, 12), skin: skinFor(m.skin, email),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
@@ -402,7 +446,7 @@ function adminData() {
   for (let n = 1; n <= NR; n++) for (const p of rooms[n].ps) players.push({ id: p.id, name: p.name, email: p.email, room: n, m: Math.round(tot(p)), gold: isGold(p), mu: p.mu, adm: p.adm, spec: p.spec });
   players.sort((a, b) => b.m - a.m);
   return {
-    t: 'adm', players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, golds: db.golds, hall: db.hall,
+    t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, golds: db.golds, hall: db.hall,
     rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
   };
 }
@@ -451,6 +495,8 @@ function admin(p, a) {
       if (!ac) msg = 'Bu e-posta ile hesap bulunamadı.';
       else { ac.dia = Math.max(0, (ac.dia || 0) + clamp(parseInt(a.n) || 0, -1e6, 1e6)); save(); msg = '💎 ' + e + ' yeni bakiye: ' + ac.dia; }
     } break;
+    case 'skinok': { const k = db.skins[a.id]; if (k && k.status === 'pending') { k.status = 'ok'; save(); msg = '✅ Skin onaylandı.'; } } break;
+    case 'skinno': { const k = db.skins[a.id]; if (k && k.status !== 'no') { k.status = 'no'; skinFile(k); save(); msg = '❌ Skin reddedildi/kaldırıldı.'; } } break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = now + ROUND; break;
   }
   snd(p.ws, { ...adminData(), msg });
@@ -514,14 +560,38 @@ function equip(e, a, slot, id) {
 }
 
 // ---------- HTTP ----------
-const readBody = req => new Promise(res => { let s = ''; req.on('data', d => { s += d; if (s.length > 5000) req.destroy(); }); req.on('end', () => { try { res(JSON.parse(s || '{}')); } catch { res({}); } }); req.on('error', () => res({})); });
+const readBody = (req, lim = 5000) => new Promise(res => { let s = ''; req.on('data', d => { s += d; if (s.length > lim) req.destroy(); }); req.on('end', () => { try { res(JSON.parse(s || '{}')); } catch { res({}); } }); req.on('error', () => res({})); });
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x'), p = u.pathname, ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  if (/^\/p\/[0-9a-f]{10}$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  const mp = /^\/api\/profile\/([0-9a-f]{10})$/.exec(p);
+  if (mp) {
+    const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
+    const a = db.acc[e], w = a.wins || [];
+    return J({ name: a.name, n: w.length, best: w.reduce((m, x) => Math.max(m, x.score), 0), wins: w.slice(0, 80), skins: Object.values(db.skins).filter(s => s.email === e && s.status === 'ok').map(s => ({ id: s.id, name: s.name })) });
+  }
+  const mi = /^\/api\/skin\/img\/([0-9a-f]{10})$/.exec(p);
+  if (mi) {   // onaylı skin herkese açık; bekleyen skin sadece sahibine ve yöneticiye
+    const s = db.skins[mi[1]], k = u.searchParams.get('key'), t = accOf(u.searchParams.get('token'));
+    const may = s && s.status !== 'no' && (s.status === 'ok' || (ADMIN_KEY && k === ADMIN_KEY) || (t && t.e === s.email));
+    if (!may) { res.writeHead(404); return res.end('yok'); }
+    res.writeHead(200, { 'Content-Type': IMG_TYPE[s.ext], 'Cache-Control': s.status === 'ok' ? 'public, max-age=86400' : 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
+    const st = fs.createReadStream(path.join(SKIN_DIR, s.id + '.' + s.ext)); st.on('error', () => res.end()); return st.pipe(res);
+  }
+  if (p === '/api/skin/mine') {
+    const t = accOf(u.searchParams.get('token')); if (!t) return J({ skins: [] });
+    return J({ skins: Object.values(db.skins).filter(s => s.email === t.e).sort((a, b) => b.at - a.at).map(s => ({ id: s.id, name: s.name, status: s.status })) });
+  }
+  if (req.method === 'POST' && (p === '/api/skin/upload' || p === '/api/skin/del')) {
+    const b = await readBody(req, 220000), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    if (p === '/api/skin/del') { const s = db.skins[b.id]; if (s && s.email === t.e) skinRemove(s.id); return J({ ok: 1 }); }
+    return J(skinUpload(t, b));
+  }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
-  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name } : { err: 'yok' }); }
+  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e) } : { err: 'yok' }); }
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
     const rows = rooms.slice(1).map(r => {

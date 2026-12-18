@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Profil · Diken Arena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0e1220;--ink:#eef1ff;--mut:#8ea0d6;--gold:#ffd23f;--card:#171e36;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",system-ui,sans-serif;padding:16px calc(12px + env(safe-area-inset-right,0px)) 40px calc(12px + env(safe-area-inset-left,0px))}
+.w{max-width:560px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+a{color:#8fd0ff;text-decoration:none}
+h1{margin:6px 0 2px;font-size:1.7rem;color:var(--gold);word-break:break-word}
+.k{display:flex;gap:10px;margin:14px 0}.k div{flex:1;background:var(--card);border-radius:12px;padding:12px;text-align:center}
+.k b{display:block;font-size:1.5rem;color:var(--gold)}.k small{color:var(--mut)}
+h2{font-size:1.05rem;margin:20px 0 8px;color:var(--mut);font-weight:700}
+.sg{display:flex;flex-wrap:wrap;gap:10px}
+.sg div{width:76px;text-align:center;font-size:.72rem;color:var(--mut)}
+.sg img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #ffffff40;display:block;margin:0 auto 3px}
+.ws{display:flex;flex-direction:column;gap:6px}
+.wn{display:flex;justify-content:space-between;gap:8px;padding:11px 14px;border-radius:8px;color:#fff;font-weight:700;text-shadow:0 1px 2px #0008}
+.wn small{font-weight:400;opacity:.9}
+.em{color:var(--mut);padding:12px 0}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="top"><a href="/">← Oyuna dön</a><span style="color:var(--mut)">Diken Arena</span></div>
+  <div id="c"><p class="em">Yükleniyor…</p></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('tr-TR');
+const ago=t=>{const m=(Date.now()-t)/60000|0;return m<1?'şimdi':m<60?m+' dk önce':m<1440?(m/60|0)+' sa önce':(m/1440|0)+' gün önce'};
+const COL=['#e03125','#f29c33','#7a1bf0','#2f9a37','#1c2fd6','#c4207a','#13908a'];
+(async()=>{
+  const id=location.pathname.split('/').pop();
+  let d;try{d=await (await fetch('/api/profile/'+id)).json()}catch{d={err:'Bağlantı hatası.'}}
+  if(d.err){$('c').innerHTML='<p class="em">'+esc(d.err)+'</p>';return}
+  document.title=d.name+' · Diken Arena';
+  $('c').innerHTML=`<h1>${esc(d.name)}</h1>
+  <div class="k"><div><b>${fmt(d.n)}</b><small>Galibiyet</small></div><div><b>${d.best?fmt(d.best):'-'}</b><small>En yüksek skor</small></div></div>
+  <h2>Galibiyetler</h2>
+  <div class="ws">${d.wins.length?d.wins.map(w=>`<div class="wn" style="background:${COL[w.room%COL.length]}"><span>FFA-${w.room} · ${fmt(w.score)}</span><small>${ago(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>
+  ${d.skins.length?`<h2>Skinler</h2><div class="sg">${d.skins.map(s=>`<div><img src="/api/skin/img/${s.id}" alt="">${esc(s.name)}</div>`).join('')}</div>`:''}`;
+})();
+</script>
+</body>
+</html>
