@@ -4,6 +4,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
 const W = 5000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = 16;
+const GOLD_START = 50e6, GOLD_CAP = 10000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000;   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const FOOD_N = 1100, FOOD_M = 2, THORN_M = 150, THORN_N = 16, EJ_M = 16, EJ_COST = 18;
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mergeT = m => Math.min(40000, 12000 + m * 8);
@@ -154,7 +155,9 @@ async function authApi(p, b, ip) {
 const rooms = [null];
 for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: Date.now() + ROUND, ps: new Set(), chat: [], world: null });
 const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
-const isGold = p => p.goldT || (p.email && db.golds.includes(p.email));
+function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
+const vipGold = p => !!(p.adm || p.goldT || (p.email && db.golds.includes(p.email)));   // sınırsız ve bedava
+const isGold = p => vipGold(p) || (p.email && goldBal(p.email) > 0);
 const snd = (ws, o) => { if (ws.readyState === 1) ws.send(typeof o === 'string' ? o : JSON.stringify(o)); };
 const bc = (r, o) => { const s = JSON.stringify(o); for (const q of r.ps) snd(q.ws, s); };
 const mkFood = () => ({ x: rnd(20, W - 20), y: rnd(20, W - 20), h: rnd(0, 360) | 0 });
@@ -283,7 +286,11 @@ function tickRoom(r) {
 
   // hareket, gold, çürüme
   for (const p of all) {
-    const gold = !p.isBot && now - p.goldAt < 350;
+    let gold = !p.isBot && now - p.goldAt < 350;
+    if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer, GOLD_CAP kütleye kadar büyür
+      if (!p.email || goldBal(p.email) < GOLD_COST || tot(p) >= GOLD_CAP) gold = false;
+      else { db.acc[p.email].gold -= GOLD_COST; save(); }
+    }
     for (const c of p.cells) {
       if (gold) c.m *= 1.006; else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
       const dx = p.tx - c.x, dy = p.ty - c.y, d = Math.hypot(dx, dy) || 1;
@@ -401,7 +408,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n });
+    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
@@ -435,6 +442,7 @@ function join(ws, m) {
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
+  if (email && p.name) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
   ws.p = p; activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, chat: r.chat.slice(-20) });
 }
@@ -493,10 +501,10 @@ function admin(p, a) {
     case 'dia': {
       const e = String(a.email || '').trim().toLowerCase(), ac = db.acc[e];
       if (!ac) msg = 'Bu e-posta ile hesap bulunamadı.';
-      else { ac.dia = Math.max(0, (ac.dia || 0) + clamp(parseInt(a.n) || 0, -1e6, 1e6)); save(); msg = '💎 ' + e + ' yeni bakiye: ' + ac.dia; }
+      else { ac.dia = Math.max(0, (ac.dia || 0) + clamp(parseInt(a.n) || 0, -1e6, 1e6)); save(); msg = 'Elmas · ' + e + ' yeni bakiye: ' + ac.dia; }
     } break;
-    case 'skinok': { const k = db.skins[a.id]; if (k && k.status === 'pending') { k.status = 'ok'; save(); msg = '✅ Skin onaylandı.'; } } break;
-    case 'skinno': { const k = db.skins[a.id]; if (k && k.status !== 'no') { k.status = 'no'; skinFile(k); save(); msg = '❌ Skin reddedildi/kaldırıldı.'; } } break;
+    case 'skinok': { const k = db.skins[a.id]; if (k && k.status === 'pending') { k.status = 'ok'; save(); msg = 'Skin onaylandı.'; } } break;
+    case 'skinno': { const k = db.skins[a.id]; if (k && k.status !== 'no') { k.status = 'no'; skinFile(k); save(); msg = 'Skin reddedildi/kaldırıldı.'; } } break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = now + ROUND; break;
   }
   snd(p.ws, { ...adminData(), msg });
@@ -538,25 +546,26 @@ function inv(a) {
   for (const k of Object.keys(a.eq)) if (!a.inv.some(x => x.id === a.eq[k])) delete a.eq[k];
   return a;
 }
-const shopState = a => { inv(a); return { dia: a.dia || 0, inv: a.inv, eq: a.eq }; };
+const isAK = k => !!ADMIN_KEY && k === ADMIN_KEY;
+const shopState = (a, adm) => { inv(a); return { dia: adm ? ADMIN_DIA : (a.dia || 0), inv: a.inv, eq: a.eq }; };
 function fxOf(a) { const f = {}; if (!a) return f; inv(a); for (const k in a.eq) { const it = ITEM[a.eq[k]]; if (it) f[k] = it.v; } return f; }
-function buy(a, id, pl) {
+function buy(a, id, pl, adm) {
   const it = ITEM[id], pp = PLAN[pl]; if (!it || !pp) return { err: 'Ürün bulunamadı.' };
   inv(a); const price = it.p[pp[0]];
-  if ((a.dia || 0) < price) return { err: 'Yeterli elmasın yok.' };
+  if (!adm && (a.dia || 0) < price) return { err: 'Yeterli elmasın yok.' };
   const cur = a.inv.find(x => x.id === id);
   if (cur && !cur.exp) return { err: 'Bu ürüne zaten sınırsız sahipsin.' };
-  a.dia -= price;
+  if (!adm) a.dia -= price;   // yönetici için pazar bedava
   if (!cur) a.inv.push({ id, exp: pl === 'U' ? 0 : Date.now() + pp[1] }); else cur.exp = pl === 'U' ? 0 : cur.exp + pp[1];
-  save(); return { ok: 1, ...shopState(a) };
+  save(); return { ok: 1, ...shopState(a, adm) };
 }
-function equip(e, a, slot, id) {
+function equip(e, a, slot, id, adm) {
   inv(a);
   if (id) { const it = ITEM[id]; if (!it || it.cat !== slot || !a.inv.some(x => x.id === id)) return { err: 'Bu ürüne sahip değilsin.' }; a.eq[slot] = id; }
   else delete a.eq[slot];
   save(); const f = fxOf(a);
   for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (q.email === e) q.fx = f;
-  return { ok: 1, ...shopState(a) };
+  return { ok: 1, ...shopState(a, adm) };
 }
 
 // ---------- HTTP ----------
@@ -570,8 +579,19 @@ const server = http.createServer(async (req, res) => {
   const mp = /^\/api\/profile\/([0-9a-f]{10})$/.exec(p);
   if (mp) {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
-    const a = db.acc[e], w = a.wins || [];
-    return J({ name: a.name, n: w.length, best: w.reduce((m, x) => Math.max(m, x.score), 0), wins: w.slice(0, 80), skins: Object.values(db.skins).filter(s => s.email === e && s.status === 'ok').map(s => ({ id: s.id, name: s.name })) });
+    const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), all = a.wins || [];
+    const wins = (own ? all : all.filter(x => !x.hid)).slice(0, 300).map(x => ({ room: x.room, score: x.score, at: x.at, hid: x.hid ? 1 : 0 }));
+    let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
+    const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
+    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, skins: ok.map(s => ({ id: s.id, name: s.name })), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST } : {}) });
+  }
+  if (req.method === 'POST' && (p === '/api/win/hide' || p === '/api/name/del')) {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    if (p === '/api/name/del') { t.a.names = (t.a.names || []).filter(x => x !== b.name); save(); return J({ ok: 1 }); }
+    const w = (t.a.wins || []).find(x => x.at === b.at); if (!w) return J({ err: 'Galibiyet bulunamadı.' });
+    if (b.on && !w.hid) { if (goldBal(t.e) < HIDE_COST) return J({ err: 'Yeterli Gold yok.' }); t.a.gold -= HIDE_COST; w.hid = 1; }
+    else if (!b.on) delete w.hid;
+    save(); return J({ ok: 1, gold: Math.round(goldBal(t.e)) });
   }
   const mi = /^\/api\/skin\/img\/([0-9a-f]{10})$/.exec(p);
   if (mi) {   // onaylı skin herkese açık; bekleyen skin sadece sahibine ve yöneticiye
@@ -591,7 +611,7 @@ const server = http.createServer(async (req, res) => {
     return J(skinUpload(t, b));
   }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
-  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e) } : { err: 'yok' }); }
+  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)) } : { err: 'yok' }); }
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
     const rows = rooms.slice(1).map(r => {
@@ -606,10 +626,10 @@ const server = http.createServer(async (req, res) => {
     for (const x of players) if (x.team) { const t = tm[x.team] || (tm[x.team] = { team: x.team, n: 0, score: 0 }); t.n++; t.score += x.best; }
     return J({ players, teams: Object.values(tm).sort((a, b) => b.score - a.score).slice(0, 30), recent: db.recent.slice(0, 30), top: players[0] || null });
   }
-  if (p === '/api/shop') { const t = accOf(u.searchParams.get('token')); return J({ cats: CATS, items: CAT, ...(t ? shopState(t.a) : { login: false }) }); }
+  if (p === '/api/shop') { const t = accOf(u.searchParams.get('token')); return J({ cats: CATS, items: CAT, ...(t ? shopState(t.a, isAK(u.searchParams.get('key'))) : { login: false }) }); }
   if (req.method === 'POST' && (p === '/api/buy' || p === '/api/equip')) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
-    return J(p === '/api/buy' ? buy(t.a, b.id, b.plan) : equip(t.e, t.a, b.slot, b.id));
+    return J(p === '/api/buy' ? buy(t.a, b.id, b.plan, isAK(b.key)) : equip(t.e, t.a, b.slot, b.id, isAK(b.key)));
   }
   if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd', '/api/verify', '/api/forgot', '/api/reset'].includes(p)) return J(await authApi(p, await readBody(req), ip));
   res.writeHead(404); res.end('yok');

@@ -67,35 +67,10 @@ body.menu #chat,body.menu #chb{display:none}
 #hb{text-align:center;padding:8px 0}#hb b{font-size:1.6rem;color:var(--gold)}
 .hl{font-size:.78rem!important}.hl td{white-space:nowrap}.hl td:nth-child(2),.hl td:nth-child(4){max-width:110px;overflow:hidden;text-overflow:ellipsis}
 /* ADMIN PANELİ */
-#ap{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;background:#0b1020;touch-action:pan-y;font-size:.95rem}
-#ap .ah{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(90deg,#1c2a63,#3b1f7a);font-size:1.15rem}
-#ap .ah button{background:#ffffff22;border:0;color:#fff;border-radius:8px;width:38px;height:38px;font-size:1.1rem}
-#ap .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:10px 12px 4px}
-#ap .kp div{background:var(--pan);border:1px solid var(--line);border-radius:12px;text-align:center;padding:8px 2px;font-size:.7rem;color:#9fb0e0}
-#ap .kp b{display:block;font-size:1.3rem;color:#fff}
-#ap .tb{display:flex;gap:6px;padding:8px 12px;overflow:auto}
-#ap .tb button{flex:none;background:var(--pan);border:1px solid var(--line);color:#c9d4ff;border-radius:20px;padding:8px 14px}
-#ap .tb button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-#ap .bd{flex:1;overflow:auto;padding:4px 12px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
-#ap .bx{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
-#ap h3{margin:0;font-size:.95rem;color:var(--gold)}
-#ap .rw{display:flex;gap:6px;align-items:center}#ap .rw>*{flex:1;min-width:0}#ap .rw>.f0{flex:none}
-#ap .pl{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;background:#1a2340;border-radius:10px;cursor:pointer}
-#ap .pl small{color:#8ea0d6;display:block}
-#ap .pl em{font-style:normal;color:#8fd0ff;white-space:nowrap}
-#ap input,#ap select{padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b1020;color:#fff;min-width:0}
-#ap .bt{border:0;border-radius:8px;padding:10px 12px;background:var(--acc);color:#fff}
-#ap .bt.g{background:#2f8f4a}#ap .bt.r{background:#c0392b}#ap .bt.y{background:#c78a1d}#ap .bt.n{background:#38446e}
-#ap .em{color:#8ea0d6;text-align:center;padding:8px}
 
 /* onur tablosu ve yönetim paneli (v2.1) */
 .hl small{display:block;color:#9fb0e0;font-size:.68rem}.hl tr.on td:first-child{color:#7dff7d}.hl .tm,#ap .tm{font-variant-numeric:tabular-nums;color:#8fd0ff;font-weight:700}
 #hb{background:linear-gradient(90deg,#2a1d63,#1c3a63);border-radius:12px;margin-bottom:6px}
-#ap{background:radial-gradient(120% 60% at 50% 0,#17214a 0,#0b1020 60%)}
-#ap .ah{box-shadow:0 2px 12px #0008}#ap .bx{box-shadow:0 1px 0 #ffffff0d inset}
-#ap .lb2{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:#8ea0d6;margin-top:2px}
-#ap .rr .rt{display:flex;align-items:baseline;gap:8px}#ap .rr .rt .tm{margin-left:auto;font-size:1.3rem}#ap .rr .rt small{color:#8ea0d6}
-#ap .bt{font-weight:700;font-size:.85rem}#ap .bt:active{transform:scale(.97)}
 
 /* Diken Pazarı */
 .mt{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.card .mt button{flex:none;font-size:.9rem;padding:9px 12px;background:#1d2a44;border:1px solid #fff3}.card .mt button.on{background:var(--acc)}
@@ -109,14 +84,47 @@ body.menu #chat,body.menu #chb{display:none}
 .mc .ow{color:#7dff7d;font-size:.75rem}
 .lp{display:flex;flex-direction:column;gap:2px;font-size:.95rem}.lp b{color:var(--gold)}
 .hw{position:relative;display:flex;justify-content:center;padding-top:14px}.ht{position:absolute;top:-8px;font-size:2rem;z-index:1}.rg{width:56px;height:56px;border-radius:50%;padding:5px}.rg div{width:100%;height:100%;border-radius:50%;background:hsl(10,65%,52%)}
-#lb .me{text-decoration:underline}#ap .am{background:#1d4d2b;border-radius:10px;padding:8px;text-align:center}
+#lb .me{text-decoration:underline}
+
+/* YÖNETİM PANELİ — sade koyu tema */
+#ap{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;background:#0f1115;color:#e6e8ee;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:pan-y}
+#ap .ah{display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;background:#14171d;border-bottom:1px solid #262b36}
+#ap .ah b{font-size:15px;font-weight:600;letter-spacing:.02em}
+#ap .ah button{background:none;border:1px solid #2c3240;color:#aab2c5;border-radius:6px;min-width:36px;height:34px;font-size:14px;padding:0 10px}
+#ap .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin:12px 12px 0;background:#262b36;border:1px solid #262b36;border-radius:8px;overflow:hidden}
+#ap .kp div{background:#14171d;text-align:center;padding:10px 2px;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#7d869b}
+#ap .kp b{display:block;font-size:20px;font-weight:600;letter-spacing:0;color:#f2f4f8;margin-bottom:1px}
+#ap .tb{display:flex;gap:0;padding:0 12px;margin-top:10px;overflow:auto;border-bottom:1px solid #262b36}
+#ap .tb button{flex:none;background:none;border:0;border-bottom:2px solid transparent;color:#7d869b;padding:10px 12px;font-size:13px;font-weight:500}
+#ap .tb button.on{color:#f2f4f8;border-bottom-color:#4c8dff}
+#ap .bd{flex:1;overflow:auto;padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+#ap .bx{background:#14171d;border:1px solid #262b36;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+#ap h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#8b93a7}
+#ap .lb2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7d869b;margin-top:4px}
+#ap .rw{display:flex;gap:8px;align-items:center}#ap .rw>*{flex:1;min-width:0}#ap .rw>.f0{flex:none}
+#ap .pl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #20242d;cursor:pointer}
+#ap .pl:last-child{border-bottom:0}
+#ap .pl small{color:#7d869b;display:block;font-size:12px}
+#ap .pl em{font-style:normal;color:#9aa4ba;white-space:nowrap;font-size:12.5px}
+#ap input,#ap select{padding:10px 11px;border-radius:6px;border:1px solid #2c3240;background:#0f1115;color:#e6e8ee;min-width:0;font:inherit}
+#ap input:focus,#ap select:focus{outline:0;border-color:#4c8dff}
+#ap .bt{border:1px solid #2c3240;border-radius:6px;padding:9px 12px;background:#1b1f27;color:#d5daE6;font:inherit;font-weight:500;font-size:13px}
+#ap .bt:active{background:#232834}
+#ap .bt.g{background:#2b6cdf;border-color:#2b6cdf;color:#fff}
+#ap .bt.r{background:none;border-color:#5a2a2a;color:#ff7b72}
+#ap .bt.y{background:none;border-color:#4a3f22;color:#e3b341}
+#ap .bt.n{background:none;color:#9aa4ba}
+#ap .em{color:#7d869b;text-align:center;padding:10px;font-size:13px}
+#ap .am{background:#13261c;border:1px solid #1f4630;color:#7ee2a8;border-radius:6px;padding:9px 12px;font-size:13px}
+#ap .rr .rt{display:flex;align-items:baseline;gap:8px}#ap .rr .rt .tm{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums;color:#f2f4f8}#ap .rr .rt small{color:#7d869b}
+#ap img{background:#0f1115}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="top" class="hud">Diken Arena</div>
 <div id="lb" class="hud"></div>
-<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="ad" style="display:none">🛡</button></div>
+<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
 <div id="act"><button class="ab" id="sp">Böl</button><button class="ab e" id="ej">E</button><button class="ab g" id="gd">Gold</button></div>
 <div id="ann" class="hud"></div>
 <div id="sk" class="hud"></div>
@@ -158,7 +166,7 @@ function menu(note){
   else if(tab==='oth')tabHtml=`<div class="sub"><button class="l" data-k="mkt">💎 Diken Pazarı</button><button class="l" data-k="hall">Onur Tablosu</button><button class="l" data-k="best">En İyi Oyuncular</button><button class="l" data-k="clan">En İyi Klanlar</button><button class="l" data-k="rec">Son Rekorlar</button><button class="l" data-k="srch">İsim Ara</button></div>`;
   const titles={login:'Kullanıcı Giriş',reg:'Kayıt Ol',pw:'Şifre Değiştir',ver:'E-posta Doğrula',fg:'Şifremi Unuttum',rs:'Yeni Şifre'},btn={login:'Giriş',reg:'Kayıt Ol',pw:'Değiştir'};
   let au;
-  if(acc&&mode==='login')au=`<p class="ok">Giriş yapıldı: <b>${esc(acc.email)}</b></p><button class="l" id="pf">👤 Profilim (galibiyetlerim)</button><button class="link" id="lo">Çıkış</button>`;
+  if(acc&&mode==='login')au=`<p class="ok">Giriş yapıldı: <b>${esc(acc.email)}</b></p><button class="l" id="pf">Sayfam</button><button class="link" id="lo">Çıkış</button>`;
   else if(mode==='ver')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span></span><button id="ab">Doğrula</button></label>`;
   else if(mode==='fg')au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span></span><button id="ab">Kod Gönder</button></label>`;
   else if(mode==='rs')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label><label><span></span><button id="ab">Şifreyi Yenile</button></label>`;
@@ -269,7 +277,7 @@ $('ci').addEventListener('keyup',e=>e.stopPropagation());
 // ---------- bağlantı ----------
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=async()=>{await initAcc();showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.')};
+  ws.onopen=async()=>{await initAcc();const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk&&tok){history.replaceState(null,'','/');gallery()}};
   ws.onclose=()=>{if(banned)return;live=false;ov('<h1>Bağlantı koptu</h1><button onclick="location.reload()">Yenile</button>')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='init'){me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
@@ -316,7 +324,7 @@ const PLANS=[['7','7 gün',0],['30','30 gün',1],['U','Sınırsız',2]];
 const RB='conic-gradient(#f33,#fd3,#3f5,#3df,#35f,#f3f,#f33)';
 async function market(){
   if(!acc){ov('<h1>💎 Diken Pazarı</h1><p class="note">Pazarı kullanmak için önce giriş yap veya kayıt ol.</p><button id="bk">Geri</button>');$('bk').onclick=closeMenu;return}
-  shop=await api('/api/shop?token='+encodeURIComponent(tok));mnote=null;drawShop()}
+  shop=await api('/api/shop?token='+encodeURIComponent(tok)+'&key='+encodeURIComponent(KEYQ));mnote=null;drawShop()}
 function mprev(it){
   const c=it.cat,v=it.v;
   if(c==='chatc')return`<span style="color:${esc(v)}">test 1234567 : Merhaba</span>`;
@@ -340,17 +348,17 @@ $('msg').addEventListener('click',async e=>{
   const t=e.target.closest('[data-m]');if(!t||!shop)return;const m=t.dataset.m,id=t.dataset.id,v=t.dataset.v;
   if(m==='cat'){mcat=v;mnote=null;drawShop()}
   else if(m==='pl'){mpl[id]=v;drawShop()}
-  else if(m==='buy'){const r=await api('/api/buy',{token:tok,id,plan:mpl[id]||'30'});if(r.err)mnote={t:r.err};else{Object.assign(shop,r);mnote={ok:1,t:'Satın alındı! Şimdi "Tak" diyebilirsin.'}}drawShop()}
-  else if(m==='eq'){const it=shop.items.find(i=>i.id===id),r=await api('/api/equip',{token:tok,slot:it.cat,id:v});if(r.err)mnote={t:r.err};else{Object.assign(shop,r);mnote=null}drawShop()}
+  else if(m==='buy'){const r=await api('/api/buy',{token:tok,key:KEYQ,id,plan:mpl[id]||'30'});if(r.err)mnote={t:r.err};else{Object.assign(shop,r);mnote={ok:1,t:'Satın alındı! Şimdi "Tak" diyebilirsin.'}}drawShop()}
+  else if(m==='eq'){const it=shop.items.find(i=>i.id===id),r=await api('/api/equip',{token:tok,key:KEYQ,slot:it.cat,id:v});if(r.err)mnote={t:r.err};else{Object.assign(shop,r);mnote=null}drawShop()}
 });
 $('mn').onclick=mainMenu;
 
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
 let amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rf=1,aTm=0;
-const AT=[['pl','👥 Oyuncular'],['sk','🖼 Skinler'],['rm','⏱ Odalar'],['hl','🏆 Onur'],['an','📢 Duyuru'],['bn','🚫 Ban/Gold']];
+const AT=[['pl','Oyuncular'],['sk','Skinler'],['rm','Odalar'],['hl','Onur Tablosu'],['an','Duyuru'],['bn','Ban / Gold']];
 const emp=t=>`<div class="em">${t}</div>`;
-function admOpen(){const a=$('ap');a.style.display='flex';a.innerHTML='<div class="ah"><b>🛡 Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
+function admOpen(){const a=$('ap');a.style.display='flex';a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
   clearInterval(aTm);aTm=setInterval(()=>{if($('ap').style.display!=='flex'){clearInterval(aTm);return}const f=document.activeElement;if(f&&$('ap').contains(f)&&/INPUT|SELECT/.test(f.tagName))return;adm({a:'list'})},3000)}
 function admClose(){$('ap').style.display='none';clearInterval(aTm)}
 function admWatch(room){S.room=room;S.last=room;saveS();spec=true;best=0;snap=null;disp=new Map();$('cl').innerHTML='';live=false;
@@ -362,29 +370,29 @@ function admDraw(){
   if(aT==='pl'){
     let p=aSel&&d.players.find(x=>x.id===aSel);if(!p)aSel=null;
     if(p){
-      b=p.adm?`<div class="bx"><h3>${esc(p.name)} 🛡</h3>${emp('Yönetici oyuncuya işlem yapılamaz.')}<button class="bt n" data-x="back">← Geri</button></div>`
-      :`<div class="bx"><h3>${esc(p.name)}${p.gold?' ★':''}${p.mu?' 🔇':''}</h3><small>${esc(p.email||'Misafir')} · FFA-${p.room} · Skor <b>${fmt(p.m)}</b></small>
+      b=p.adm?`<div class="bx"><h3>${esc(p.name)} · Yönetici</h3>${emp('Yönetici oyuncuya işlem yapılamaz.')}<button class="bt n" data-x="back">Geri</button></div>`
+      :`<div class="bx"><h3>${esc(p.name)}${p.gold?' · Gold':''}${p.mu?' · Susturulmuş':''}</h3><small>${esc(p.email||'Misafir')} · FFA-${p.room} · Skor <b>${fmt(p.m)}</b></small>
         <div class="lb2">Skoru ayarla</div>
         <div class="rw"><input id="sc" type="number" min="10" inputmode="numeric" placeholder="İstediğin skor"><button class="bt g f0" data-x="setsc">Uygula</button></div>
         <div class="rw"><button class="bt n" data-x="setq" data-v="100">100</button><button class="bt n" data-x="setq" data-v="1000">1K</button><button class="bt n" data-x="setq" data-v="10000">10K</button><button class="bt n" data-x="setq" data-v="100000">100K</button><button class="bt n" data-x="setq" data-v="220000">220K</button></div>
         <div class="lb2">Skor ekle</div>
         <div class="rw"><button class="bt g" data-x="grow" data-v="1000">+1K</button><button class="bt g" data-x="grow" data-v="10000">+10K</button><button class="bt g" data-x="grow" data-v="100000">+100K</button></div>
-        ${p.email?`<div class="lb2">Elmas (${esc(p.email)})</div><div class="rw"><button class="bt g" data-x="dia" data-v="100">💎 +100</button><button class="bt g" data-x="dia" data-v="500">💎 +500</button><button class="bt g" data-x="dia" data-v="1000">💎 +1000</button></div>`:''}
+        ${p.email?`<div class="lb2">Elmas (${esc(p.email)})</div><div class="rw"><button class="bt g" data-x="dia" data-v="100">Elmas +100</button><button class="bt g" data-x="dia" data-v="500">Elmas +500</button><button class="bt g" data-x="dia" data-v="1000">Elmas +1000</button></div>`:''}
         <div class="lb2">İşlemler</div>
-        <div class="rw"><button class="bt" data-x="gld">${p.gold?'★ Gold Al':'★ Gold Ver'}</button><button class="bt y" data-x="mute">${p.mu?'Susturmayı Aç':'🔇 Sustur'}</button><button class="bt y" data-x="kill">💀 Öldür</button></div>
-        <div class="rw"><button class="bt y" data-x="kick">🚪 Odadan At</button><button class="bt r" data-x="ban">⛔ Banla</button><button class="bt r" data-x="ipban">IP Banla</button></div>
-        <div class="rw"><button class="bt n" data-x="back">← Liste</button><button class="bt" data-x="watch" data-v="${p.room}">👁 Odayı İzle</button></div></div>`}
-    else b=(d.players.length?d.players.map(p=>`<div class="pl" data-x="sel" data-v="${p.id}"><span>${esc(p.name)}${p.adm?' 🛡':''}${p.gold?' ★':''}${p.mu?' 🔇':''}<small>${esc(p.email||'misafir')}</small></span><em>FFA-${p.room}${p.spec?' 👁':''} · ${fmt(p.m)}</em></div>`).join(''):emp('Şu an oyuncu yok.'))+emp('İpucu: izleyici modunda bir oyuncuya dokunursan burası açılır.')}
+        <div class="rw"><button class="bt" data-x="gld">${p.gold?'Gold Al':'Gold Ver'}</button><button class="bt y" data-x="mute">${p.mu?'Susturmayı Aç':'Sustur'}</button><button class="bt y" data-x="kill">Öldür</button></div>
+        <div class="rw"><button class="bt y" data-x="kick">Odadan At</button><button class="bt r" data-x="ban">Banla</button><button class="bt r" data-x="ipban">IP Banla</button></div>
+        <div class="rw"><button class="bt n" data-x="back">Liste</button><button class="bt" data-x="watch" data-v="${p.room}">Odayı İzle</button></div></div>`}
+    else b=(d.players.length?d.players.map(p=>`<div class="pl" data-x="sel" data-v="${p.id}"><span>${esc(p.name)}${p.adm?' · Yönetici':''}${p.gold?' · Gold':''}${p.mu?' · Susturulmuş':''}<small>${esc(p.email||'misafir')}</small></span><em>FFA-${p.room}${p.spec?' · izleyici':''} · ${fmt(p.m)}</em></div>`).join(''):emp('Şu an oyuncu yok.'))+emp('İpucu: izleyici modunda bir oyuncuya dokunursan burası açılır.')}
   else if(aT==='sk'){
     const iu=id=>'/api/skin/img/'+id+'?key='+encodeURIComponent(KEYQ),sk=d.sk||{pend:[],ok:[]};
-    b=`<div class="bx"><h3>Onay bekleyen skinler (${sk.pend.length})</h3>${sk.pend.map(k=>`<div class="pl"><img src="${iu(k.id)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin-right:8px"><span style="flex:1">${esc(k.name)}<small>${esc(k.email)} · ${ago(k.at)}</small></span><span><button class="bt g f0" data-x="skok" data-v="${k.id}">✅ Onayla</button> <button class="bt r f0" data-x="skno" data-v="${k.id}">❌ Reddet</button></span></div>`).join('')||emp('Bekleyen skin yok.')}</div>
+    b=`<div class="bx"><h3>Onay bekleyen skinler (${sk.pend.length})</h3>${sk.pend.map(k=>`<div class="pl"><img src="${iu(k.id)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin-right:8px"><span style="flex:1">${esc(k.name)}<small>${esc(k.email)} · ${ago(k.at)}</small></span><span><button class="bt g f0" data-x="skok" data-v="${k.id}">Onayla</button> <button class="bt r f0" data-x="skno" data-v="${k.id}">Reddet</button></span></div>`).join('')||emp('Bekleyen skin yok.')}</div>
     <div class="bx"><h3>Onaylılar (son ${sk.ok.length})</h3>${sk.ok.map(k=>`<div class="pl"><img src="${iu(k.id)}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;margin-right:8px"><span style="flex:1">${esc(k.name)}<small>${esc(k.email)}</small></span><button class="bt r f0" data-x="skno" data-v="${k.id}">Kaldır</button></div>`).join('')||emp('Onaylı skin yok.')}</div>`}
   else if(aT==='rm'){
     const L=d.rl.filter(r=>!rf||r.c>0);
-    b=`<div class="bx"><h3>Oda Süreleri</h3><button class="bt y" data-x="rall">⟲ Tüm odaları 60:00 yap</button>
+    b=`<div class="bx"><h3>Oda Süreleri</h3><button class="bt y" data-x="rall">Tüm odaları 60:00 yap</button>
       <div class="rw"><button class="bt ${rf?'':'n'}" data-x="rf" data-v="1">Dolu odalar</button><button class="bt ${rf?'n':''}" data-x="rf" data-v="0">Hepsi (77)</button></div></div>`+
       (L.length?L.map(r=>`<div class="bx rr"><div class="rt"><b>FFA-${r.n}</b><small>${r.c} oyuncu</small><span class="tm">${mmss(r.l)}</span></div>
-        <div class="rw"><button class="bt y" data-x="rr" data-v="${r.n}">⟲ 60:00</button><button class="bt n" data-x="ra" data-v="${r.n}:10">+10dk</button><button class="bt n" data-x="ra" data-v="${r.n}:-10">−10dk</button><button class="bt r" data-x="re" data-v="${r.n}">Bitir</button><button class="bt f0" data-x="watch" data-v="${r.n}">👁</button></div></div>`).join(''):emp('Şu an dolu oda yok.'))}
+        <div class="rw"><button class="bt y" data-x="rr" data-v="${r.n}">60:00 yap</button><button class="bt n" data-x="ra" data-v="${r.n}:10">+10dk</button><button class="bt n" data-x="ra" data-v="${r.n}:-10">−10dk</button><button class="bt r" data-x="re" data-v="${r.n}">Bitir</button><button class="bt f0" data-x="watch" data-v="${r.n}">İzle</button></div></div>`).join(''):emp('Şu an dolu oda yok.'))}
   else if(aT==='hl'){
     const rows=[];
     for(const n of Object.keys(d.hall).map(Number).sort((x,y)=>x-y))for(const k of['win','top'])if(d.hall[n][k])rows.push(`<div class="pl"><span data-x="hed" data-v="${n}:${k}" style="flex:1">FFA-${n} · ${k==='win'?'Son Kazanan':'Rekor'}<small>${esc(d.hall[n][k].name)} — ${fmt(d.hall[n][k].score)} (dokun: düzenle)</small></span><button class="bt r f0" data-x="hdel" data-v="${n}:${k}">Sil</button></div>`);
@@ -396,13 +404,13 @@ function admDraw(){
   else if(aT==='an')
     b=`<div class="bx"><h3>Duyuru (herkese)</h3><div class="rw"><input id="an" maxlength="100" placeholder="Duyuru yaz"><button class="bt f0" data-x="ann">Gönder</button></div></div>
        <div class="bx"><h3>E-posta ile Gold</h3><div class="rw"><input id="ge" type="email" placeholder="ornek@mail.com" autocapitalize="off"><button class="bt g f0" data-x="gmail">Ver</button></div></div>
-       <div class="bx"><h3>💎 Elmas ver</h3><div class="rw"><input id="de" type="email" placeholder="ornek@mail.com" autocapitalize="off"><input id="dn" type="number" placeholder="Miktar" style="max-width:90px"><button class="bt g f0" data-x="dia2">Ver</button></div></div>
+       <div class="bx"><h3>Elmas ver</h3><div class="rw"><input id="de" type="email" placeholder="ornek@mail.com" autocapitalize="off"><input id="dn" type="number" placeholder="Miktar" style="max-width:90px"><button class="bt g f0" data-x="dia2">Ver</button></div></div>
        <div class="bx"><h3>Sohbet</h3><button class="bt y" data-x="clrchat">Bulunduğum odanın sohbetini temizle</button></div>`;
   else
     b=`<div class="bx"><h3>Banlılar (${d.bans.length})</h3>${d.bans.map(x=>`<div class="pl"><span>${esc(x.l)}<small>${ago(x.at)}</small></span><button class="bt n f0" data-x="unban" data-v="${esc(x.k)}">Kaldır</button></div>`).join('')||emp('Banlı yok.')}</div>
        <div class="bx"><h3>Gold verilenler (${d.golds.length})</h3>${d.golds.map(e=>`<div class="pl"><span>${esc(e)}</span><button class="bt n f0" data-x="gdel" data-v="${esc(e)}">Al</button></div>`).join('')||emp('Kimse yok.')}</div>`;
   const live2=d.rl.filter(r=>r.c>0).length;
-  a.innerHTML=`<div class="ah"><b>🛡 Yönetim Paneli</b><span><button data-x="ref">⟳</button> <button data-x="close">✕</button></span></div>
+  a.innerHTML=`<div class="ah"><b>Yönetim Paneli</b><span><button data-x="ref">Yenile</button> <button data-x="close">Kapat</button></span></div>
     <div class="kp"><div><b>${d.players.length}</b>Çevrimiçi</div><div><b>${live2}</b>Dolu oda</div><div><b>${d.bans.length}</b>Banlı</div><div><b>${d.golds.length}</b>Gold</div></div>
     <div class="tb">${AT.map(t=>`<button class="${aT===t[0]?'on':''}" data-x="tab" data-v="${t[0]}">${t[1]}${t[0]==='sk'&&d.skp?' ('+d.skp+')':''}</button>`).join('')}</div><div class="bd">${amsg2?'<div class="am">'+esc(amsg2)+'</div>':''}${b}</div>`}
 $('ap').addEventListener('click',e=>{
@@ -500,7 +508,7 @@ function draw(){
   if(++hn%8===0){
     $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>Önceki tur kazananı: ${esc(snap.w.name)} · Skor ${fmt(snap.w.score)}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn">🏆 ${esc(snap.w.name)} · ${fmt(snap.w.score)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
-    $('sk').innerHTML=`Skor: ${tm}<br>Maks: ${best}`;
+    $('sk').innerHTML=`Skor: ${tm}<br>Maks: ${best}`+(snap.gb==null?'':`<br>Gold: ${snap.gb<0?'sınırsız':fmt(snap.gb)}`);
     $('st').innerHTML=`Ping: ${ping}<br>Fps: ${fps}<br>Parça boyutu: ${Math.round(mx)} / 220K<br>Parça sayısı: ${cnt}<br>Diken: ${snap.s.length}<br>Oyuncu sayısı: ${snap.n}`}
 }
 function loop(now){

@@ -26,6 +26,12 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Önemli:** Skin dosyaları `DATA_DIR/skins` içinde saklanır. Ücretsiz Render'da disk kalıcı değildir; deploy/uyku sonrası skinler ve hesaplar silinebilir. Kalıcılık için ücretli plan + Render Disk ekleyip `DATA_DIR=/data` ayarla.
 - GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `profile.html` (yeni), `README.md`, `.gitignore` (yeni).
 
+## Gold, Sayfam ve yönetici (v2.4)
+- **Gold:** Her hesaba **50.000.000 Gold** verilir (eski hesaplara ilk girişte). Giriş yapan oyuncuda Gold düğmesi çıkar; basılı tutunca büyür, her saniye Gold harcar ve kütle **10.000'de** durur. Misafirde Gold yoktur. Yönetici ve "Gold Ver" verilen hesaplar sınırsız/bedava büyür. Sabitler `server.js` başında: `GOLD_START`, `GOLD_CAP`, `GOLD_COST`.
+- **Sayfam:** Menüde Sayfam. Sıralama, Gold, Skin Yükle / Kayıtlı Skinler, Kayıtlı İsimler (Sil), Galibiyet gizleme / yönet (gizleme `HIDE_COST` = 250.000 Gold, göstermek ücretsiz) ve renkli galibiyet şeritleri. Başkaları sadece gizlenmemiş galibiyetleri ve skinleri görür.
+- **Pazar:** Yönetici (`?admin=ADMIN_KEY` ile girince) 10.000 elmasla ve bedava alışveriş yapar; oyuncular elmasla öder.
+- **Yönetim paneli:** Sade koyu tema, emojisiz sekmeler (Oyuncular, Skinler, Odalar, Onur Tablosu, Duyuru, Ban / Gold).
+
 ## GitHub
 1. github.com → New repository → `diken-arena` (boş açın).
 2. Tüm dosyaları yükleyin: `server.js`, `index.html`, `package.json`, `render.yaml`, `.gitignore`, `README.md`.
