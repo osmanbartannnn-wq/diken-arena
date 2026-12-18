@@ -201,6 +201,7 @@ const fmt=n=>Number(n).toLocaleString('tr-TR'),mmss=t=>String(t/60|0).padStart(2
 const ago=t=>{const m=(Date.now()-t)/60000|0;return m<1?'şimdi':m<60?m+' dk önce':m<1440?(m/60|0)+' sa önce':(m/1440|0)+' gün önce'};
 function rs(){const d=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;cx.setTransform(d,0,0,d,0,0)}
 addEventListener('resize',rs);rs();
+const go=u=>{const w=window.open(u,'_blank');if(!w)location.href=u};
 const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function ov(html,wide){document.body.classList.add('menu');$('msg').innerHTML='<div class="card'+(wide?' w':'')+'">'+html+'</div>';$('msg').style.display='flex'}
 function fitLw(){const l=document.querySelector('.lw');if(!l)return;const big=!!S.o.big;l.classList.toggle('stk',big);l.style.zoom=big?1:Math.max(.38,Math.min(1,(innerWidth-16)/940))}
@@ -265,7 +266,7 @@ function menu(note){
   if($('l1'))$('l1').onclick=()=>{rd();mode=mode==='reg'?'login':'reg';amsg=null;menu(note)};
   if($('l2'))$('l2').onclick=()=>{rd();mode=mode==='pw'?'login':'pw';amsg=null;menu(note)};
   if($('l3'))$('l3').onclick=()=>{rd();mode=(mode==='fg'||mode==='rs')?'login':'fg';amsg=null;menu(note)};
-  if($('pf'))$('pf').onclick=async()=>{rd();let id=acc&&acc.pid;if(!id){const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.pid){acc.pid=id=r.pid}}if(id)location.href='/tr/home/'+id};
+  if($('pf'))$('pf').onclick=async()=>{rd();const wn=window.open('about:blank','_blank');let id=acc&&acc.pid;if(!id){const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.pid){acc.pid=id=r.pid}}const u=id&&'/tr/home/'+id;if(u){wn?wn.location.href=u:location.href=u}else if(wn)wn.close()};
   if($('lo'))$('lo').onclick=()=>{rd();tok='';acc=null;ls.del('dk_tok');amsg=null;menu(note)};
   if($('ab'))$('ab').onclick=()=>auth(note);
 }
@@ -360,11 +361,13 @@ $('emj').onclick=e=>{if(e.target.tagName==='SPAN'){const i=$('ci');i.value+=e.ta
 addEventListener('keydown',e=>{if(!live&&e.code==='Enter'&&document.activeElement===document.body)chatFocus(true)});
 
 // ---------- bağlantı ----------
+let rcn=0,resume=null;
 function connect(){
+  if(ws&&(ws.readyState===0||ws.readyState===1))return;
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=async()=>{await initAcc();const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk&&tok){history.replaceState(null,'','/');gallery()}
+  ws.onopen=async()=>{rcn=0;await initAcc();if(resume){const r=resume;resume=null;join(r.spec,true);return}const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk&&tok){history.replaceState(null,'','/');gallery()}
     const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=77){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}else bgWatch()};
-  ws.onclose=()=>{if(banned)return;live=false;ov('<h1>Bağlantı koptu</h1><button onclick="location.reload()">Yenile</button>')};
+  ws.onclose=()=>{if(banned)return;if(live||spec)resume={spec};live=false;rcn++;if(resume)ov('<h1>Yeniden bağlanıyor…</h1>');setTimeout(connect,Math.min(4000,400*rcn))};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='init'){me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
     else if(m.t==='chat')chatAdd(m);
@@ -377,7 +380,7 @@ function connect(){
     else if(m.t==='adm'){admD=m;if(m.msg)amsg2=m.msg;admDraw()}
     else if(m.t==='efx')EF.push({id:m.id,k:m.k,n:m.n,t:Date.now()});
     else if(m.t==='wfx')playWin(m);
-    else if(m.t==='top5'){const t=$('t5');t.innerHTML=`<div class="bx2"><table><tr><th></th><th>ISIM</th><th>SKOR</th></tr>${m.l.map((x,i)=>`<tr><td>${i+1}.</td><td>${x[2]?`<a href="/tr/home/${x[2]}" style="color:#2a5db0;text-decoration:underline">${esc(x[0])}</a>`:esc(x[0])}</td><td>${fmt(x[1])}</td></tr>`).join('')}</table><button id="t5k">Kapat</button></div>`;t.style.display='flex';$('t5k').onclick=()=>t.style.display='none';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',15000)}
+    else if(m.t==='top5'){const t=$('t5');t.innerHTML=`<div class="bx2"><table><tr><th></th><th>ISIM</th><th>SKOR</th></tr>${m.l.map((x,i)=>`<tr><td>${i+1}.</td><td>${x[2]?`<a href="/tr/home/${x[2]}" target="_blank" rel="noopener" style="color:#2a5db0;text-decoration:underline">${esc(x[0])}</a>`:esc(x[0])}</td><td>${fmt(x[1])}</td></tr>`).join('')}</table><button id="t5k">Kapat</button></div>`;t.style.display='flex';$('t5k').onclick=()=>t.style.display='none';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',15000)}
     else if(m.t==='pong')ping=Date.now()-m.a;
     else if(m.t==='dead'){live=false;hE.off();hG.off();showMenu('Yenildin! En iyi kütlen: '+best).then(bgWatch)}
     else if(m.t==='s'){snap=m;const nd=new Map();
@@ -396,7 +399,7 @@ const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
 async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k==='mkt'){market();return}
   if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};return}
-  if(k==='hall'||k==='best'){location.href=k==='hall'?'/halloffame':'/bestplayers';return}
+  if(k==='hall'||k==='best'){go(k==='hall'?'/halloffame':'/bestplayers');return}
   let b='',wide=false;
   if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
   else{
@@ -420,7 +423,7 @@ function playWin(m){const f=WF[m.k];if(!f)return;const o=$('wf');o.style.display
   let x=`<div class="t" style="background:linear-gradient(90deg,${f[0]},${f[1]});-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 12px ${f[0]})">${esc(m.n)}<small>FFA-${m.r} elini ${fmt(m.s)} skorla kazandı</small></div>`;
   for(let i=0;i<40;i++)x+=`<i style="left:${Math.random()*100}%;font-size:${16+Math.random()*22}px;animation:${f[3]?'wu':'wd'} ${2.5+Math.random()*2.5}s linear ${Math.random()*1.5}s both;${f[3]?'top:auto;bottom:-10%':''}">${f[2]}</i>`;
   o.innerHTML=x;clearTimeout(o._t);o._t=setTimeout(()=>{o.style.display='none';o.innerHTML=''},7500)}
-async function market(){location.href='/market';return;
+async function market(){go('/market');return;
   if(!acc){ov('<h1>💎 Diken Pazarı</h1><p class="note">Pazarı kullanmak için önce giriş yap veya kayıt ol.</p><button id="bk">Geri</button>');$('bk').onclick=closeMenu;return}
   shop=await api('/api/shop?token='+encodeURIComponent(tok)+'&key='+encodeURIComponent(KEYQ));mnote=null;drawShop()}
 function mprev(it){
@@ -579,7 +582,7 @@ function bind(id,hd){const b=$(id);
 bind('ej',hE);bind('gd',hG);
 const offAll=()=>{hE.off();hG.off()};
 addEventListener('pointerup',offAll);addEventListener('pointercancel',offAll);addEventListener('touchend',offAll);addEventListener('blur',offAll);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)offAll()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)offAll();else if(!ws||ws.readyState>1)connect()});
 $('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(live)send({t:'split'})});
 $('sp').addEventListener('contextmenu',e=>e.preventDefault());
 $('zi').onclick=()=>{uz=Math.min(3,uz*1.25)};$('zo').onclick=()=>{uz=Math.max(.15,uz/1.25)};

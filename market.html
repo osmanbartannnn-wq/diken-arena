@@ -54,7 +54,7 @@ main{flex:1;min-width:0}
 </head>
 <body>
 <header>
-  <a class="back" href="/" title="Oyuna dön">←</a>
+  <a class="back" href="/" onclick="if(window.opener){window.close();return false}" title="Oyuna dön">←</a>
   <a class="lg" href="/market"><i>DA</i><span><b>Diken Pazarı</b><small>Elmasla görünüm ve efekt al</small></span></a>
   <label class="sr"><span>🔍</span><input id="q" placeholder="Ürün ara: taç, neon, şapka…" autocomplete="off"></label>
   <div class="bl"><span>💎 <b id="bal">0</b></span><button id="bt">＋ Bakiye yükle</button></div>
