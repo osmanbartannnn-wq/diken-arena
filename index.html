@@ -223,6 +223,11 @@ async function loadRooms(){const r=await api('/api/rooms');rc={};for(const x of 
 function rd(){if($('nm')&&$('rm')){S.name=$('nm').value.trim();{const v=$('sk2').value.trim();if(v){S.skin=v;S.uskin=''}else if(!S.uskin)S.skin=''}S.team=$('tm').value.trim();S.room=+$('rm').value||1;saveS()}}
 function applyStats(){$('st').style.display=S.o.info?'':'none';document.body.classList.toggle('nochat',!S.o.chat);$('cto').checked=!!S.o.chat;fitLw()}
 async function showMenu(note){await loadRooms();menu(note)}
+let recT=0;
+function recBanner(){clearTimeout(recT);
+  fetch('/api/recs').then(r=>r.json()).then(d=>{const lg=document.querySelector('.mn .logo');if(!lg)return;const o=$('rcb');if(o)o.remove();
+    if(d.recs&&d.recs.length)lg.insertAdjacentHTML('afterend','<div id="rcb" style="background:#fff3c4;border:2px solid #e0a800;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:.85rem;text-align:center;color:#7a5200">'+d.recs.map(r=>`🏆 <b>FFA-${r.room} REKOR</b> · ${esc(r.name)} · ${fmt(r.score)}`).join('<br>')+'</div>');
+    recT=setTimeout(()=>{if(document.querySelector('.mn .logo'))recBanner()},10000)}).catch(()=>{})}
 function menu(note){
   const opts=Array.from({length:77},(_,i)=>{const n=i+1,c=rc[n]||0;return`<option value="${n}"${n===S.room?' selected':''}>FFA-${n}${c?' ('+c+')':''}</option>`}).join('');
   const titles={login:'Kullanıcı Giriş',reg:'Kayıt Ol',pw:'Şifre Değiştir',ver:'E-posta Doğrula',fg:'Şifremi Unuttum',rs:'Yeni Şifre'},btn={login:'Giriş',reg:'Kayıt Ol',pw:'Değiştir'};
@@ -254,7 +259,7 @@ function menu(note){
   $('sg').onclick=gallery;
   $('fsc').onchange=()=>$('fs').onclick();
   $('rm').onchange=()=>{rd();bgw=false;bgWatch()};
-  fitLw();
+  fitLw();recBanner();
   document.querySelectorAll('.sl [data-k]').forEach(b=>b.onclick=()=>{rd();panel(b.dataset.k)});
   document.querySelectorAll('[data-o]').forEach(c=>c.onchange=()=>{S.o[c.dataset.o]=c.checked?1:0;S.stats=!!S.o.info;saveS();applyStats()});
   if($('l1'))$('l1').onclick=()=>{rd();mode=mode==='reg'?'login':'reg';amsg=null;menu(note)};

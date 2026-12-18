@@ -76,7 +76,7 @@ function migratePids() {   // kodu olmayan / eski tip kodlu hesaplara sırayla n
 }
 function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid || db.acc[e].opid === pid) return e; return null; }
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
-  if (p.isBot || p.adm || !p.email || !db.acc[p.email]) return;
+  if (p.isBot || !p.email || !db.acc[p.email]) return;
   const a = db.acc[p.email]; pidOf(p.email);
   a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() }); if (a.wins.length > 200) a.wins.length = 200;
 }
@@ -251,6 +251,14 @@ function endRound(r) {
   rank.sort((a, b) => b[1] - a[1]);
   if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
   if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: Math.round(tt), r: r.n });   // galibiyet efekti
+  { const h = hall(r.n);
+    if (top && tt > START && (!h.top || Math.round(tt) > h.top.score)) { h.top = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; h.fresh = true; }
+    if (h.fresh && h.top) {   // bu turda oda rekoru kırıldı: ana sayfada 2,3 dk göster + herkese duyur
+      db.recs = db.recs || []; db.recs.unshift({ room: r.n, name: h.top.name, score: h.top.score, at: Date.now() }); db.recs.length = Math.min(db.recs.length, 20);
+      const sa = JSON.stringify({ t: 'ann', x: '🏆 FFA-' + r.n + ' REKOR! ' + h.top.name + ' — ' + h.top.score }); for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) snd(q.ws, sa);
+      save();
+    }
+    h.fresh = false; }
   if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name + ' (' + Math.round(tt) + ')' }); }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
@@ -434,9 +442,9 @@ function tickRoom(r) {
     else if (!p.isBot) { const t = tot(p); if (t > p.best) p.best = t; }
   }
   // canlı rekor (oda en yüksek skoru)
-  if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive && !p.adm) {
+  if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive) {
     const t = Math.round(tot(p)), h = hall(r.n);
-    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '' }; save(); }
+    if (t > START && (!h.top || t > h.top.score)) { h.top = { name: p.name, score: t, skin: p.skin || '' }; h.fresh = true; save(); }
   }
   snapshots(r, all, now);
 }
@@ -693,6 +701,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
   if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)) } : { err: 'yok' }); }
+  if (p === '/api/recs') { const now = Date.now(); return J({ recs: (db.recs || []).filter(x => now - x.at < 138000).slice(0, 3).map(x => ({ ...x, left: Math.round((138000 - (now - x.at)) / 1000) })) }); }
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
     const rows = rooms.slice(1).map(r => {
