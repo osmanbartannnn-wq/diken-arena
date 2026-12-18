@@ -16,17 +16,40 @@ const DB_FILE = path.join(DATA_DIR, 'data.json');
 let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {} };
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch { }
 let dirty = false; const save = () => { dirty = true; };
-function flush() {
-  if (!dirty) return; dirty = false;
+
+// ---------- Neon (Postgres) ----------
+const { Pool } = require('pg');
+const DATABASE_URL = process.env.DATABASE_URL || '';
+const pool = DATABASE_URL ? new Pool({ connectionString: DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 }) : null;
+if (pool) pool.on('error', e => console.error('neon havuz hatası', e.message));
+let flushing = false;
+async function flush() {
+  if (!dirty || flushing) return; dirty = false;
+  if (pool) {   // tüm veri Neon'daki kv tablosuna tek satır (jsonb) olarak yazılır
+    flushing = true;
+    try { await pool.query("INSERT INTO kv (k, v, updated_at) VALUES ('db', $1::jsonb, now()) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = now()", [JSON.stringify(db)]); }
+    catch (e) { dirty = true; console.error('neon kayıt hatası', e.message); }
+    flushing = false; return;
+  }
   try { fs.mkdirSync(DATA_DIR, { recursive: true }); const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(db)); fs.renameSync(t, DB_FILE); } catch (e) { console.error('kayıt hatası', e.message); }
 }
 setInterval(flush, 3000);
-for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { flush(); process.exit(0); });
+for (const s of ['SIGTERM', 'SIGINT']) process.on(s, async () => { for (let i = 0; i < 30 && flushing; i++) await new Promise(r => setTimeout(r, 100)); await flush(); process.exit(0); });
 process.on('uncaughtException', e => console.error('hata', e));
 const hall = n => db.hall[n] || (db.hall[n] = {});
 
 // ---------- profil, galibiyet kaydı, resimli skin ----------
 const SKIN_DIR = path.join(DATA_DIR, 'skins');
+async function initDb() {
+  if (!pool) { console.log('DATABASE_URL yok: veri data.json dosyasına yazılır (kalıcı değil)'); return; }
+  await pool.query('CREATE TABLE IF NOT EXISTS kv (k text PRIMARY KEY, v jsonb NOT NULL, updated_at timestamptz DEFAULT now())');
+  await pool.query('CREATE TABLE IF NOT EXISTS skin_files (id text PRIMARY KEY, ext text NOT NULL, data bytea NOT NULL)');
+  const r = await pool.query("SELECT v FROM kv WHERE k = 'db'");
+  if (r.rows.length) Object.assign(db, r.rows[0].v); else dirty = true;   // ilk çalıştırma: eldeki veri (varsa data.json) Neon'a yazılır
+  fs.mkdirSync(SKIN_DIR, { recursive: true });
+  for (const x of (await pool.query('SELECT id, ext, data FROM skin_files')).rows) fs.writeFileSync(path.join(SKIN_DIR, x.id + '.' + x.ext), x.data);   // skin dosyalarını diske geri yükle
+  console.log('Neon bağlı. Hesap sayısı:', Object.keys(db.acc).length);
+}
 const IMG_TYPE = { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const newId = () => crypto.randomBytes(5).toString('hex');
 function pidOf(e) { const a = db.acc[e]; if (!a) return ''; if (!a.pid) { a.pid = newId(); save(); } return a.pid; }
@@ -57,11 +80,11 @@ function skinUpload(t, b) {
   const buf = Buffer.from(m[1], 'base64'), ext = sniff(buf);
   if (!ext || buf.length > 150000) return { err: 'Resim geçersiz veya çok büyük.' };
   const name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Skin', id = newId();
-  try { fs.mkdirSync(SKIN_DIR, { recursive: true }); fs.writeFileSync(path.join(SKIN_DIR, id + '.' + ext), buf); } catch { return { err: 'Kaydedilemedi.' }; }
+  try { fs.mkdirSync(SKIN_DIR, { recursive: true }); fs.writeFileSync(path.join(SKIN_DIR, id + '.' + ext), buf); if (pool) pool.query('INSERT INTO skin_files (id, ext, data) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [id, ext, buf]).catch(e => console.error('skin neon hatası', e.message)); } catch { return { err: 'Kaydedilemedi.' }; }
   db.skins[id] = { id, email: t.e, name, ext, status: 'pending', at: Date.now() }; save();
   return { ok: 1 };
 }
-function skinFile(s) { try { fs.unlinkSync(path.join(SKIN_DIR, s.id + '.' + s.ext)); } catch { } }
+function skinFile(s) { try { fs.unlinkSync(path.join(SKIN_DIR, s.id + '.' + s.ext)); } catch { } if (pool) pool.query('DELETE FROM skin_files WHERE id = $1', [s.id]).catch(() => { }); }
 function skinRemove(id) { const s = db.skins[id]; if (!s) return; skinFile(s); delete db.skins[id]; save(); }
 function skinAdminList() {
   const all = Object.values(db.skins).sort((a, b) => b.at - a.at), f = s => ({ id: s.id, name: s.name, email: s.email, at: s.at });
@@ -641,4 +664,6 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => { leave(ws.p); ws.p = null; });
   ws.on('error', () => { });
 });
-server.listen(PORT, '0.0.0.0', () => console.log('Diken Arena :' + PORT + (ADMIN_KEY ? '' : ' (ADMIN_KEY tanımlı değil!)') + (MAIL_ON ? ' [e-posta açık]' : ' [e-posta kapalı: BREVO_KEY/MAIL_FROM yok]')));
+initDb().then(() => {
+  server.listen(PORT, '0.0.0.0', () => console.log('Diken Arena :' + PORT + (ADMIN_KEY ? '' : ' (ADMIN_KEY tanımlı değil!)') + (MAIL_ON ? ' [e-posta açık]' : ' [e-posta kapalı: BREVO_KEY/MAIL_FROM yok]')));
+}).catch(e => { console.error('Neon başlatılamadı, çıkılıyor:', e.message); process.exit(1); });
