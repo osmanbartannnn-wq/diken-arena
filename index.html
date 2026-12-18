@@ -227,7 +227,9 @@ let bgw=false;
 function bgWatch(){if(live||spec||!ws||ws.readyState!==1)return;bgw=true;send({t:'join',room:S.room,name:S.name||'',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ})}
 let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',pendMail='',tab='',amsg=null;
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
-async function initAcc(){if(!tok)return;const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.email)acc=r;else{tok='';ls.del('dk_tok')}}
+let admDone=false;
+async function initAcc(){if(KEYQ&&!admDone){admDone=true;const r=await api('/api/adminlogin',{key:KEYQ});if(r&&r.token){tok=r.token;ls.set('dk_tok',tok);acc={email:r.email,name:r.name};return}}   // admin linkiyle gelince yönetici hesabına otomatik geç
+  if(!tok)return;const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.email)acc=r;else{tok='';ls.del('dk_tok')}}
 async function loadRooms(){const r=await api('/api/rooms');rc={};for(const x of r.rooms||[])rc[x.n]=x.c}
 function rd(){if($('nm')&&$('rm')){S.name=$('nm').value.trim();{const v=$('sk2').value.trim();if(v){S.skin=v;S.uskin=''}else if(!S.uskin)S.skin=''}S.team=$('tm').value.trim();S.room=+$('rm').value||1;saveS()}}
 function applyStats(){$('st').style.display=S.o.info?'':'none';document.body.classList.toggle('nochat',!S.o.chat);$('cto').checked=!!S.o.chat;fitLw()}

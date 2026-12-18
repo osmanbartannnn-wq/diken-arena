@@ -156,6 +156,13 @@ async function authApi(p, b, ip) {
   const f = fails[ip] || (fails[ip] = { n: 0, t: Date.now() });
   if (Date.now() - f.t > 600000) { f.n = 0; f.t = Date.now(); }
   if (f.n >= 10) return { err: 'Çok fazla deneme. Biraz bekle.' };
+  if (p === '/api/adminlogin') {   // admin linkiyle (?admin=ANAHTAR) gelince doğrudan yönetici hesabına (ADMIN_EMAIL) giriş yapılır
+    const k = String(b.key || '');
+    const ok = !!ADMIN_KEY && k.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(ADMIN_KEY));
+    if (!ok) { f.n++; return { err: 'Anahtar hatalı.' }; }
+    if (!db.acc[ADMIN_EMAIL]) return { err: 'Yönetici hesabı (' + ADMIN_EMAIL + ') henüz kayıtlı değil. Önce bu e-postayla kayıt ol.' };
+    return { token: newTok(ADMIN_EMAIL), email: ADMIN_EMAIL, name: db.acc[ADMIN_EMAIL].name };
+  }
   if (p === '/api/register') {
     if (!okMail(email)) return { err: 'Geçerli bir e-posta yaz.' };
     if (pass.length < 4 || pass.length > 60) return { err: 'Parola en az 4 karakter olmalı.' };
@@ -866,7 +873,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     return J(p === '/api/buy' ? buy(t.a, b.id, b.plan, isAK(b.key, t.e)) : equip(t.e, t.a, b.slot, b.id, isAK(b.key, t.e)));
   }
-  if (req.method === 'POST' && ['/api/login', '/api/register', '/api/passwd', '/api/verify', '/api/forgot', '/api/reset'].includes(p)) return J(await authApi(p, await readBody(req), ip));
+  if (req.method === 'POST' && ['/api/login', '/api/adminlogin', '/api/register', '/api/passwd', '/api/verify', '/api/forgot', '/api/reset'].includes(p)) return J(await authApi(p, await readBody(req), ip));
   res.writeHead(404); res.end('yok');
 });
 const wss = new WebSocketServer({ server, maxPayload: 4096, perMessageDeflate: false });
