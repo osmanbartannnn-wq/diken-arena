@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Diken Arena</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Orbitron&family=Lobster&family=Bangers&family=Cinzel&family=Russo+One&family=Permanent+Marker&family=VT323&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Orbitron&family=Lobster&family=Bangers&family=Cinzel&family=Russo+One&family=Permanent+Marker&family=VT323&family=Roboto&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#101010;--ink:#f2f2f2;--gold:#ffe94a;--red:#ff4a3d;--pan:#141a2b;--line:#2b3556;--acc:#5b8cff;color-scheme:dark}
@@ -49,7 +49,6 @@ input{user-select:text;-webkit-user-select:text}
 #chat.open #cr{display:flex}
 #cr input{flex:1;min-width:0;padding:9px;border-radius:8px;border:1px solid #888;background:#fff;color:#222}
 #cr button{border:0;border-radius:8px;background:#4a7ab8;color:#fff;padding:0 14px;font-size:1rem}
-body.menu #chat,body.menu #chb{display:none}
 /* menü kartı */
 #msg{position:fixed;inset:0;display:flex;background:rgba(10,10,10,.88);padding:12px;overflow:auto;touch-action:pan-y;z-index:6}
 .card{margin:auto;width:min(94vw,440px);border:2px solid #fff;border-radius:22px;background:rgba(0,0,0,.82);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
@@ -140,8 +139,42 @@ body.menu #chat,body.menu #chb{display:none}
 .mn input,.mn select{border:1px solid #d7dbe3!important;border-radius:6px;font-size:1rem}
 .mn .links{color:#3a6ea5}.mn .links span.on{color:#d28a00}.mn button.link{color:#3a6ea5}.mn label{color:#222}
 .cks{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;margin:6px 0}.cks .ck{display:flex;align-items:center;gap:5px;width:auto}.cks .ck input{width:18px;height:18px;flex:none}
-body.nochat #chat,body.nochat #chb{display:none}
+body.nochat #cl,body.nochat #emj,body.nochat #cem,body.nochat #ctr{display:none}body.nochat #ci{opacity:0;pointer-events:none}
 #gl{left:10px;top:calc(236px + env(safe-area-inset-top,0px));font-size:1.35rem;color:#ffe94a;line-height:1.1}
+
+/* ===== ugarz duzeni v3 ===== */
+#msg{background:rgba(0,0,0,.28)!important;padding-bottom:64px}
+.lw{display:flex;gap:10px;align-items:flex-start;justify-content:center;flex-wrap:nowrap;width:920px;max-width:none;margin:auto;font-family:Roboto,"Trebuchet MS",system-ui,sans-serif}
+.lc{display:flex;flex-direction:column;gap:96px;width:230px;flex:none}
+.rc{display:flex;flex-direction:column;gap:6px;width:230px;flex:none}
+.lw .sl{width:100%;order:0;border-radius:0;font-size:.82rem;padding:4px 7px;gap:3px;background:#fff}
+.lw .sl a{color:#3a6ea5;font-size:.84rem;line-height:1.28}
+.lw .sl.l a:hover,.lw .sl a:active{color:#d28a00}
+.lw .sl.r{color:#333}
+.lw .card.mn{width:430px;flex:none;border-radius:18px;padding:14px 16px;gap:7px}
+.lw.stk{flex-wrap:wrap;width:100%;max-width:1000px}
+.lw.stk .card.mn,.lw.stk .lc,.lw.stk .rc{width:min(94vw,430px)}
+.lw.stk .lc{order:1;gap:8px}.lw.stk .rc{order:2}
+.cks input{accent-color:#2f6fdc;color-scheme:light}
+.lw .sl{position:relative;z-index:1}
+.lw .card.mn{box-shadow:0 6px 24px #0007}
+.cks{font-size:.84rem;gap:5px 12px}
+/* sohbet cubugu (sol alt) */
+#chat{display:flex;flex-direction:column;left:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7;width:min(60vw,420px)}
+body.menu #cl{display:none}
+#cl{max-height:24vh}
+#cbar{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.4);border-radius:8px;padding:3px 6px}
+#cbar button{background:none;border:0;color:#fff;font-size:1.05rem;padding:2px 4px;cursor:pointer;line-height:1}
+#cbar #chq{color:#e8b400;font-weight:700}
+#ci{flex:1;min-width:0;background:transparent;border:0;color:#fff;padding:8px 4px;font-size:.9rem;outline:0}
+#ci::placeholder{color:#8f8f8f}
+.tg{position:relative;width:46px;height:20px;flex:none;cursor:pointer}.tg input{display:none}
+.tg span{position:absolute;inset:0;border-radius:11px;background:#777;border:1px solid #aaa;font-size:.58rem;color:#222;font-weight:700;line-height:18px;text-align:right;padding-right:6px}
+.tg span:before{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#ddd;transition:.15s}
+.tg span:after{content:"OFF"}
+.tg input:checked+span{background:#3d9a52;text-align:left;padding-left:6px}.tg input:checked+span:before{left:28px}.tg input:checked+span:after{content:"ON"}
+#emj{display:none;flex-wrap:wrap;gap:2px;background:rgba(0,0,0,.85);border-radius:8px;padding:6px;margin-bottom:4px}
+#emj span{font-size:1.4rem;padding:2px 4px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -156,8 +189,7 @@ body.nochat #chat,body.nochat #chb{display:none}
 <div id="ann" class="hud"></div>
 <div id="sk" class="hud"></div>
 <div id="st" class="hud"></div>
-<div id="chat"><div id="cl"></div><div id="cr"><input id="ci" maxlength="120" placeholder="Mesaj yaz…" autocomplete="off" enterkeyhint="send"><button id="cs">➤</button></div></div>
-<button class="ib" id="chb">💬<i id="cn"></i></button>
+<div id="chat"><div id="cl"></div><div id="emj"></div><div id="cbar"><button id="ctr" title="Sohbeti temizle">🗑</button><input id="ci" maxlength="120" placeholder="Yazmak için enter tuşuna basın!" autocomplete="off" enterkeyhint="send"><button id="chq" title="Yardım">?</button><button id="cem" title="Emoji">😊</button><label class="tg" title="Sohbeti aç / kapat"><input type="checkbox" id="cto" checked><span></span></label></div></div>
 <div id="ap"></div>
 <div id="msg"><div class="card"><h1>Bağlanıyor…</h1></div></div>
 <script>
@@ -171,54 +203,63 @@ function rs(){const d=devicePixelRatio||1;w=innerWidth;h=innerHeight;cv.width=w*
 addEventListener('resize',rs);rs();
 const send=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
 function ov(html,wide){document.body.classList.add('menu');$('msg').innerHTML='<div class="card'+(wide?' w':'')+'">'+html+'</div>';$('msg').style.display='flex'}
+function fitLw(){const l=document.querySelector('.lw');if(!l)return;const big=!!S.o.big;l.classList.toggle('stk',big);l.style.zoom=big?1:Math.max(.38,Math.min(1,(innerWidth-16)/940))}
+addEventListener('resize',fitLw);
 function hideMsg(){$('msg').style.display='none';document.body.classList.remove('menu')}
 
 // ---------- ayarlar ve hesap ----------
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
 let S={name:'',team:'',skin:'',uskin:'',room:1,last:1,stats:true};
 try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
-S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1},S.o||{});
+S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0},S.o||{});
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
 const KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);
+let bgw=false;
+function bgWatch(){if(live||spec||!ws||ws.readyState!==1)return;bgw=true;send({t:'join',room:S.room,name:S.name||(acc&&acc.name)||'Oyuncu',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ})}
 let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',pendMail='',tab='',amsg=null;
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
 async function initAcc(){if(!tok)return;const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.email)acc=r;else{tok='';ls.del('dk_tok')}}
 async function loadRooms(){const r=await api('/api/rooms');rc={};for(const x of r.rooms||[])rc[x.n]=x.c}
 function rd(){if($('nm')&&$('rm')){S.name=$('nm').value.trim();{const v=$('sk2').value.trim();if(v){S.skin=v;S.uskin=''}else if(!S.uskin)S.skin=''}S.team=$('tm').value.trim();S.room=+$('rm').value||1;saveS()}}
-function applyStats(){$('st').style.display=S.o.info?'':'none';document.body.classList.toggle('nochat',!S.o.chat)}
+function applyStats(){$('st').style.display=S.o.info?'':'none';document.body.classList.toggle('nochat',!S.o.chat);$('cto').checked=!!S.o.chat;fitLw()}
 async function showMenu(note){await loadRooms();menu(note)}
 function menu(note){
   const opts=Array.from({length:77},(_,i)=>{const n=i+1,c=rc[n]||0;return`<option value="${n}"${n===S.room?' selected':''}>FFA-${n}${c?' ('+c+')':''}</option>`}).join('');
   const titles={login:'Kullanıcı Giriş',reg:'Kayıt Ol',pw:'Şifre Değiştir',ver:'E-posta Doğrula',fg:'Şifremi Unuttum',rs:'Yeni Şifre'},btn={login:'Giriş',reg:'Kayıt Ol',pw:'Değiştir'};
   let au;
-  if(acc&&mode==='login')au=`<p class="ok">Giriş yapıldı: <b>${esc(acc.email)}</b></p><button class="l" id="pf">Sayfam</button><button class="link" id="lo">Çıkış</button>`;
+  if(acc&&mode==='login')au=`<p class="ok">Giriş yapıldı: <b>${esc(acc.email)}</b></p>`;
   else if(mode==='ver')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span></span><button id="ab">Doğrula</button></label>`;
   else if(mode==='fg')au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span></span><button id="ab">Kod Gönder</button></label>`;
   else if(mode==='rs')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label><label><span></span><button id="ab">Şifreyi Yenile</button></label>`;
   else au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span>Parola</span><input id="pw" type="password" autocomplete="${mode==='reg'?'new-password':'current-password'}"></label>${mode==='pw'?'<label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label>':''}<label><span></span><button id="ab">${btn[mode]}</button></label>`;
   const O=S.o,ck=(k,t)=>`<label class="ck"><input type="checkbox" data-o="${k}"${O[k]?' checked':''}>${t}</label>`;
-  const LK=[['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['srch','İsim Ara']];
+  const LK=[['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara'],['mkt','💎 Diken Pazarı']];
   document.body.classList.add('menu');
-  $('msg').innerHTML=`<div class="lw"><div class="sl l">${LK.map(a=>`<a data-k="${a[0]}">${a[1]}</a>`).join('')}</div>
+  const lc=`<div class="lc"><div class="sl l">${LK.map(a=>`<a data-k="${a[0]}">${a[1]}</a>`).join('')}</div>
+  <div class="sl l">${acc?`<a id="pf">Sayfam</a><a id="lo">Çıkış Yap</a>`:`<a id="l1">${mode==='reg'?'Giriş Yap':'Kayıt Ol'}</a>`}<a id="l2">Şifre Değiştir</a>${acc?'':'<a id="l3">Şifremi Unuttum</a>'}</div></div>`;
+  $('msg').innerHTML=`<div class="lw">${lc}
   <div class="card mn"><div class="logo">DİKEN ARENA</div>${note?`<p class="note">${esc(note)}</p>`:''}
-  <div class="row"><input id="nm" maxlength="14" placeholder="İsim" value="${esc(S.name)}"><select id="rm">${opts}</select><button class="sq" id="fs">⛶</button></div>
+  <div class="row"><input id="nm" maxlength="14" placeholder="İsim" value="${esc(S.name)}"><select id="rm">${opts}</select><button class="sq" id="fs">F</button></div>
   <div class="row"><input id="sk2" maxlength="4" placeholder="${S.uskin?'🖼 Resimli skin seçili':'Skin (emoji)'}" value="${S.uskin?'':esc(S.skin)}"></div>
   <div class="row"><input id="tm" maxlength="12" placeholder="Takım" value="${esc(S.team)}"><button class="l" id="sg">Skin Galerisi</button></div>
   <button id="go">Oyna</button>
   <div class="row"><button class="o" id="wt">İzle</button><button class="o" id="rp">Tekrar</button></div>
-  <div class="cks">${ck('skin','Skin göster')}${ck('name','İsim göster')}${ck('score','Skor göster')}${ck('info','Bilgi göster')}${ck('chat','Chat göster')}${ck('fx','Taç ve kanatları göster')}</div>
-  <div class="links"><span id="l1" class="${mode==='reg'?'on':''}">Kayıt Ol</span><span id="l2" class="${mode==='pw'?'on':''}">Şifre Değiştir</span><span id="l3" class="${mode==='fg'||mode==='rs'?'on':''}">Şifremi Unuttum</span></div>
+  <div class="cks">${ck('skin','Skin göster')}${ck('name','İsim göster')}${ck('dark','Karanlık')}${ck('alpha','Saydam')}${ck('score','Skor göster')}${ck('info','Bilgi göster')}${ck('chat','Chat göster')}${ck('fx','Taç ve kanatları göster')}<label class="ck"><input type="checkbox" id="fsc"${document.fullscreenElement?' checked':''}>Tam Ekran</label>${ck('big','Büyük menü')}</div>
   <div class="ttl">${titles[mode]}</div>${amsg?`<p class="${amsg.ok?'ok':'err'}">${esc(amsg.t)}</p>`:''}${au}</div>
-  <div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div></div>`;
+  <div class="rc"><div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div>
+  <div class="sl r">Sohbet için sol alttaki kutuya yaz ya da <b>Enter</b> tuşuna bas.</div></div></div>`;
   $('msg').style.display='flex';
   $('go').onclick=()=>join(false,false);$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
   $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
   $('sg').onclick=gallery;
+  $('fsc').onchange=()=>$('fs').onclick();
+  $('rm').onchange=()=>{rd();bgw=false;bgWatch()};
+  fitLw();
   document.querySelectorAll('.sl [data-k]').forEach(b=>b.onclick=()=>{rd();panel(b.dataset.k)});
   document.querySelectorAll('[data-o]').forEach(c=>c.onchange=()=>{S.o[c.dataset.o]=c.checked?1:0;S.stats=!!S.o.info;saveS();applyStats()});
-  $('l1').onclick=()=>{rd();mode=mode==='reg'?'login':'reg';amsg=null;menu(note)};
-  $('l2').onclick=()=>{rd();mode=mode==='pw'?'login':'pw';amsg=null;menu(note)};
-  $('l3').onclick=()=>{rd();mode=(mode==='fg'||mode==='rs')?'login':'fg';amsg=null;menu(note)};
+  if($('l1'))$('l1').onclick=()=>{rd();mode=mode==='reg'?'login':'reg';amsg=null;menu(note)};
+  if($('l2'))$('l2').onclick=()=>{rd();mode=mode==='pw'?'login':'pw';amsg=null;menu(note)};
+  if($('l3'))$('l3').onclick=()=>{rd();mode=(mode==='fg'||mode==='rs')?'login':'fg';amsg=null;menu(note)};
   if($('pf'))$('pf').onclick=async()=>{rd();let id=acc&&acc.pid;if(!id){const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.pid){acc.pid=id=r.pid}}if(id)location.href='/tr/home/'+id};
   if($('lo'))$('lo').onclick=()=>{rd();tok='';acc=null;ls.del('dk_tok');amsg=null;menu(note)};
   if($('ab'))$('ab').onclick=()=>auth(note);
@@ -284,29 +325,39 @@ async function gallery(){
 function join(s,again){
   if(!again)rd();else if($('nm'))rd();
   const room=again?(S.last||S.room):S.room;S.last=room;S.room=room;saveS();
-  spec=s;best=0;snap=null;disp=new Map();$('cl').innerHTML='';
+  spec=s;bgw=false;best=0;snap=null;disp=new Map();$('cl').innerHTML='';
   send({t:'join',room,name:S.name||(acc&&acc.name)||'Oyuncu',team:S.team,skin:S.uskin?'u:'+S.uskin:S.skin,spec:s,token:tok,key:KEYQ});
   hideMsg();live=!s}
 
 // ---------- sohbet ----------
-let chOpen=false,unread=0;
+let chOpen=false;
 function chatAdd(o,sys){
   const d=document.createElement('div');d.className='m'+(o.a?' a':'')+(sys?' s':'');
   d.innerHTML=sys?esc(o.x):`<b>${o.a?'🛡 ':''}${esc(o.n)}:</b> <span${o.c?` style="color:${esc(o.c)}"`:''}>${esc(o.x)}</span>`;
   $('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();
-  setTimeout(()=>d.classList.add('f'),8000);$('cl').scrollTop=1e9;
-  if(!chOpen&&!sys){unread++;$('cn').textContent=unread;$('cn').style.display='block'}}
-function chatToggle(){chOpen=!chOpen;$('chat').classList.toggle('open',chOpen);if(chOpen){unread=0;$('cn').style.display='none';$('cl').scrollTop=1e9;setTimeout(()=>$('ci').focus(),50)}else $('ci').blur()}
+  setTimeout(()=>d.classList.add('f'),10000);$('cl').scrollTop=1e9}
+function chatFocus(on){chOpen=on;$('chat').classList.toggle('open',on);if(on){$('cl').scrollTop=1e9;$('ci').focus()}else $('ci').blur()}
+function chatToggle(){chatFocus(!chOpen)}
 function chatSend(){const x=$('ci').value.trim();if(x)send({t:'chat',x});$('ci').value=''}
-$('chb').onclick=chatToggle;$('cs').onclick=chatSend;
-$('ci').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')chatSend()});
+$('ci').addEventListener('focus',()=>{chOpen=true;$('chat').classList.add('open')});
+$('ci').addEventListener('blur',()=>{chOpen=false;$('chat').classList.remove('open');$('emj').style.display='none'});
+$('ci').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')chatSend();if(e.key==='Escape')$('ci').blur()});
 $('ci').addEventListener('keyup',e=>e.stopPropagation());
+$('chat').addEventListener('pointerdown',e=>{if(e.target.closest('#cbar button,#emj'))e.preventDefault()});
+$('ctr').onclick=()=>{$('cl').innerHTML=''};
+$('chq').onclick=()=>chatAdd({x:'Mesajlar odadaki herkese görünür. Küfür ve reklam yasaktır; yönetici susturabilir.'},1);
+$('cto').onchange=()=>{S.o.chat=$('cto').checked?1:0;saveS();applyStats();const c=document.querySelector('[data-o="chat"]');if(c)c.checked=!!S.o.chat};
+const EMJ=['😀','😂','😎','😍','😡','😭','👍','👎','🔥','💀','❤️','🎉','🤣','😱','🤔','👏','🙏','💪','😈','🥶'];
+$('emj').innerHTML=EMJ.map(e=>`<span>${e}</span>`).join('');
+$('cem').onclick=()=>{$('emj').style.display=$('emj').style.display==='flex'?'none':'flex'};
+$('emj').onclick=e=>{if(e.target.tagName==='SPAN'){const i=$('ci');i.value+=e.target.textContent;i.focus()}};
+addEventListener('keydown',e=>{if(!live&&e.code==='Enter'&&document.activeElement===document.body)chatFocus(true)});
 
 // ---------- bağlantı ----------
 function connect(){
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
   ws.onopen=async()=>{await initAcc();const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk&&tok){history.replaceState(null,'','/');gallery()}
-    const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=77){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}};
+    const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=77){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}else bgWatch()};
   ws.onclose=()=>{if(banned)return;live=false;ov('<h1>Bağlantı koptu</h1><button onclick="location.reload()">Yenile</button>')};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='init'){me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
@@ -322,7 +373,7 @@ function connect(){
     else if(m.t==='wfx')playWin(m);
     else if(m.t==='top5'){const t=$('t5');t.innerHTML=`<div class="bx2"><table><tr><th></th><th>ISIM</th><th>SKOR</th></tr>${m.l.map((x,i)=>`<tr><td>${i+1}.</td><td>${esc(x[0])}</td><td>${fmt(x[1])}</td></tr>`).join('')}</table><button id="t5k">Kapat</button></div>`;t.style.display='flex';$('t5k').onclick=()=>t.style.display='none';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',15000)}
     else if(m.t==='pong')ping=Date.now()-m.a;
-    else if(m.t==='dead'){live=false;hE.off();hG.off();showMenu('Yenildin! En iyi kütlen: '+best)}
+    else if(m.t==='dead'){live=false;hE.off();hG.off();showMenu('Yenildin! En iyi kütlen: '+best).then(bgWatch)}
     else if(m.t==='s'){snap=m;const nd=new Map();
       for(const en of m.e)for(const q of en[3]){const o=disp.get(q[0]);nd.set(q[0],{x:o?o.x:q[1],y:o?o.y:q[2],m:o?o.m:q[3],tx:q[1],ty:q[2],tm:q[3]})}
       disp=nd}};
@@ -333,11 +384,12 @@ async function stats(){try{return await (await fetch('/api/stats')).json()}catch
 const tbl=(rows,empty)=>rows.length?'<table>'+rows.join('')+'</table>':`<p>${empty}</p>`;
 function closeMenu(){if(live||spec)hideMsg();else menu()}
 function mainMenu(){
-  ov('<h1>Menü</h1><div class="sub">'+[['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
+  ov('<h1>Menü</h1><div class="sub">'+[['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
   document.querySelectorAll('.sub [data-k]').forEach(b=>b.onclick=()=>panel(b.dataset.k));$('cl2').onclick=closeMenu}
 const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small></td>`:'<td>-</td>';
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
 async function panel(k,q){clearInterval(hT);if(k==='mkt'){market();return}
+  if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};return}
   if(k==='hall'||k==='best'){location.href=k==='hall'?'/halloffame':'/bestplayers';return}
   let b='',wide=false;
   if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
@@ -413,7 +465,7 @@ function admDraw(){
     let p=aSel&&d.players.find(x=>x.id===aSel);if(!p)aSel=null;
     if(p){
       b=p.adm?`<div class="bx"><h3>${esc(p.name)} · Yönetici</h3>${emp('Yönetici oyuncuya işlem yapılamaz.')}<button class="bt n" data-x="back">Geri</button></div>`
-      :`<div class="bx"><h3>${esc(p.name)}${p.gold?' · Gold':''}${p.mu?' · Susturulmuş':''}</h3><small>${esc(p.email||'Misafir')} · FFA-${p.room} · Skor <b>${fmt(p.m)}</b></small>
+      :`<div class="bx"><h3>${esc(p.name)}${p.gold?' · Gold':''}${p.mu?' · Susturulmuş':''}${p.fz?' · Donmuş':''}${p.nf?' · Yem kapalı':''}</h3><small>${esc(p.email||'Misafir')} · FFA-${p.room} · Skor <b>${fmt(p.m)}</b></small>
         <div class="lb2">Skoru ayarla</div>
         <div class="rw"><input id="sc" type="number" min="10" inputmode="numeric" placeholder="İstediğin skor"><button class="bt g f0" data-x="setsc">Uygula</button></div>
         <div class="rw"><button class="bt n" data-x="setq" data-v="100">100</button><button class="bt n" data-x="setq" data-v="1000">1K</button><button class="bt n" data-x="setq" data-v="10000">10K</button><button class="bt n" data-x="setq" data-v="100000">100K</button><button class="bt n" data-x="setq" data-v="220000">220K</button></div>
@@ -422,6 +474,7 @@ function admDraw(){
         ${p.email?`<div class="lb2">Elmas (${esc(p.email)})</div><div class="rw"><button class="bt g" data-x="dia" data-v="100">Elmas +100</button><button class="bt g" data-x="dia" data-v="500">Elmas +500</button><button class="bt g" data-x="dia" data-v="1000">Elmas +1000</button></div>`:''}
         <div class="lb2">İşlemler</div>
         <div class="rw"><button class="bt" data-x="gld">${p.gold?'Gold Al':'Gold Ver'}</button><button class="bt y" data-x="mute">${p.mu?'Susturmayı Aç':'Sustur'}</button><button class="bt y" data-x="kill">Öldür</button></div>
+        <div class="rw"><button class="bt y" data-x="freeze">${p.fz?'Dondurmayı Çöz':'Dondur'}</button><button class="bt y" data-x="nofeed">${p.nf?'Yem Atmaya İzin Ver':'Yem Atmayı Kapat'}</button></div>
         <div class="rw"><button class="bt y" data-x="kick">Odadan At</button><button class="bt r" data-x="ban">Banla</button><button class="bt r" data-x="ipban">IP Banla</button></div>
         <div class="rw"><button class="bt n" data-x="back">Liste</button><button class="bt" data-x="watch" data-v="${p.room}">Odayı İzle</button></div></div>`}
     else b=(d.players.length?d.players.map(p=>`<div class="pl" data-x="sel" data-v="${p.id}"><span>${esc(p.name)}${p.adm?' · Yönetici':''}${p.gold?' · Gold':''}${p.mu?' · Susturulmuş':''}<small>${esc(p.email||'misafir')}</small></span><em>FFA-${p.room}${p.spec?' · izleyici':''} · ${fmt(p.m)}</em></div>`).join(''):emp('Şu an oyuncu yok.'))+emp('İpucu: izleyici modunda bir oyuncuya dokunursan burası açılır.')}
@@ -432,9 +485,10 @@ function admDraw(){
   else if(aT==='rm'){
     const L=d.rl.filter(r=>!rf||r.c>0);
     b=`<div class="bx"><h3>Oda Süreleri</h3><button class="bt y" data-x="rall">Tüm odaları 60:00 yap</button>
+      <button class="bt ${d.fo?'r':'y'}" data-x="feedall">${d.fo?'Yem atma TÜM odalarda kapalı (aç)':'Tüm odalarda yem atmayı kapat'}</button>
       <div class="rw"><button class="bt ${rf?'':'n'}" data-x="rf" data-v="1">Dolu odalar</button><button class="bt ${rf?'n':''}" data-x="rf" data-v="0">Hepsi (77)</button></div></div>`+
       (L.length?L.map(r=>`<div class="bx rr"><div class="rt"><b>FFA-${r.n}</b><small>${r.c} oyuncu</small><span class="tm">${mmss(r.l)}</span></div>
-        <div class="rw"><button class="bt y" data-x="rr" data-v="${r.n}">60:00 yap</button><button class="bt n" data-x="ra" data-v="${r.n}:10">+10dk</button><button class="bt n" data-x="ra" data-v="${r.n}:-10">−10dk</button><button class="bt r" data-x="re" data-v="${r.n}">Bitir</button><button class="bt f0" data-x="watch" data-v="${r.n}">İzle</button></div></div>`).join(''):emp('Şu an dolu oda yok.'))}
+        <div class="rw"><button class="bt y" data-x="rr" data-v="${r.n}">60:00 yap</button><button class="bt n" data-x="ra" data-v="${r.n}:10">+10dk</button><button class="bt n" data-x="ra" data-v="${r.n}:-10">−10dk</button><button class="bt r" data-x="re" data-v="${r.n}">Bitir</button><button class="bt ${r.nf?'r':'n'}" data-x="fr" data-v="${r.n}">${r.nf?'Yem kapalı':'Yem açık'}</button><button class="bt f0" data-x="watch" data-v="${r.n}">İzle</button></div></div>`).join(''):emp('Şu an dolu oda yok.'))}
   else if(aT==='hl'){
     const rows=[];
     for(const n of Object.keys(d.hall).map(Number).sort((x,y)=>x-y))for(const k of['win','top'])if(d.hall[n][k])rows.push(`<div class="pl"><span data-x="hed" data-v="${n}:${k}" style="flex:1">FFA-${n} · ${k==='win'?'Son Kazanan':'Rekor'}<small>${esc(d.hall[n][k].name)} — ${fmt(d.hall[n][k].score)} (dokun: düzenle)</small></span><button class="bt r f0" data-x="hdel" data-v="${n}:${k}">Sil</button></div>`);
@@ -468,7 +522,10 @@ $('ap').addEventListener('click',e=>{
   else if(x==='setsc'){const n=+$('sc').value;if(n>0)adm({a:'setscore',id:aSel,n})}
   else if(x==='setq')adm({a:'setscore',id:aSel,n:+v});
   else if(x==='gld'){const p=admD.players.find(o=>o.id===aSel);adm({a:'gold',id:aSel,on:!(p&&p.gold)})}
-  else if(x==='mute'||x==='kill'||x==='kick'){adm({a:x,id:aSel});if(x!=='mute')aSel=null}
+  else if(x==='mute'||x==='freeze'||x==='nofeed'){adm({a:x,id:aSel})}
+  else if(x==='kill'||x==='kick'){adm({a:x,id:aSel});aSel=null}
+  else if(x==='feedall'){adm({a:'feedall'})}
+  else if(x==='fr'){adm({a:'feedroom',room:+v})}
   else if(x==='ban'){if(confirm('Banlansın mı?')){adm({a:'ban',id:aSel,how:'acc'});aSel=null}}
   else if(x==='ipban'){if(confirm('IP banı aynı internetteki başka kişileri de engelleyebilir. Devam?')){adm({a:'ban',id:aSel,how:'ip'});aSel=null}}
   else if(x==='dia'){const p=admD.players.find(o=>o.id===aSel);if(p&&p.email)adm({a:'dia',email:p.email,n:+v})}
@@ -527,9 +584,9 @@ addEventListener('keyup',e=>{if(e.code==='KeyE')hE.off()});
 function circ(x,y,r,c){cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fillStyle=c;cx.fill()}
 const IMG={};function skinImg(k){let o=IMG[k];if(!o){o=IMG[k]=new Image();o.src='/api/skin/img/'+k.slice(2)}return o.complete&&o.naturalWidth?o:null}
 function draw(){
-  cx.fillStyle='#101010';cx.fillRect(0,0,w,h);
+  cx.fillStyle=S.o.dark?'#000':'#101010';cx.fillRect(0,0,w,h);
   if(!snap)return;
-  const O=S.o,fid=spec?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
+  const O=S.o,fid=(spec||bgw)?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
   if(mine){let sx=0,sy=0;for(const q of mine[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t+=d.m;cnt++;if(d.m>mx)mx=d.m}}if(t){X=sx/t;Y=sy/t;cam={x:X,y:Y}}}
   zz=Math.max(.04,Math.min(1.3,h*.17/R(t||250)))*uz;
   cx.save();cx.translate(w/2,h/2);cx.scale(zz,zz);cx.translate(-X,-Y);
@@ -543,7 +600,7 @@ function draw(){
   const list=[];
   for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(d)list.push({x:d.x,y:d.y,m:d.m,c:en[2],n:en[1],k:en[4],me:en[0]===me,fx:en[5]})}
   list.sort((a,b)=>a.m-b.m);
-  for(const o of list){const r=R(o.m);circ(o.x,o.y,r,`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&o.k.startsWith('u:'),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke();
+  for(const o of list){const r=R(o.m);circ(o.x,o.y,r,O.alpha?`hsla(${o.c},55%,38%,.8)`:`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&o.k.startsWith('u:'),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke();
     if(O.fx&&o.fx&&RC[o.fx.r]&&r*zz>14){const pu=1+.08*Math.sin(Date.now()/160);cx.save();cx.font=`${r*.3*pu}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(RC[o.fx.r][1],o.x-r*.7,o.y-r*.1);cx.fillText(RC[o.fx.r][1],o.x+r*.7,o.y-r*.1);cx.restore()}
     if(r*zz>22){cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';let y0=o.y;
       if(o.k&&!isU&&O.skin){cx.font=`${r*.7}px sans-serif`;cx.fillText(o.k,o.x,o.y-r*.2);y0=o.y+r*.38}

@@ -252,7 +252,9 @@ function endRound(r) {
 }
 
 // ---------- oyun mekaniği ----------
+let FEED_OFF = false;
 function split(p) {
+  if (p.fz) return;
   const now = Date.now();
   for (const c of [...p.cells]) {
     if (p.cells.length >= MAXC) break;
@@ -263,6 +265,7 @@ function split(p) {
   }
 }
 function eject(p) {
+  if (p.fz || p.nf || FEED_OFF || rooms[p.room].nf) return;
   const now = Date.now(); if (now - p.ejAt < 80) return; p.ejAt = now;
   const w = rooms[p.room].world; if (!w) return;
   for (const c of p.cells) {
@@ -338,6 +341,7 @@ function tickRoom(r) {
     }
     for (const c of p.cells) {
       if (gold) c.m *= (vipGold(p) ? 1.02 : 1.006);   // admin/VIP Gold ~3 kat hızlı büyür else if (c.m > 150) c.m *= p.isBot && c.m > 2500 ? .999 : .99992;
+      if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = Math.hypot(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
@@ -497,11 +501,11 @@ function join(ws, m) {
 const findP = id => { for (let n = 1; n <= NR; n++) for (const p of rooms[n].ps) if (p.id === id) return p; return null; };
 function adminData() {
   const now = Date.now(), players = [];
-  for (let n = 1; n <= NR; n++) for (const p of rooms[n].ps) players.push({ id: p.id, name: p.name, email: p.email, room: n, m: Math.round(tot(p)), gold: isGold(p), mu: p.mu, adm: p.adm, spec: p.spec });
+  for (let n = 1; n <= NR; n++) for (const p of rooms[n].ps) players.push({ id: p.id, name: p.name, email: p.email, room: n, m: Math.round(tot(p)), gold: isGold(p), mu: p.mu, fz: !!p.fz, nf: !!p.nf, adm: p.adm, spec: p.spec });
   players.sort((a, b) => b.m - a.m);
   return {
-    t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, golds: db.golds, hall: db.hall,
-    rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
+    t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, golds: db.golds, hall: db.hall, fo: FEED_OFF,
+    rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, nf: !!r.nf, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
   };
 }
 function setGoldMail(e, on) {
@@ -523,6 +527,10 @@ function admin(p, a) {
       else if (tgt) { if (f.email) setGoldMail(f.email, !!a.on); else { f.goldT = !!a.on; snd(f.ws, { t: 'goldok', on: isGold(f) }); } }
       break;
     case 'mute': if (tgt) f.mu = !f.mu; break;
+    case 'freeze': if (tgt) { f.fz = !f.fz; snd(f.ws, { t: 'ann', x: f.fz ? 'Yönetici seni dondurdu.' : 'Dondurma kaldırıldı.' }); } break;
+    case 'nofeed': if (tgt) { f.nf = !f.nf; snd(f.ws, { t: 'ann', x: f.nf ? 'Yönetici yem atmanı kapattı.' : 'Yem atma tekrar açıldı.' }); } break;
+    case 'feedall': FEED_OFF = !FEED_OFF; for (let n = 1; n <= NR; n++) bc(rooms[n], { t: 'ann', x: FEED_OFF ? 'Yem atma tüm odalarda kapatıldı.' : 'Yem atma açıldı.' }); break;
+    case 'feedroom': rooms[rn].nf = !rooms[rn].nf; bc(rooms[rn], { t: 'ann', x: rooms[rn].nf ? 'Bu odada yem atma kapatıldı.' : 'Bu odada yem atma açıldı.' }); break;
     case 'kill': if (tgt) die(f); break;
     case 'kick': if (tgt) { snd(f.ws, { t: 'kick', x: 'Yönetici seni odadan attı.' }); evict(f); } break;
     case 'ban':
