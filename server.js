@@ -94,6 +94,8 @@ box.parentNode.insertBefore(d,box.nextSibling);
 document.getElementById('nbuyb').onclick=function(){var n=document.getElementById('nbuy').value.trim(),m=document.getElementById('nbuym');if(!n)return;m.style.color='#555';m.textContent='...';
 fetch('/api/name/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,name:n})}).then(function(r){return r.json()}).then(function(r){if(r.err){m.style.color='#c00';m.textContent=r.err}else{m.style.color='#080';m.textContent='"'+n+'" art\\u0131k senin!';setTimeout(function(){location.reload()},900)}}).catch(function(){m.style.color='#c00';m.textContent='Ba\\u011flant\\u0131 hatas\\u0131.'})};
 return true}
+function ctr(){var h=find();if(!h)return;var box=h.children.length>3?h:(h.parentElement||h);var bs=box.querySelectorAll('button');for(var i=0;i<bs.length;i++){var b=bs[i];if(b.textContent.trim()!=='Sil'||b.dataset.c)continue;var r=b.parentElement;if(!r||r===box)continue;b.dataset.c=1;r.style.cssText+=';display:block;position:relative;text-align:center;padding-left:60px;padding-right:60px';b.style.cssText+=';position:absolute;right:8px;top:50%;transform:translateY(-50%)'}}
+var t2=0,iv2=setInterval(function(){ctr();if(++t2>80)clearInterval(iv2)},300);
 var t=0,iv=setInterval(function(){if(mount()||++t>80)clearInterval(iv)},300)})();</script>`;
 const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return undefined; for (const e in db.acc) { const a = db.acc[e]; if (String(a.name || '').toLowerCase() === k) return pidOf(e); } return undefined; };
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
