@@ -55,6 +55,8 @@ a{color:#1a1aa6;text-decoration:none}a:hover{text-decoration:underline}
 .mg2{border:1px solid #dfe6fa;border-radius:12px;padding:8px 10px;margin:8px 0;background:#f6f8ff}.mg2.new{background:#fff7e0;border-color:#ffd77a}
 .mg2 small{color:#7a86a8}.mg2 p{margin:4px 0 6px;word-break:break-word;white-space:pre-wrap}.mg2 a,.li a{font-weight:700}
 .li{padding:8px 4px;border-bottom:1px solid #eef1fb}
+.sx.o{flex-direction:column;align-items:center;gap:4px}.ml{font-size:14px;margin:2px 0 8px}.ml a{cursor:pointer}
+.hb{font:12px Arial;padding:4px 14px;border:1px solid #888;background:#eee;color:#222;border-radius:3px;cursor:pointer}
 .gb.s{font-size:11px;padding:5px 10px;margin-right:6px}
 .me{color:#c0392b;margin-top:8px}.mk{color:#1d8a3a;margin-top:8px}
 </style>
@@ -80,7 +82,7 @@ function closeM(){const o=$('ov');if(o)o.remove()}
 function modal(h){closeM();const o=document.createElement('div');o.id='ov';o.innerHTML='<div id="md">'+h+'<div style="text-align:right;margin-top:12px"><button class="gb n" id="mx">Kapat</button></div></div>';o.addEventListener('click',e=>{if(e.target===o)closeM()});document.body.appendChild(o);$('mx').onclick=closeM}
 const needLogin=()=>modal('<h3>Giriş gerekli</h3><p>Bu işlem için oyunda giriş yapmalısın.</p>');
 function bar(){const s=S;if(!s)return'';
-  let h='<div class="sx">'+(s.own?`<button class="gb" id="inb">✉ Mesajlar${s.unread?' ('+s.unread+')':''}</button><button class="gb ${s.hidden?'g':'o'}" id="hdp">${s.hidden?'👁 Sayfamı göster':'🙈 Sayfamı gizle'}</button>`
+  let h='<div class="sx'+(s.own?' o':'')+'">'+(s.own?`<div class="ml"><a id="inn">Yeni Mesajlar (${s.unread})</a> &nbsp;|&nbsp; <a id="inb">Eski Mesajlar (${s.old||0})</a></div><div><button class="hb" id="hdp">${s.hidden?'Sayfamı göster':'Sayfamı gizle'}</button></div>`
     :`<button class="gb" id="snd">✉ Mesaj gönder</button><button class="gb ${s.isFollowing?'n':'g'}" id="flw">${s.isFollowing?'✓ Takip ediliyor':'➕ Takip et'}</button>`)+'</div>';
   if(s.own&&s.hidden)h+='<div class="hid">Sayfan gizli: başkaları galibiyetlerini ve skinlerini göremez.</div>';
   return h}
@@ -92,12 +94,12 @@ function compose(toPid,toName){if(!tok||!S||!S.login)return needLogin();
   modal('<h3>✉ '+esc(toName)+' kişisine mesaj</h3><textarea id="tx" maxlength="300" placeholder="Mesajını yaz (en fazla 300 harf)"></textarea><div style="margin-top:10px"><button class="gb" id="go">Gönder</button></div><div id="st"></div>');
   $('go').onclick=async()=>{const t=$('tx').value.trim();if(!t)return;const r=await api('/api/msg/send',{token:tok,pid:toPid,text:t});
     $('st').innerHTML=r.err?'<div class="me">'+esc(r.err)+'</div>':'<div class="mk">Mesaj gönderildi!</div>';if(!r.err)$('tx').value=''}}
-async function inbox(){const r=await api('/api/msg/inbox?token='+tq());if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');
-  const nw=r.msgs.filter(x=>!x.read),od=r.msgs.filter(x=>x.read);
-  const one=(x,n)=>`<div class="mg2${n?' new':''}"><a href="/tr/home/${esc(x.from.pid)}">${esc(x.from.name)}</a> <small>${ago(x.at)}</small><p>${esc(x.text)}</p><button class="gb s" data-r="${esc(x.from.pid)}" data-n="${esc(x.from.name)}">Yanıtla</button><button class="gb n s" data-d="${esc(x.id)}">Sil</button></div>`;
-  modal('<h3>Yeni Mesajlar ('+nw.length+')</h3>'+(nw.map(x=>one(x,1)).join('')||'<p>Yeni mesaj yok.</p>')+'<h3 style="margin-top:14px">Eski Mesajlar ('+od.length+')</h3>'+(od.map(x=>one(x,0)).join('')||'<p>Eski mesaj yok.</p>'));
-  $('md').onclick=e=>{const t=e.target;if(t.dataset&&t.dataset.r)compose(t.dataset.r,t.dataset.n);else if(t.dataset&&t.dataset.d)api('/api/msg/del',{token:tok,id:t.dataset.d}).then(inbox)};
-  if(nw.length){await api('/api/msg/read',{token:tok});S.unread=0;if(D)draw()}}
+async function inbox(kind){const r=await api('/api/msg/inbox?token='+tq());if(r.err)return modal('<p class="me">'+esc(r.err)+'</p>');
+  const isNew=kind==='new',l=r.msgs.filter(x=>isNew?!x.read:x.read);
+  const one=x=>`<div class="mg2${isNew?' new':''}"><a href="/tr/home/${esc(x.from.pid)}">${esc(x.from.name)}</a> <small>${ago(x.at)}</small><p>${esc(x.text)}</p><button class="gb s" data-r="${esc(x.from.pid)}" data-n="${esc(x.from.name)}">Yanıtla</button><button class="gb n s" data-d="${esc(x.id)}">Sil</button></div>`;
+  modal('<h3>'+(isNew?'Yeni':'Eski')+' Mesajlar ('+l.length+')</h3>'+(l.map(one).join('')||'<p>Mesaj yok.</p>'));
+  $('md').onclick=e=>{const t=e.target;if(t.dataset&&t.dataset.r)compose(t.dataset.r,t.dataset.n);else if(t.dataset&&t.dataset.d)api('/api/msg/del',{token:tok,id:t.dataset.d}).then(()=>{if(!isNew)S.old=Math.max(0,(S.old||0)-1);if(D)draw();inbox(kind)})};
+  if(isNew&&l.length){await api('/api/msg/read',{token:tok});S.unread=0;S.old=(S.old||0)+l.length;if(D)draw()}}
 function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
@@ -121,7 +123,8 @@ async function load(){
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
   if(id==='mg'){manage=!manage;err='';draw();return}
-  if(id==='inb'){inbox();return}
+  if(id==='inn'){inbox('new');return}
+  if(id==='inb'){inbox('old');return}
   if(id==='snd'){compose(pid,S.name);return}
   if(id==='f1'){flist('followers','Takipçiler');return}
   if(id==='f2'){flist('following','Takip ediliyor');return}
