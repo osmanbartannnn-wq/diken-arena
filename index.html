@@ -216,7 +216,7 @@ S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,da
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
 const KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);
 let bgw=false;
-function bgWatch(){if(live||spec||!ws||ws.readyState!==1)return;bgw=true;send({t:'join',room:S.room,name:S.name||(acc&&acc.name)||'Oyuncu',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ})}
+function bgWatch(){if(live||spec||!ws||ws.readyState!==1)return;bgw=true;send({t:'join',room:S.room,name:S.name||(acc&&acc.name)||'',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ})}
 let isAdm=false,hT=0,annT=0,admD=null,banned=false,tok=ls.get('dk_tok')||'',acc=null,rc={},spec=false,mode='login',pendMail='',tab='',amsg=null;
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
 async function initAcc(){if(!tok)return;const r=await api('/api/me?token='+encodeURIComponent(tok));if(r.email)acc=r;else{tok='';ls.del('dk_tok')}}
@@ -333,7 +333,7 @@ function join(s,again){
   if(!again)rd();else if($('nm'))rd();
   const room=again?(S.last||S.room):S.room;S.last=room;S.room=room;saveS();
   spec=s;bgw=false;best=0;snap=null;disp=new Map();$('cl').innerHTML='';
-  send({t:'join',room,name:S.name||(acc&&acc.name)||'Oyuncu',team:S.team,skin:S.uskin?'u:'+S.uskin:S.skin,spec:s,token:tok,key:KEYQ});
+  send({t:'join',room,name:S.name||(acc&&acc.name)||'',team:S.team,skin:S.uskin?'u:'+S.uskin:S.skin,spec:s,token:tok,key:KEYQ});
   hideMsg();live=!s}
 
 // ---------- sohbet ----------

@@ -499,6 +499,11 @@ function chat(p, x) {
 }
 
 // ---------- katılma ----------
+function guestName(r) {   // ismi olmayan misafire odadaki kişi sayısına göre rastgele numara: Diken Arena 7
+  const used = new Set([...r.ps].map(q => q.name)), hi = Math.max(9, r.ps.size * 3 + 9);
+  for (let i = 0; i < 40; i++) { const n = 'Diken Arena ' + (1 + Math.floor(Math.random() * hi)); if (!used.has(n)) return n; }
+  return 'Diken Arena ' + (r.ps.size + 1);
+}
 function join(ws, m) {
   leave(ws.p); ws.p = null;
   const te = m.token && db.tok[m.token], email = te && db.acc[te] ? te : '';
@@ -506,7 +511,7 @@ function join(ws, m) {
   const n = clamp(parseInt(m.room) || 1, 1, NR), r = rooms[n];
   const clean = (s, l) => String(s || '').replace(/[<>]/g, '').trim().slice(0, l);
   const p = {
-    id: 'p' + (++pid), ws, name: clean(m.name, 14) || (email ? db.acc[email].name : 'Oyuncu'), team: clean(m.team, 12), skin: skinFor(m.skin, email),
+    id: 'p' + (++pid), ws, name: clean(m.name, 14) || (email ? db.acc[email].name : guestName(r)), team: clean(m.team, 12), skin: skinFor(m.skin, email),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: !!ADMIN_KEY && m.key === ADMIN_KEY,
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
