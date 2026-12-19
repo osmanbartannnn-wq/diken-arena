@@ -77,7 +77,7 @@ body.mv{background:#c9d0d9;padding-top:0}body.mv .home{display:none}
 .mdl{border:0;border-radius:999px;background:#0004;color:#fff;font-size:10px;padding:1px 7px;margin-left:6px;cursor:pointer}
 .cmp{background:#fff;padding:10px 6px 14px;margin-top:10px}.cmp textarea{width:min(400px,92%);height:64px;border:1px solid #999;padding:6px;font:inherit}
 .cmp button{font:13px Arial;padding:3px 10px;margin-top:4px;cursor:pointer}
-.ra{margin-top:8px;color:#fff}.ra .rt{font-size:.85rem;margin-bottom:4px}.ra button{margin:2px}.rcs{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px 0}.rc{border:1px solid #c0392b;background:#000;box-shadow:0 0 10px #c0392b55;padding:10px 22px;text-align:center;color:#e8523f;min-width:min(86vw,320px)}.rc .tr{font-size:3rem;line-height:1}.rc .rn{font-weight:500;word-break:break-word}.rc .rs{font-size:1.15rem}
+.rsk{margin-top:8px;font-size:.85rem}.rsk select{max-width:150px;font:inherit}.ra{margin-top:8px;color:#fff}.ra .rt{font-size:.85rem;margin-bottom:4px}.ra button{margin:2px}.rcs{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px 0}.rc{border:1px solid #c0392b;background:#000;box-shadow:0 0 10px #c0392b55;padding:10px 22px;text-align:center;color:#e8523f;min-width:min(86vw,320px)}.rc .tr{font-size:3rem;line-height:1}.rc .rn{font-weight:500;word-break:break-word}.rc .rs{font-size:1.15rem}
 </style>
 </head>
 <body>
@@ -128,8 +128,9 @@ function render(){document.body.classList.toggle('mv',!!view);
   if(view)return renderView();
   if(D)return draw();
   $('v').innerHTML=bar()+'<p class="hidx">'+esc(hidErr)+'</p>'}
+const recSkin=r=>{const sk=(D&&D.skins)||[];return sk.length?`<div class="rsk">Rekor skini: <select data-rsr="${r.room}"><option value="">Oyundaki skinim</option>${sk.map(x=>`<option value="${x.id}"${x.id===r.rskin?' selected':''}>${esc(x.name)}</option>`).join('')}</select> <button class="sm" data-rsb="${r.room}">Kaydet</button> <span class="bm k" id="rsm-${r.room}"></span></div>`:`<div class="rsk">Rekorna skin koymak için <a href="/skinyukle" style="color:#9fc3ff">Skin Yükle</a></div>`};
 const recAct=(r,own)=>{const o=r.offer;
-  if(own&&r.held)return`<div class="ra">${o?`<div class="rt">Satışta: <b>${fmt(o.price)}</b> Gold${o.priv?' (özel)':''}</div><button class="sm" data-rc="${r.room}">İlanı kaldır</button>`:`<button class="sm" data-rs="${r.room}">Sat</button>`} <button class="sm" data-rg="${r.room}">Devret</button></div>`;
+  if(own&&r.held)return`<div class="ra">${o?`<div class="rt">Satışta: <b>${fmt(o.price)}</b> Gold${o.priv?' (özel)':''}</div><button class="sm" data-rc="${r.room}">İlanı kaldır</button>`:`<button class="sm" data-rs="${r.room}">Sat</button>`} <button class="sm" data-rg="${r.room}">Devret</button>${recSkin(r)}</div>`;
   if(own&&r.held===false)return`<div class="ra"><div class="rt" style="opacity:.65">Onur Tablosunda artık sende değil (satılamaz)</div></div>`;
   if(!own&&o)return`<div class="ra"><div class="rt">Satılık: <b>${fmt(o.price)}</b> Gold</div><button class="sm" data-rb="${r.room}" data-p="${o.price}">Satın al</button></div>`;return''};
 function recSell(room){modal(`<h3>FFA-${room} rekorunu sat</h3><p>Fiyat (Gold):</p><input id="rp" type="number" min="1" placeholder="Gold"><p>İsteğe bağlı: sadece bu oyuncuya sat (profil kodu):</p><input id="rt" placeholder="örn. 751"><br><button class="gb g" id="rok">İlana koy</button><div class="me" id="rme"></div>`);
@@ -147,8 +148,6 @@ function draw(){
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
   h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
-  if(d.own&&d.wrec&&!d.skins.length)h+=`<div class="box"><b>Dünya Rekoru Skini</b><div class="sn">Dünya rekoru sende. Skin koymak için önce <a href="/skinyukle">Skin Yükle</a> bölümünden bir skin yükle (onaylanınca burada seçebilirsin).</div></div>`;
-  if(d.own&&d.wrec&&d.skins.length)h+=`<div class="box"><b>Dünya Rekoru Skini</b><div class="sn">Dünya rekoru sende. Onur Tablosunun üstünde ve Rekor Alım Satımı sayfasında görünecek skin:</div><select id="rsk"><option value="">Oyundaki skinim</option>${d.skins.map(s=>`<option value="${s.id}"${s.id===d.rskin?' selected':''}>${esc(s.name)}</option>`).join('')}</select> <button class="sm" id="rskb">Kaydet</button><span id="rskm" class="bm k"></span></div>`;
   if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div>${recAct(r,d.own)}</div>`).join('')}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
@@ -167,7 +166,7 @@ async function load(){
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
   if(id==='mg'){manage=!manage;err='';draw();return}
-  if(id==='rskb'){const r=await api('/api/rec/skin',{token:tok,id:$('rsk').value});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{await load();const m=$('rskm');if(m)m.textContent=' Kaydedildi ✓'}return}
+  const rsb=e.target.closest('[data-rsb]');if(rsb){const room=rsb.dataset.rsb,sel=document.querySelector('[data-rsr="'+room+'"]');const r=await api('/api/rec/skin',{token:tok,room:+room,id:sel?sel.value:''});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{await load();const m=document.getElementById('rsm-'+room);if(m)m.textContent='Kaydedildi ✓'}return}
   const rs=e.target.closest('[data-rs]');if(rs){recSell(+rs.dataset.rs);return}
   const rg=e.target.closest('[data-rg]');if(rg){recGive(+rg.dataset.rg);return}
   const rc=e.target.closest('[data-rc]');if(rc){if(confirm('İlan kaldırılsın mı?')){await api('/api/rec/cancel',{token:tok,room:+rc.dataset.rc});load()}return}
