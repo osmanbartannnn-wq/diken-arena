@@ -774,7 +774,7 @@ function draw(){
     if(O.fx&&o.fx&&RC[o.fx.r]&&r*zz>14){const pu=1+.08*Math.sin(Date.now()/160);cx.save();cx.font=`${r*.3*pu}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(RC[o.fx.r][1],o.x-r*.7,o.y-r*.1);cx.fillText(RC[o.fx.r][1],o.x+r*.7,o.y-r*.1);cx.restore()}
     if(r*zz>22){cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';let y0=o.y;
       if(o.k&&!isU&&O.skin){cx.font=`${r*.7}px sans-serif`;cx.fillText(o.k,o.x,o.y-r*.2);y0=o.y+r*.38}
-      let fs=r*.3;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`;{const tw=cx.measureText(o.n||'').width;if(tw>r*1.7){fs*=r*1.7/tw;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`}}const L=[];if(O.name)L.push(o.n);if(O.score)L.push(String(Math.round(o.m)));
+      let fs=r*.3;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`;{const tw=cx.measureText(o.n||'').width;if(tw>r*1.7){fs*=r*1.7/tw;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`}}const L=[];if(O.name)L.push(o.n);if(O.score)L.push(String(Math.round(o.m)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'));
       if(im){cx.save();cx.strokeStyle='#000';cx.lineWidth=Math.max(2,r*.05);cx.lineJoin='round'}
       L.forEach((t,i)=>{const yy=y0+(i-(L.length-1)/2)*fs*1.15;if(im)cx.strokeText(t,o.x,yy);cx.fillText(t,o.x,yy)});if(im)cx.restore()}
     if(O.fx&&o.fx&&o.fx.h&&r*zz>14){cx.font=`${r*.9}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(o.fx.h,o.x,o.y-r*.95)}}

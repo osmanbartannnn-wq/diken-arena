@@ -408,7 +408,7 @@ function endRound(r) {
   const rank = []; for (const p of r.ps) if (p.alive) rank.push([p.name, Math.round(tot(p)), p.email ? pidOf(p.email) : undefined]);
   rank.sort((a, b) => b[1] - a[1]);
   if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
-  if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: Math.round(tt), r: r.n });   // galibiyet efekti
+  let ws = Math.round(tt);   // kazananın turu aldığı skor (rekor da bu tur kırıldıysa rekorla aynı sayı olur)
   { const h = hall(r.n);
     if (top && tt > START && recBeats(h, top, Math.round(tt))) { h.top = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; top.rs = Math.round(tt); h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
     if (h.fresh && h.top) {   // bu turda oda rekoru kırıldı: ana sayfada 2,3 dk göster + herkese duyur
@@ -416,8 +416,10 @@ function endRound(r) {
      
       save();
     }
+    if (top && h.fresh && h.top && ((top.email && h.top.email === top.email) || (!top.email && !h.top.email && h.top.name === top.name))) ws = Math.max(ws, h.top.score);   // kazanan aynı turda rekor kırdıysa kazanan skoru = rekor skoru
     h.fresh = false; }
-  if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
+  if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: ws, r: r.n });   // galibiyet efekti
+  if (top) { hall(r.n).win = { name: top.name, score: ws, skin: hskin(top), email: top.email || '' }; addWin(top, r.n, ws); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
     const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
     if (top.email && db.acc[top.email] && (humans >= PRIZE_MIN_PL || top.adm)) {   // yönetici tek başına bile ödül alır (deneme için)   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
       const pz = r.prize || ROOM_PRIZE; const pa = db.acc[top.email]; pa.bonus = (pa.bonus || 0) + pz; save();   // ödül BONUS Gold olarak yazılır; Sayfam'dan "Bonus goldları topla" ile Gold'a çevrilir
