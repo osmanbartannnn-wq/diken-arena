@@ -324,11 +324,11 @@ function menu(note){
   <div class="rc"><div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div>
   <div class="sl r">Sohbet için sol alttaki kutuya yaz ya da <b>Enter</b> tuşuna bas.</div></div></div>`;
   $('msg').style.display='flex';
-  if(inProf&&live){$('go').textContent='Kaydet ve Devam';$('go').onclick=profSave;$('rm').disabled=true}else{inProf=false;$('go').onclick=()=>join(false,false)}$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
+  if(inProf&&live){$('go').textContent='Kaydet ve Devam';$('go').onclick=profGo}else{inProf=false;$('go').onclick=()=>join(false,false)}$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
   $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
   $('sg').onclick=()=>go('/fotoskin');
   $('fsc').onchange=()=>$('fs').onclick();
-  $('rm').onchange=()=>{rd();bgw=false;bgWatch()};
+  $('rm').onchange=()=>{rd();bgw=false;if(inProf&&live)$('go').textContent=S.room!==S.last?'Odaya Geç':'Kaydet ve Devam';else bgWatch()};
   fitLw();recBanner();
   document.querySelectorAll('.sl [data-k]').forEach(b=>b.onclick=()=>{rd();panel(b.dataset.k)});
   document.querySelectorAll('[data-o]').forEach(c=>c.onchange=()=>{S.o[c.dataset.o]=c.checked?1:0;S.stats=!!S.o.info;saveS();applyStats()});
@@ -410,13 +410,13 @@ function connect(){
     const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=79){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}else bgWatch()};
   ws.onclose=()=>{if(banned)return;if(live||spec)resume={spec};live=false;rcn++;if(resume)ov('<h1>Yeniden bağlanıyor…</h1>');setTimeout(connect,Math.min(4000,400*rcn))};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.t==='init'){PZ=m.pz||0;me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=(m.admin||m.mod)?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c);cbSet(m.cb||'')}
+    if(m.t==='init'){PZ=m.pz||0;me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';actLay();$('ad').style.display=(m.admin||m.mod)?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c);cbSet(m.cb||'')}
     else if(m.t==='chat')chatAdd(m);
     else if(m.t==='chatx')chatAdd(m,1);
     else if(m.t==='cbs')cbSet(m.x||'');
     else if(m.t==='shout'){const d=document.createElement('div');d.className='m h';d.innerHTML='📣 <b>'+(m.a?'🛡 ':'')+esc(m.n)+(m.pid?' #'+m.pid:'')+':</b> '+esc(flt(m.x));$('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();setTimeout(()=>d.classList.add('f'),15000);$('cl').scrollTop=1e9}
     else if(m.t==='chatclr')$('cl').innerHTML='';
-    else if(m.t==='goldok'){$('gd').style.display=m.on?'block':'none';if(!m.on)hG.off()}
+    else if(m.t==='goldok'){$('gd').style.display=m.on?'block':'none';actLay();if(!m.on)hG.off()}
     else if(m.t==='ann'){const a=$('ann');a.textContent='📢 '+m.x;a.style.display='block';clearTimeout(annT);annT=setTimeout(()=>a.style.display='none',7000)}
     else if(m.t==='kick'){live=false;hE.off();hG.off();admClose();showMenu(m.x)}
     else if(m.t==='banned'){banned=true;live=false;admClose();ov('<h1>Banlandın</h1><p class="note">'+esc(m.x||'')+'</p>')}
@@ -711,6 +711,8 @@ async function nameShop(msg){
   $('nby').onclick=async()=>{const n=$('nb').value.trim();if(!n)return;const r=await api('/api/name/buy',{token:tok,name:n});nameShop(r.err?{t:r.err}:{ok:1,t:'"'+n+'" artık senin!'})};
   document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{S.name=b.dataset.n;saveS();if(live||spec)send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin});nameShop({ok:1,t:'İsim seçildi: '+S.name})})}
 function profClose(){inProf=false;hideMsg()}
+function profGo(){const old=S.last;rd();if(S.room!==old){profClose();join(false,false)}else profSave()}   // oyundayken oda seçilirse yeni odaya geçer
+function actLay(){const g=$('gd').style.display==='block';$('sp').style.gridRow=g?'':'1';$('ej').style.gridRow=g?'':'2'}   // Gold yoksa (GSZ-1) Böl ve Yem at düğmeleri yukarı kayar
 function profSave(){rd();send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin});profClose()}
 $('pfb').onclick=()=>{if(live||spec)profile()};
 addEventListener('keydown',e=>{if(!(live||spec))return;if(e.code==='Escape'&&inProf){profClose();return}if(e.code==='Tab'){const a=document.activeElement;if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))return;e.preventDefault();if(inProf)profClose();else profile()}});
@@ -759,7 +761,7 @@ function draw(){
   cx.restore();
   const tm=Math.round(t);best=Math.max(best,tm);
   if(++hn%12===0){
-    {const gv=snap.gb!=null&&snap.gb!==0?'block':'none';if($('gd').style.display!==gv){$('gd').style.display=gv;if(gv==='none')hG.off()}}   // bakiyesi olan (ya da sınırsız) herkes Gold basabilir; buton bakiyeye göre kendiliğinden açılır/kapanır
+    {const gv=snap.gb!=null&&snap.gb!==0?'block':'none';if($('gd').style.display!==gv){$('gd').style.display=gv;actLay();if(gv==='none')hG.off()}}   // bakiyesi olan (ya da sınırsız) herkes Gold basabilir; buton bakiyeye göre kendiliğinden açılır/kapanır
     $('top').innerHTML=`${RN(snap.r).toUpperCase()} [${mmss(snap.tm|0)}]`+(snap.w?`<small>${RN(snap.r)} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'')+(snap.zn?`<small style="color:#ffd23f">${snap.zn.brk?'⏳ Mola · sıradaki: '+esc(snap.zn.nx)+' · '+snap.zn.l+' sn':esc(snap.zn.n)+' · '+snap.zn.l+' sn'+(snap.zn.b?' · 💣 '+esc(snap.zn.bn)+' '+snap.zn.bl+' sn':'')}</small>`:'')+(snap.rc?`<small class="rec">${RN(snap.rc.r)} YENİ REKOR ${esc(snap.rc.n)} SKOR ${Number(snap.rc.s||0).toLocaleString('tr-TR')}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
     $('sk').innerHTML=`Skor: ${fmt(tm)}<br>Maks.: ${fmt(best)}<br>Parçalar: ${cnt}/25`;
