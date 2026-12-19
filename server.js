@@ -378,6 +378,12 @@ function recAct(t, act, b) {
   }
   if (!recHeld(room, t.e)) return { err: 'Bu odanın rekoru sende değil.' };
   if (act === 'cancel') { delete RM()[room]; save(); return { ok: 1 }; }
+  if (act === 'reset') {   // rekoru elinde tutan, isterse rekorunu sıfırlar: Onur Tablosu'ndan, profilinden ve Son Rekorlar listesinden silinir
+    const h = db.hall[room];
+    if (h && h.top) { const tp = h.top; db.recs = (db.recs || []).filter(x => !(x.room === room && x.name === tp.name && x.score === tp.score)); delete h.top; if (!h.win) delete db.hall[room]; }
+    if (t.a.recs) delete t.a.recs[room];
+    delete RM()[room]; save(); return { ok: 1 };
+  }
   const to = b.to ? emailByPid(String(b.to).trim()) : '';
   if (b.to && !to) return { err: 'Bu profil koduyla oyuncu bulunamadı.' };
   if (to === t.e) return { err: 'Rekoru kendine veremezsin.' };

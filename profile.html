@@ -174,7 +174,7 @@ function render(){document.body.classList.toggle('mv',!!view);
   $('v').innerHTML=bar()+'<p class="hidx">'+esc(hidErr)+'</p>'}
 const recSkin=r=>{const sk=(D&&D.skins)||[];return sk.length?`<div class="rsk">Rekor skini: <select data-rsr="${r.room}"><option value="">Oyundaki skinim</option>${sk.map(x=>`<option value="${x.id}"${x.id===r.rskin?' selected':''}>${esc(x.name)}</option>`).join('')}</select> <button class="sm" data-rsb="${r.room}">Kaydet</button> <span class="bm k" id="rsm-${r.room}"></span></div>`:`<div class="rsk">Rekorna skin koymak için <a href="/skinyukle" style="color:#9fc3ff">Skin Yükle</a></div>`};
 const recAct=(r,own)=>{const o=r.offer;
-  if(own&&r.held)return`<div class="ra">${o?`<div class="rt">Satışta: <b>${fmt(o.price)}</b> Gold${o.priv?' (özel)':''}</div><button class="sm" data-rc="${r.room}">İlanı kaldır</button>`:`<button class="sm" data-rs="${r.room}">Sat</button>`} <button class="sm" data-rg="${r.room}">Devret</button>${r.world?recSkin(r):''}</div>`;
+  if(own&&r.held)return`<div class="ra">${o?`<div class="rt">Satışta: <b>${fmt(o.price)}</b> Gold${o.priv?' (özel)':''}</div><button class="sm" data-rc="${r.room}">İlanı kaldır</button>`:`<button class="sm" data-rs="${r.room}">Sat</button>`} <button class="sm" data-rg="${r.room}">Devret</button> <button class="sm" data-rr="${r.room}" style="background:#b33;color:#fff">Rekoru sıfırla</button>${r.world?recSkin(r):''}</div>`;
   if(own&&r.held===false)return`<div class="ra"><div class="rt" style="opacity:.65">Onur Tablosunda artık sende değil (satılamaz)</div></div>`;
   if(!own&&o)return`<div class="ra"><div class="rt">Satılık: <b>${fmt(o.price)}</b> Gold</div><button class="sm" data-rb="${r.room}" data-p="${o.price}">Satın al</button></div>`;return''};
 function recHead(room,t,sub){const rc=(D&&D.recs||[]).find(x=>x.room===room);return`<div class="hd"><div class="tr">🏆</div><h3>FFA-${room} ${t}</h3>${rc?`<div class="sc">Rekor skoru <b>${fmt(rc.score)}</b></div>`:''}${sub?`<div style="margin-top:8px;font-size:12.5px;opacity:.85">${sub}</div>`:''}</div>`}
@@ -225,6 +225,7 @@ document.addEventListener('click',async e=>{   // modal (#ov) #v dışında oldu
   const rsb=e.target.closest('[data-rsb]');if(rsb){const room=rsb.dataset.rsb,sel=document.querySelector('[data-rsr="'+room+'"]');const r=await api('/api/rec/skin',{token:tok,room:+room,id:sel?sel.value:''});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{await load();const m=document.getElementById('rsm-'+room);if(m)m.textContent='Kaydedildi ✓'}return}
   const rs=e.target.closest('[data-rs]');if(rs){recSell(+rs.dataset.rs);return}
   const rg=e.target.closest('[data-rg]');if(rg){recGive(+rg.dataset.rg);return}
+  const rr=e.target.closest('[data-rr]');if(rr){const rm=+rr.dataset.rr;if(confirm('FFA-'+rm+' rekorun SİLİNECEK ve sıfırlanacak (satış ilanı varsa o da kalkar). Geri alınamaz. Emin misin?')){const r=await api('/api/rec/reset',{token:tok,room:rm});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else load()}return}
   const rc=e.target.closest('[data-rc]');if(rc){if(confirm('İlan kaldırılsın mı?')){await api('/api/rec/cancel',{token:tok,room:+rc.dataset.rc});load()}return}
   const rb=e.target.closest('[data-rb]');if(rb){recBuy(rb.dataset.rb,rb.dataset.p);return}
   const da=e.target.closest('[data-a]'),dc=e.target.closest('[data-c]'),dm=e.target.closest('[data-mdel]');
