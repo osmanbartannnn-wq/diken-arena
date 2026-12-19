@@ -973,7 +973,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && p === '/api/name/buy') {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     const nm = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 14);
-    if (nm.length < 2) return J({ err: 'İsim en az 2 harf olmalı.' });
+    if (nm.length < 1) return J({ err: 'İsim yaz.' });
     if (/^diken arena/i.test(nm)) return J({ err: 'Bu isim ayrılmış.' });
     const ow = nameOwner(nm);
     if (ow === t.e) return J({ err: 'Bu isim zaten senin.' });
