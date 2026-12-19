@@ -169,8 +169,9 @@ function draw(){
   if(d.own&&d.names.length)h+=`<div class="nbox"><b>Kayıtlı İsimler</b>${d.names.map(n=>{const f=(d.favs||[]).includes(n);return`<div class="nr"><span class="nn">${esc(n)}</span><button class="pb" data-dn="${esc(n)}">Sil</button><button class="pb" data-nup="${esc(n)}">^</button><button class="pb nf" data-nf="${esc(n)}" data-on="${f?0:1}">${f?'Favorilerden Çıkar':'Favorilere Ekle'}</button></div>`}).join('')}</div>`;
   if(d.own)h+=`<div class="nbuy"><input id="nbuy" maxlength="14" placeholder="İstediğin isim"> <button class="pb" id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}<div class="sn2">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div></div>`;
   if(d.own)h+=`<button class="pill" id="mg">Galibiyet gizleme / yönet</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> bonus gold. Tekrar göstermek ücretsiz.</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
-  h+=`<div class="cnt" id="skins">${fmt(d.n)} Galibiyet</div>`;
-  h+=`<div class="bars${manage?' mg':''}">${d.wins.length?d.wins.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small><small>${wdt(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
+  const vw=d.wins.filter(w=>!w.hid);   // gizlenenler sayfada görünmez, sadece yönet penceresinde
+  h+=`<div class="cnt" id="skins">${fmt(vw.length)} Galibiyet</div>`;
+  h+=`<div class="bars${manage?' mg':''}">${vw.length?vw.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small><small>${wdt(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
   $('v').innerHTML=h;
 }
 async function load(){
