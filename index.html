@@ -15,6 +15,8 @@ input{user-select:text;-webkit-user-select:text}
 .hud{position:fixed;pointer-events:none;font-weight:700;text-shadow:0 1px 3px #000}
 #top{top:calc(6px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;font-size:1.4rem;color:var(--gold);line-height:1.15}
 #top small{display:block;font-size:.75rem;color:#7dff7d}
+#top small.rec{width:fit-content;margin:4px auto 0;padding:3px 14px;border-radius:999px;font-weight:700;letter-spacing:.4px;color:#ffe08a;background:linear-gradient(90deg,rgba(255,196,0,.05),rgba(255,196,0,.22),rgba(255,196,0,.05));border:1px solid rgba(255,210,63,.45);text-shadow:0 0 8px rgba(255,200,0,.55);animation:recglow 1.6s ease-in-out infinite alternate}
+@keyframes recglow{from{box-shadow:0 0 0 rgba(255,200,0,0)}to{box-shadow:0 0 12px rgba(255,200,0,.45)}}
 #lb{top:calc(72px + env(safe-area-inset-top,0px));right:8px;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;text-align:center;font-size:.85rem;line-height:1.5;min-width:130px}
 #lb b{display:block;color:var(--gold)}#lb .me{color:var(--red)}
 #side{position:fixed;left:8px;top:calc(182px + env(safe-area-inset-top,0px));display:flex;gap:8px}
@@ -787,7 +789,7 @@ function draw(){
   cx.restore();
   const tm=Math.round(t);best=Math.max(best,tm);
   if(++hn%12===0){
-    $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>FFA-${snap.r} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'');
+    $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>FFA-${snap.r} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'')+(snap.rc?`<small class="rec">FFA-${snap.rc.r} YENİ REKOR ${esc(snap.rc.n)} SKOR ${Number(snap.rc.s||0).toLocaleString('tr-TR')}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
     $('sk').innerHTML=`Skor: ${fmt(tm)}<br>Maks.: ${fmt(best)}<br>Parçalar: ${cnt}/25`;
     {const mc=$('mm').getContext('2d');mc.clearRect(0,0,100,100);for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(!d)continue;const me2=en[0]===fid;mc.fillStyle=me2?'#fff':`hsl(${en[2]},65%,55%)`;const z=me2?3:2;mc.fillRect(d.x/W*100-z/2,d.y/W*100-z/2,z,z)}}

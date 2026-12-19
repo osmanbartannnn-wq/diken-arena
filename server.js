@@ -413,7 +413,7 @@ function endRound(r) {
     if (top && tt > START && recBeats(h, top, Math.round(tt))) { h.top = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; top.rs = Math.round(tt); h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
     if (h.fresh && h.top) {   // bu turda oda rekoru kırıldı: ana sayfada 2,3 dk göster + herkese duyur
       db.recs = db.recs || []; db.recs.unshift({ room: r.n, name: h.top.name, score: h.top.score, at: Date.now() }); db.recs.length = Math.min(db.recs.length, 20);
-      const sa = JSON.stringify({ t: 'ann', x: '🏆 FFA-' + r.n + ' REKOR! ' + h.top.name + ' — ' + h.top.score }); for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) snd(q.ws, sa);
+     
       save();
     }
     h.fresh = false; }
@@ -633,7 +633,7 @@ function snapshots(r, all, now) {
     w.lb = arr.map(a => [a[0].id, a[0].name, (a[0].fx && a[0].fx.lbc) || 0, (a[0].fx && a[0].fx.lbf) || 0]); w.lead = arr[0] ? arr[0][0] : null;
   }
   if (r.ps.size > 4 && (w.tk & 1)) return;   // kalabalık odada her 2 tickte bir gönder: CPU ve bant genişliği yarıya iner
-  const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null; let n = 0, sp = 0; for (const q of r.ps) q.spec ? sp++ : n++;
+  const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null, lr = db.recs && db.recs[0], rc = lr && Date.now() - lr.at < 20000 ? { r: lr.room, n: lr.name, s: lr.score } : undefined; let n = 0, sp = 0; for (const q of r.ps) q.spec ? sp++ : n++;
   for (const p of r.ps) {
     const src = p.alive ? p : (p.spec && w.lead && w.lead.alive ? w.lead : null);
     if (!src && !p.spec) continue;
@@ -651,7 +651,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, sp, pz: r.prize || ROOM_PRIZE, pw: r.endsAt - Date.now() <= PRIZE_WINDOW * 1000 ? Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)) : -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, pw: r.endsAt - Date.now() <= PRIZE_WINDOW * 1000 ? Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)) : -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
