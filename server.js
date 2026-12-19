@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
-const SWIRL = process.env.SWIRL !== undefined && process.env.SWIRL !== "" ? +process.env.SWIRL : 0.5;   // bölününce parçaların kısa süreli dönme hızı (rad/sn, hızla söner); 0 = kapalı
+const SWIRL = process.env.SWIRL !== undefined && process.env.SWIRL !== "" ? +process.env.SWIRL : 0;   // bölününce parçaların kısa süreli dönme hızı (rad/sn, hızla söner); 0 = kapalı
 const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
 const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.998;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
@@ -412,7 +412,7 @@ function tickRoom(r) {
       else if (c.m > START) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
-      const sp = Math.min(Math.pow(c.m, -.2) * 620, d / DT);   // Agar: imlece varana kadar tam hız (eski geniş yavaşlama bölgesi parçaları durduruyordu)
+      const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
       c.vx *= .88; c.vy *= .88;
     }
