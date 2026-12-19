@@ -267,7 +267,7 @@ function menu(note){
   <div class="rc"><div class="sl r"><b>Nasıl oynanır?</b>Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.<a data-k="mkt">💎 Pazara git</a></div>
   <div class="sl r">Sohbet için sol alttaki kutuya yaz ya da <b>Enter</b> tuşuna bas.</div></div></div>`;
   $('msg').style.display='flex';
-  if(inProf&&(live||spec)){$('go').textContent='Kaydet ve Devam';$('go').onclick=profSave;$('rm').disabled=true}else{inProf=false;$('go').onclick=()=>join(false,false)}$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
+  if(inProf&&live){$('go').textContent='Kaydet ve Devam';$('go').onclick=profSave;$('rm').disabled=true}else{inProf=false;$('go').onclick=()=>join(false,false)}$('wt').onclick=()=>join(true,false);$('rp').onclick=()=>join(false,true);
   $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch{}};
   $('sg').onclick=gallery;
   $('fsc').onchange=()=>$('fs').onclick();
