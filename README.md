@@ -95,3 +95,9 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - Bu odada skorlar **rekora, Onur Tablosuna, galibiyete ve ödüle yazılmaz.**
 - Modlar ve süreler: `server.js` içinde `FM` ve `funMode`.
 - GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `README.md`.
+
+## v3.1 — ⚔ GSZ-1 (son oda)
+- Oda listesinin en altında **GSZ-1** odası var: normal FFA gibi **yem, diken ve yem fırlatma var**; farkı **Gold basma yok** ve **bot yok** (saf oyuncu savaşı).
+- Tur (60 dk) sonunda en büyük olan, başladığından daha büyükse **normal galibiyet** alır (profil, Onur Tablosu, sıralama ve ödül aynen işler; profilde `GSZ-1` yazar).
+- Ayarlar: `server.js` içinde `GSZ_ROOM` ve `r.gsz` kontrolleri.
+- GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `halloffame.html`, `profile.html`, `README.md`.

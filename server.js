@@ -4,7 +4,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
 const SWIRL = process.env.SWIRL !== undefined && process.env.SWIRL !== "" ? +process.env.SWIRL : 0;   // bölününce parçaların kısa süreli dönme hızı (rad/sn, hızla söner); 0 = kapalı
-const W = 16000, NR = 78, FUN_ROOM = 78, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
+const W = 16000, NR = 79, FUN_ROOM = 78, GSZ_ROOM = 79, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
 const SPEEDK = +process.env.SPEED || 1;   // hücre hız çarpanı (Render ortam değişkeni SPEED; boşsa 1)
 const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.998;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
@@ -302,7 +302,7 @@ const rooms = [null];
 // Oda süreleri kademeli: FFA-77 saat başından ~47 sn sonra, FFA-76 ~94 sn sonra ... FFA-1 saat başında biter; sonra hep 60 dk'lık turlarla devam eder.
 // Onur Tablosunda süre FFA-1'den FFA-77'ye doğru çok kalandan az kalana AZALIR (altta az, üstte çok).
 const nextEnd = (n, from) => { const ph = Math.round((NR - n + 1) * ROUND / NR) % ROUND; let t = from - (from % ROUND) + ph; if (t < from) t += ROUND; return t; };
-for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: nextEnd(n, Date.now() + 1000), ps: new Set(), chat: [], world: null, fun: n === FUN_ROOM });
+for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: nextEnd(n, Date.now() + 1000), ps: new Set(), chat: [], world: null, fun: n === FUN_ROOM, gsz: n === GSZ_ROOM });
 const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
 function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
 const vipGold = p => !!(p.adm || p.goldT || (p.email && db.golds.includes(p.email)));   // sınırsız ve bedava
@@ -548,6 +548,7 @@ function tickRoom(r) {
   if (now >= r.endsAt) endRound(r);
   const base = db.botN == null ? BOTS : db.botN; let want = Math.max(0, Math.min(base - (r.n % 2 ? 0 : 1), 12 - r.ps.size));   // tek odalara 'base', çift odalara 'base-1' bot (4 ise 4/3)
   if (r.fun) want = Math.max(0, Math.min(6, 12 - r.ps.size));   // Kaos Arenası hiç ıssız kalmasın
+  if (r.gsz) want = 0;   // GSZ-1: bot yok, saf oyuncu savaşı
   while (w.bots.length < want) mkBot(r);
   while (w.bots.length > want) w.bots.pop();
   for (const b of w.bots) if (!b.alive && now >= b.wake) spawn(b);
@@ -558,7 +559,7 @@ function tickRoom(r) {
 
   // hareket, gold, çürüme
   for (const p of all) {
-    let gold = !p.isBot && now - p.goldAt < 350, gf = GOLD_GROW;
+    let gold = !p.isBot && !r.gsz && now - p.goldAt < 350, gf = GOLD_GROW;
     if (gold && vipGold(p)) p.gs = (p.gs || 0) + GOLD_COST;   // admin/VIP bedava basar ama Son Rekorlar'daki "Harcanan Gold" için yine de sayılır
     if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer
       if (!p.email || goldBal(p.email) < GOLD_COST) gold = false;
@@ -696,7 +697,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, zn: r.zn, pw: -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, zn: r.zn, pw: -1, gb: r.gsz ? undefined : vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
@@ -777,6 +778,7 @@ function join(ws, m) {
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, mod: !!p.mod, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20), cb: cbTxtOf(p) });
+  if (r.gsz) snd(ws, { t: 'chatx', x: '⚔ GSZ-1: Gold basma yok, bot yok. Yem ve dikenle büyü, rakiplerini ye! Turu en büyük bitiren galibiyet kazanır.' });
   if (r.fun) snd(ws, { t: 'chatx', x: '🌋 Kaos Arenası! Mini oyunlar sırayla döner: Kral Tepesi, Bomba Avı, Daralan Halka. Buradaki skorlar rekora yazılmaz, rahatça eğlen!' });
 }
 

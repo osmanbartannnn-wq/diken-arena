@@ -47,7 +47,8 @@ h1{margin:0;font:700 34px Georgia,"Times New Roman",serif;letter-spacing:.5px;co
 <div class="hd"><div>Oda</div><div>Son Kazanan</div><div>Rekor</div><div>Süre</div></div>
 <div id="tb"><div class="em">Yükleniyor…</div></div>
 </div>
-<script src="/galskin.js"></script>
+<script src="/galskin.js">
+const RN=n=>n===79?'GSZ-1':n===78?'Kaos Arenası':'FFA-'+n;</script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
 const mmss=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
@@ -57,12 +58,12 @@ const av=(s,cls)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s),g=gimg(s);
 async function load(){
   let d;try{d=await (await fetch('/api/hall')).json()}catch{return}
   const b=d.best;
-  $('bs').innerHTML=b?`<div class="bs"><small>Genel Rekor</small><b>${fmt(b.score)}</b><div class="who">${lk(b,esc(b.name))} <span>· FFA-${b.room}</span></div>${av(b.skin,'big')}</div>`:'<div class="em">Henüz rekor yok</div>';
+  $('bs').innerHTML=b?`<div class="bs"><small>Genel Rekor</small><b>${fmt(b.score)}</b><div class="who">${lk(b,esc(b.name))} <span>· ${RN(b.room)}</span></div>${av(b.skin,'big')}</div>`:'<div class="em">Henüz rekor yok</div>';
   $('tb').innerHTML=(d.rows||[]).map(r=>{
     const has=r.w||r.t;
     const win=r.w?`<div class="nm">${lk(r.w,esc(r.w.name))}</div><div class="sc">${fmt(r.w.score)}</div>`:'<span class="dash">—</span>';
     const rec=r.t?`<div class="pl">${av(r.t.skin)}<div class="c"><div class="nm">${lk(r.t,esc(r.t.name))}</div><div class="sc">${fmt(r.t.score)}</div></div></div>`:'<span class="dash">—</span>';
-    return`<div class="row${has?'':' e'}${r.c?' on':''}"><div class="rm">FFA-${r.n}<a href="/?watch=${r.n}">İzle</a></div><div class="c">${win}</div><div class="c">${rec}</div><div class="tm">${r.l==null?'-':mmss(r.l)}</div></div>`}).join('')||'<div class="em">Kayıt yok.</div>';
+    return`<div class="row${has?'':' e'}${r.c?' on':''}"><div class="rm">${RN(r.n)}<a href="/?watch=${r.n}">İzle</a></div><div class="c">${win}</div><div class="c">${rec}</div><div class="tm">${r.l==null?'-':mmss(r.l)}</div></div>`}).join('')||'<div class="em">Kayıt yok.</div>';
 }
 load();setInterval(load,5000);
 </script>
