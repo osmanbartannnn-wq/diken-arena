@@ -1350,7 +1350,7 @@ const server = http.createServer(async (req, res) => {
     const w = worldRec(), wa = w && w.email && db.acc[w.email];   // dünya rekoru + sahibinin seçtiği skin herkese görünür
     return J({ offers: out.sort((a, b) => a.price - b.price), world: w ? { room: w.room, score: w.score, name: w.name, pid: w.email ? pidOf(w.email) : pidByName(w.name), skin: w.rskin || (wa && wa.rskin) || w.skin || '' } : null, hist: (db.recsales || []).filter(x => x.price > 0).slice(0, 30) });
   }
-  if (req.method === 'POST' && /^\/api\/rec\/(sell|give|cancel|buy|skin)$/.test(p)) {
+  if (req.method === 'POST' && /^\/api\/rec\/(sell|give|cancel|buy|skin|reset)$/.test(p)) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     return J(recAct(t, p.slice(9), b));
   }
