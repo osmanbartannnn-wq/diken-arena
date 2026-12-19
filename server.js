@@ -5,6 +5,7 @@ const { WebSocketServer } = require('ws');
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
 const SWIRL = process.env.SWIRL !== undefined && process.env.SWIRL !== "" ? +process.env.SWIRL : 0;   // bölününce parçaların kısa süreli dönme hızı (rad/sn, hızla söner); 0 = kapalı
 const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
+const SPEEDK = +process.env.SPEED || 1;   // hücre hız çarpanı (Render ortam değişkeni SPEED; boşsa 1)
 const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.998;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
 const ROOM_PRIZE = +process.env.ROOM_PRIZE || 25000000, PRIZE_MIN_PL = 2;   // tur kazananına Gold ödülü; ödül için turun sonunda odada en az PRIZE_MIN_PL gerçek oyuncu hayatta olmalı (tek başına sömürmeyi önler)
@@ -548,7 +549,7 @@ function tickRoom(r) {
       else if (c.m > START) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
-      const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .25 + 30));
+      const sp = Math.pow(c.m, -.2) * 620 * SPEEDK * Math.min(1, d / (R(c.m) * .25 + 30));
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
       { const vd = c.vd || .88; c.vx *= vd; c.vy *= vd; if (c.vd && hy(c.vx, c.vy) < 20) c.vd = 0; }
     }
@@ -654,7 +655,7 @@ function snapshots(r, all, now) {
     let sx = 0, sy = 0, T = 0;
     if (src) for (const c of src.cells) { sx += c.x * c.m; sy += c.y * c.m; T += c.m; }
     if (T) { sx /= T; sy /= T; } else { sx = W / 2; sy = W / 2; }
-    const V = Math.min(W, Math.max(1400, 12 * R(T || START))), x0 = sx - V, x1 = sx + V, y0 = sy - V, y1 = sy + V;
+    const V = Math.min(W, Math.max(1400, 12 * R(T || START))), Vx = p.vw ? Math.min(W, p.vw * 1.25 + 300) : V, Vy = p.vh ? Math.min(W, p.vh * 1.25 + 300) : V, x0 = sx - Vx, x1 = sx + Vx, y0 = sy - Vy, y1 = sy + Vy;
     const mm = [];
     if (p.alive) { const m0 = cen.get(p); if (m0) mm.push([m0[0], m0[1], 1]); const tn = (p.team || '').toLowerCase();
       if (tn) for (const q of all) { if (q === p || !q.alive || (q.team || '').toLowerCase() !== tn) continue; const m1 = cen.get(q); if (m1) mm.push([m1[0], m1[1], 0]); } }
@@ -1002,7 +1003,8 @@ function onMsg(ws, m) {
   if (m.t === 'join') return join(ws, m);
   const p = ws.p; if (!p) return;
   switch (m.t) {
-    case 'in': if (p.alive) { p.tx = clamp(+m.x || 0, 0, W); p.ty = clamp(+m.y || 0, 0, W); } break;
+    case 'in': if (m.vw > 0 && m.vh > 0) { p.vw = Math.min(W, Math.max(600, +m.vw || 0)); p.vh = Math.min(W, Math.max(600, +m.vh || 0)); }   // istemcinin gerçek görüş alanı: sadece ekrandaki şeyler gönderilir (kasmayı azaltır)
+      if (p.alive) { p.tx = clamp(+m.x || 0, 0, W); p.ty = clamp(+m.y || 0, 0, W); } break;
     case 'split': if (p.alive) split(p, typeof m.x === 'number' ? m.x : undefined, typeof m.y === 'number' ? m.y : undefined); break;
     case 'ej': if (p.alive && m.on) eject(p); break;
     case 'gold': if (p.alive && isGold(p)) p.goldAt = m.on ? Date.now() : 0; break;   // parmak çekilince anında durur   // basılı tutma sinyali 350ms içinde yenilenmezse büyüme durur
