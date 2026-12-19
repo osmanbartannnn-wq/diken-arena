@@ -1348,6 +1348,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && (p === '/api/skin/upload' || p === '/api/skin/del')) {
     const b = await readBody(req, 700000), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     if (p === '/api/skin/del') { const s = db.skins[b.id]; if (s && s.email === t.e) skinRemove(s.id); return J({ ok: 1 }); }
+    if (t.e !== ADMIN_EMAIL) return J({ err: 'Skin yüklemeyi sadece yönetici yapabilir.' });   // oyuncular skin yükleyemez; herkese açık skinler /fotoskin üzerinden
     return J(skinUpload(t, b));
   }
   if (p === '/api/ranking') {
