@@ -7,49 +7,47 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#c4c4c4;color:#222;font:15px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
-.back{display:block;text-align:left;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;color:#fff;background:#3a6ea5;text-decoration:none;font-weight:600}
-.w{background:#effeff;max-width:760px;margin:8px auto;padding:10px 4px 14px}
-.note{font-size:13px;color:#444;margin:2px 8px 10px}
-#g{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 2px;min-height:60px}
-#g div{position:relative;min-width:0}
-#g small{display:block;font-size:13px;line-height:1.2;height:32px;overflow:hidden;word-break:break-word;color:#333;cursor:pointer}
-#g img{width:calc(100% - 4px);max-width:150px;aspect-ratio:1;height:auto;border-radius:50%;object-fit:cover;background:#fff;cursor:pointer}
-#g .x{position:absolute;top:30px;right:4px;background:#c0261b;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px;display:none;cursor:pointer}
+.back{display:block;text-align:left;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;color:#3a6ea5;text-decoration:none;font-weight:600;font-size:14px}
+.w{background:#effeff;margin:8px 6px 0;padding:4px 0 10px;border-radius:4px}
+#g{display:grid;grid-template-columns:repeat(5,1fr);max-width:880px;margin:0 auto;row-gap:2px}
+#g div{position:relative;min-width:0;padding-bottom:14px}
+#g small{display:block;font-size:11px;line-height:1.2;height:20px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#333;cursor:pointer;padding:0 2px}
+#g img{display:block;width:90%;max-width:158px;aspect-ratio:1;height:auto;object-fit:contain;margin:2px auto 0;cursor:pointer}
+#g .x{position:absolute;top:24px;right:6%;background:#c0261b;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px;display:none;cursor:pointer}
 body.adm #g .x{display:block}
-#az{margin:10px 0 6px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
-#az span{border:1px dotted #3a5a8a;color:#3a5a8a;font-size:11px;padding:0 3px;cursor:pointer;min-width:15px}
+#az{margin:4px 0 6px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px;padding:0 6px}
+#az span{border:1px dotted #3a5a8a;color:#3a5a8a;font-size:11px;line-height:14px;padding:0 3px;cursor:pointer;min-width:15px}
 #az span.on{background:#3a6ea5;color:#fff}
-#pg{display:flex;justify-content:center;gap:10px;margin-top:6px}
-#pg b{width:38px;height:38px;border:2px solid #000;border-radius:50%;line-height:32px;font-size:22px;font-weight:400;cursor:pointer;background:#fff}
+#pg{display:flex;justify-content:center;gap:10px;margin-top:4px}
+#pg b{width:38px;height:38px;border:1.5px solid #000;border-radius:50%;line-height:33px;font-size:22px;font-weight:400;cursor:pointer}
 #pg b.off{opacity:.3;cursor:default}
-#q{width:100%;max-width:240px;padding:7px;border:1px solid #bbb;border-radius:6px;font-size:14px;text-align:center;margin-bottom:6px}
-#ad{display:none;background:#fff;border:1px dashed #888;border-radius:8px;padding:10px;margin:8px auto 12px;max-width:420px}
+#ad{display:none;background:#fff;border:1px dashed #888;border-radius:8px;padding:10px;margin:8px auto;max-width:420px}
 body.adm #ad{display:block}
 #ad input[type=text]{width:100%;max-width:240px;padding:7px;border:1px solid #bbb;border-radius:6px;text-align:center}
 button{padding:7px 16px;border:1px solid #888;border-radius:5px;background:#eee;font-size:15px;cursor:pointer}
 button:disabled{opacity:.5}
-#pv{width:100px;height:100px;border-radius:50%;object-fit:cover;display:none;margin:8px auto;border:2px solid #ccc}
+#pv{width:100px;height:100px;object-fit:contain;display:none;margin:8px auto;border:1px solid #ccc}
 .ok{color:#0a7a2f}.er{color:#c0261b}
-#msg{min-height:20px;margin:4px 0;font-size:13px}
+#msg{min-height:20px;margin:6px 8px;font-size:13px}
+.hint{font-size:12px;color:#444;margin:4px 8px 20px}
 </style>
 </head>
 <body>
 <a class="back" href="/" onclick="if(window.opener){window.close();return false}">← Oyuna dön</a>
+<div id="ad">
+  <b>Yönetici: yeni skin ekle</b>
+  <div style="margin:8px 0"><input type="text" id="un" maxlength="16" placeholder="Skin adı"></div>
+  <div style="margin:8px 0"><input type="file" id="uf" accept="image/*" multiple></div>
+  <img id="pv" alt="">
+  <button id="ub">Yükle</button>
+</div>
 <div class="w">
-  <div id="ad">
-    <b>Yönetici: yeni skin ekle</b>
-    <div style="margin:8px 0"><input type="text" id="un" maxlength="16" placeholder="Skin adı"></div>
-    <div style="margin:8px 0"><input type="file" id="uf" accept="image/*" multiple></div>
-    <img id="pv" alt="">
-    <button id="ub">Yükle</button>
-  </div>
-  <p class="note">Beğendiğin skinin adını oyunda <b>Skin</b> alanına yaz. Ada dokununca kopyalanır.</p>
-  <input type="text" id="q" placeholder="Ara…" autocapitalize="off">
-  <div id="msg"></div>
   <div id="g"></div>
   <div id="az"></div>
   <div id="pg"><b id="pp">←</b><b id="pn">→</b></div>
 </div>
+<div id="msg"></div>
+<p class="hint">Skin adına veya resmine dokununca ad kopyalanır. Oyunda Skin alanına yazarak kullan.</p>
 <script>
 const $=id=>document.getElementById(id);
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}}};
@@ -60,8 +58,8 @@ const say=(t,ok)=>{$('msg').textContent=t;$('msg').className=ok?'ok':'er'};
 const PER=15,LET='*abcdefghijklmnopqrstuvwxyz'.split('');
 let list=[],files=[],page=0,let_='';
 const first=n=>{const c=(n||'').toLowerCase().replace(/^[^a-z0-9ğüşıöç]+/,'')[0]||'*';return /[a-z]/.test(c)?c:'*'};
-function filt(){const k=$('q').value.trim().toLowerCase();
-  return list.filter(x=>(!k||x.name.toLowerCase().includes(k))&&(!let_||first(x.name)===let_)).sort((a,b)=>a.name.localeCompare(b.name,'tr'))}
+function filt(){
+  return list.filter(x=>!let_||first(x.name)===let_).sort((a,b)=>a.name.localeCompare(b.name,'tr'))}
 function draw(){
   const l=filt(),pages=Math.max(1,Math.ceil(l.length/PER));if(page>=pages)page=pages-1;
   const v=l.slice(page*PER,page*PER+PER);
@@ -70,7 +68,6 @@ function draw(){
   $('pp').className=page?'':'off';$('pn').className=page<pages-1?'':'off';
 }
 async function load(){const r=await api('/api/skin/pub');list=r.skins||[];draw()}
-$('q').oninput=()=>{page=0;draw()};
 $('az').onclick=e=>{const s=e.target.closest('[data-l]');if(!s)return;let_=let_===s.dataset.l?'':s.dataset.l;page=0;draw()};
 $('pp').onclick=()=>{if(page>0){page--;draw()}};
 $('pn').onclick=()=>{page++;draw()};
@@ -85,8 +82,13 @@ $('uf').onchange=()=>{files=[...$('uf').files];$('pv').style.display='none';if(!
   if(files.length===1){const u=URL.createObjectURL(files[0]);$('pv').src=u;$('pv').style.display='block';if(!$('un').value.trim())$('un').value=files[0].name.replace(/\.[^.]+$/,'').toLowerCase().slice(0,16)}
   else $('un').value=''};
 const toData=f=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{URL.revokeObjectURL(u);
-  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),m=Math.min(im.naturalWidth,im.naturalHeight);
-  g.imageSmoothingQuality='high';g.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,512,512);ok(c.toDataURL('image/jpeg',.92))};im.onerror=no;im.src=u});
+  const W=im.naturalWidth,H=im.naturalHeight,sc=Math.min(512/W,512/H),w=Math.round(W*sc),h=Math.round(H*sc);
+  const mk=(bg)=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+    if(bg){g.fillStyle=bg;g.fillRect(0,0,512,512)}g.drawImage(im,(512-w)/2,(512-h)/2,w,h);return c};   // resim kırpılmaz, tamamı görünür (kenarlar şeffaf kalır)
+  const fit=d=>d.length*0.75<390000;
+  let d=mk().toDataURL('image/png');
+  if(!fit(d)){const w2=mk().toDataURL('image/webp',.9);if(w2.startsWith('data:image/webp')&&fit(w2))d=w2;else{d=mk('#fff').toDataURL('image/jpeg',.9);if(!fit(d))d=mk('#fff').toDataURL('image/jpeg',.7)}}
+  ok(d)};im.onerror=no;im.src=u});
 $('ub').onclick=async()=>{
   if(!files.length){say('Önce fotoğraf seç.');return}
   $('ub').disabled=true;let n=0,err='';
