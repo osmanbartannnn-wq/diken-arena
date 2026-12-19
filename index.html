@@ -251,7 +251,7 @@ function menu(note){
   else if(mode==='rs')au=`<p class="ok">Kod gönderildi: <b>${esc(pendMail)}</b> (spam klasörüne de bak)</p><label><span>Kod</span><input id="cd" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label><label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label><label><span></span><button id="ab">Şifreyi Yenile</button></label>`;
   else au=`<label><span>Eposta</span><input id="em" type="email" autocomplete="email" autocapitalize="off"></label><label><span>Parola</span><input id="pw" type="password" autocomplete="${mode==='reg'?'new-password':'current-password'}"></label>${mode==='pw'?'<label><span>Yeni</span><input id="np" type="password" autocomplete="new-password"></label>':''}<label><span></span><button id="ab">${btn[mode]}</button></label>`;
   const O=S.o,ck=(k,t)=>`<label class="ck"><input type="checkbox" data-o="${k}"${O[k]?' checked':''}>${t}</label>`;
-  const LK=[['hall','Onur Tablosu'],['rank','Sıralama'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara'],['mkt','💎 Diken Pazarı']];
+  const LK=[['hall','Onur Tablosu'],['rank','Sıralama'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['recm','Rekor Alım Satımı'],['how','Nasıl Oynanır'],['srch','İsim Ara'],['mkt','💎 Diken Pazarı']];
   document.body.classList.add('menu');
   const lc=`<div class="lc"><div class="sl l">${LK.map(a=>`<a data-k="${a[0]}">${a[1]}</a>`).join('')}</div>
   <div class="sl l">${acc?`<a id="pf">Sayfam</a><a id="lo">Çıkış Yap</a>`:`<a id="l1">${mode==='reg'?'Giriş Yap':'Kayıt Ol'}</a>`}<a id="l2">Şifre Değiştir</a>${acc?'':'<a id="l3">Şifremi Unuttum</a>'}</div></div>`;
@@ -409,13 +409,13 @@ async function stats(){try{return await (await fetch('/api/stats')).json()}catch
 const tbl=(rows,empty)=>rows.length?'<table>'+rows.join('')+'</table>':`<p>${empty}</p>`;
 function closeMenu(){if(live||spec)hideMsg();else menu()}
 function mainMenu(){
-  ov('<h1>Menü</h1><div class="sub">'+[['prof','👤 İsim / Skin Değiştir'],['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['rank','Sıralama'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['how','Nasıl Oynanır'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
+  ov('<h1>Menü</h1><div class="sub">'+[['prof','👤 İsim / Skin Değiştir'],['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['rank','Sıralama'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['recm','Rekor Alım Satımı'],['how','Nasıl Oynanır'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
   document.querySelectorAll('.sub [data-k]').forEach(b=>b.onclick=()=>panel(b.dataset.k));$('cl2').onclick=closeMenu}
 const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small></td>`:'<td>-</td>';
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
 async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k==='name'){nameShop();return}if(k==='mkt'){market();return}
   if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};return}
-  if(k==='hall'||k==='rank'||k==='best'||k==='clan'||k==='rec'){go(k==='hall'?'/halloffame':k==='rank'?'/siralama':k==='best'?'/bestplayers':k==='clan'?'/bestclans':'/lastrecords');return}
+  if(k==='hall'||k==='rank'||k==='best'||k==='clan'||k==='rec'||k==='recm'){go(k==='recm'?'/rekorpazari':k==='hall'?'/halloffame':k==='rank'?'/siralama':k==='best'?'/bestplayers':k==='clan'?'/bestclans':'/lastrecords');return}
   let b='',wide=false;
   if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
   else{

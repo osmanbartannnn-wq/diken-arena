@@ -2,32 +2,73 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Rekor Satışı</title>
+<title>Rekor Alım Satımı</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;min-height:100vh;color:#fff;font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 80% 8%,#c02a9a55 0,transparent 45%),linear-gradient(170deg,#16104a 0,#3b1585 55%,#7a1f86 100%) fixed}
-.back{display:inline-block;margin:calc(10px + env(safe-area-inset-top,0px)) 0 0 12px;color:#fff;text-decoration:none;background:#0006;border:1px solid #fff3;border-radius:999px;padding:7px 14px;font-weight:600}
-.w{max-width:560px;margin:0 auto;padding:6px 12px 40px}h1{text-align:center;font:700 32px Georgia,serif;margin:14px 0 4px}.sub{text-align:center;color:#d9d2ff;margin:0 0 16px}
-.c{background:#000c;border:1px solid #c0392b;box-shadow:0 0 12px #c0392b44;padding:14px;margin-bottom:12px;text-align:center}
-.c .t{font-size:2.2rem;line-height:1}.c .r{color:#e8523f;margin:4px 0}.c .s{font-size:1.7rem;color:#e8523f;font-variant-numeric:tabular-nums}.c .p{margin:8px 0;font-size:1.1rem}.c .p b{color:#ffe94a}
-.c a{color:#9fc3ff}button{background:#2f6fdc;color:#fff;border:0;border-radius:8px;padding:9px 18px;font:600 14px inherit;cursor:pointer}button.g{background:#444}
-.em{text-align:center;color:#d9d2ff;padding:30px}.me{color:#ff8a8a;margin-top:6px}.ok{color:#7dff7d}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#222;font:16px/1.3 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+.back{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top,0px));color:#3a6ea5;text-decoration:none;font-weight:600}
+h1{margin:0;padding:calc(34px + env(safe-area-inset-top,0px)) 0 30px;font-size:22px;font-weight:500;text-align:center;color:#000}
+.tw{width:min(96vw,820px);margin:0 auto 30px;overflow-x:auto}
+table{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;min-width:520px}
+th{font-weight:400;font-size:14px;color:#222;text-align:left;padding:4px 6px;height:34px}
+td{height:48px;padding:4px 8px;vertical-align:middle;font-size:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+td.i{background:#795548;color:#f1d9cf;text-align:center;width:6%}
+td.s{background:#0000ff;color:#fff;width:15%;font-variant-numeric:tabular-nums}
+td.n{background:#0000ff;color:#000;width:auto}
+td.n a{color:#fff;text-decoration:none}
+td.n .av{display:inline-block;width:30px;height:30px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:8px;background:#1d1a52}
+td.n .av img{width:100%;height:100%;object-fit:cover;display:block}
+td.t{background:#795548;color:#fff;width:13%;text-align:center}
+td.p{background:#795548;color:#ffe94a;width:17%;font-variant-numeric:tabular-nums}
+td.a{background:#795548;width:16%;text-align:center}
+td.a button{background:#f4f4f4;color:#222;border:1px solid #888;border-radius:3px;padding:5px 8px;font:13px inherit;cursor:pointer}
+td.em{background:#0000ff;color:#000;opacity:.9}
+.msg{text-align:center;padding:8px;font-size:14px}.msg.me{color:#c0392b}.msg.ok{color:#2e7d32}
+.wr{text-align:center;margin:0 auto 22px;font-size:16px}.wr b{display:block;font-size:24px}.wr a{color:#3a6ea5}
+.wr .av{display:inline-block;width:min(46vw,170px);height:min(46vw,170px);border-radius:50%;overflow:hidden;background:#1d1a52;margin-top:8px}.wr .av img{width:100%;height:100%;object-fit:cover;display:block}
+h2{font-size:18px;font-weight:500;text-align:center;margin:26px 0 12px;color:#000}
+td.h{background:#795548;color:#fff;text-align:center}td.hn{background:#0000ff;color:#fff}td.hn a{color:#fff;text-decoration:none}td.hp{background:#795548;color:#ffe94a;text-align:center}
+.foot{text-align:center;color:#777;font-size:13px;padding:0 12px 24px}
 </style>
 </head>
 <body>
 <a class="back" href="/" onclick="if(window.opener){window.close();return false}">← Oyuna dön</a>
-<div class="w"><h1>🏆 Rekor Satışı</h1><p class="sub">Satıştaki oda rekorları. Rekoru kendi sayfandan (Sayfam) satışa koyabilirsin.</p><div id="ls"><div class="em">Yükleniyor…</div></div></div>
+<h1>Rekor Alım Satımı</h1>
+<div id="wr" class="wr"></div>
+<div id="mg" class="msg"></div>
+<div class="tw"><table>
+<colgroup><col style="width:6%"><col style="width:15%"><col><col style="width:13%"><col style="width:17%"><col style="width:16%"></colgroup>
+<thead><tr><th></th><th>Skor</th><th></th><th>Tip</th><th>Fiyat (Gold)</th><th></th></tr></thead>
+<tbody id="tb"><tr><td class="i">-</td><td class="s">0</td><td class="n" colspan="1">Yükleniyor…</td><td class="t"></td><td class="p">0</td><td class="a"></td></tr></tbody></table></div>
+<h2>Son Alım Satımlar</h2>
+<div class="tw"><table><colgroup><col style="width:13%"><col style="width:15%"><col><col style="width:17%"><col style="width:18%"></colgroup>
+<thead><tr><th>Tip</th><th>Skor</th><th>Satıcı → Alıcı</th><th>Fiyat (Gold)</th><th>Tarih</th></tr></thead><tbody id="hb"><tr><td class="h" colspan="5">Yükleniyor…</td></tr></tbody></table></div>
+<div class="foot">Rekoru satışa koymak için oyunda Sayfam bölümünü kullan.</div>
+<script src="/galskin.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
 let tok='';try{tok=localStorage.getItem('dk_tok')||''}catch{}
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
-async function load(msg){const r=await api('/api/rec/market?token='+encodeURIComponent(tok)),l=r.offers||[];
- $('ls').innerHTML=(msg||'')+(l.length?l.map(o=>`<div class="c"><div class="t">🏆</div><div class="r">FFA-${o.room} rekoru</div><div>${esc(o.name)}</div><div class="s">${fmt(o.score)}</div><div class="p">Fiyat: <b>${fmt(o.price)}</b> Gold${o.priv?' (sana özel)':''}</div>${o.seller?`<div><a href="/tr/home/${esc(o.seller)}">Satıcının sayfası</a></div><br>`:''}${o.mine?`<button class="g" data-c="${o.room}">İlanı kaldır</button>`:`<button data-b="${o.room}" data-p="${o.price}">Satın al</button>`}</div>`).join(''):'<div class="em">Şu an satılık rekor yok.</div>')+(tok?'':'<div class="em">Satın almak için oyunda giriş yapmalısın.</div>')}
-$('ls').onclick=async e=>{const b=e.target.closest('[data-b]'),c=e.target.closest('[data-c]');
- if(b){if(!tok)return alert('Önce oyunda giriş yapmalısın.');if(!confirm('FFA-'+b.dataset.b+' rekoru '+fmt(+b.dataset.p)+' Gold karşılığında satın alınsın mı?'))return;const r=await api('/api/rec/buy',{token:tok,room:+b.dataset.b});load(r.err?'<div class="em me">'+esc(r.err)+'</div>':'<div class="em ok">Rekor artık senin! 🏆</div>')}
- if(c){if(confirm('İlan kaldırılsın mı?')){await api('/api/rec/cancel',{token:tok,room:+c.dataset.c});load()}}};
-load();setInterval(()=>load(),15000);
+const gimg=s=>{try{const c=typeof galDraw==='function'&&/^g:[a-z]+$/.test(s)&&galDraw(s.slice(2),64);return c?c.toDataURL():''}catch{return''}};
+const av=s=>{s=String(s||'');if(!s)return'';const i=/^u:[0-9a-f]{10}$/.test(s),g=gimg(s);return i||g?`<span class="av"><img src="${i?'/api/skin/img/'+s.slice(2):g}" alt=""></span>`:''};
+async function load(m){
+  const r=await api('/api/rec/market?token='+encodeURIComponent(tok)),l=r.offers||[];
+  $('mg').innerHTML=m||'';
+  const w=r.world;$('wr').innerHTML=w?`Dünya Rekoru<b>${fmt(w.score)}</b>${lk(w.pid,w.name)} · FFA-${w.room}<br>${av(w.skin)}`:'';
+  const H=r.hist||[];$('hb').innerHTML=H.length?H.map(x=>`<tr><td class="h">FFA-${x.room}</td><td class="h">${fmt(x.score)}</td><td class="hn">${lk(x.fpid,x.from)} → ${lk(x.tpid,x.to)}</td><td class="hp">${x.price?fmt(x.price):'Devir'}</td><td class="h">${dt(x.at)}</td></tr>`).join(''):'<tr><td class="h" colspan="5">Henüz alım satım yok.</td></tr>';
+  $('tb').innerHTML=l.length?l.map((o,i)=>`<tr><td class="i">${i+1}</td><td class="s">${fmt(o.score)}</td><td class="n">${av(o.skin)}${o.seller?`<a href="/tr/home/${esc(o.seller)}">${esc(o.name)}</a>`:esc(o.name)}${o.priv?' (sana özel)':''}</td><td class="t">FFA-${o.room}</td><td class="p">${fmt(o.price)}</td><td class="a">${o.mine?`<button data-c="${o.room}">İlanı kaldır</button>`:`<button data-b="${o.room}" data-p="${o.price}">Satın al</button>`}</td></tr>`).join('')
+  :'<tr><td class="i">-</td><td class="s">0</td><td class="n">Satılık rekor bulunmamaktadır.</td><td class="t"></td><td class="p">0</td><td class="a"></td></tr>';
+}
+$('tb').onclick=async e=>{
+  const b=e.target.closest('[data-b]'),c=e.target.closest('[data-c]');
+  if(b){if(!tok)return alert('Önce oyunda giriş yapmalısın.');if(!confirm('FFA-'+b.dataset.b+' rekoru '+fmt(+b.dataset.p)+' Gold karşılığında satın alınsın mı?'))return;
+    const r=await api('/api/rec/buy',{token:tok,room:+b.dataset.b});load(r.err?'<span class="me">'+esc(r.err)+'</span>':'<span class="ok">Rekor artık senin! 🏆</span>')}
+  if(c){if(confirm('İlan kaldırılsın mı?')){await api('/api/rec/cancel',{token:tok,room:+c.dataset.c});load()}}
+};
+const dt=t=>{const f=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(t)),g=k=>f.find(x=>x.type===k).value;return`${g('day')}.${g('month')} ${g('hour')}:${g('minute')}`};
+const lk=(pid,n)=>pid?`<a href="/tr/home/${esc(pid)}">${esc(n)}</a>`:esc(n);
+load();setInterval(()=>load($('mg').innerHTML),15000);
 </script>
 </body>
 </html>

@@ -322,8 +322,9 @@ function noteRec(p, room, score) {   // oda rekorunu kıran girişli oyuncunun h
 const RM = () => db.recmk || (db.recmk = {});   // oda no -> { seller: e-posta, price: Gold, to: alıcı e-posta ('' = herkese açık), at }
 const recHeld = (room, e) => { const h = db.hall[room]; return !!(h && h.top && h.top.email === e && h.top.score > 0); };   // rekor şu an bu hesapta mı
 function recOffer(room) { const o = RM()[room]; if (o && !recHeld(room, o.seller)) { delete RM()[room]; save(); return null; } return o || null; }   // rekor kırıldıysa ilan düşer
-function recMove(room, from, to) {   // rekoru (Onur Tablosu + profil) yeni sahibine geçirir
+function recMove(room, from, to, price) {   // rekoru (Onur Tablosu + profil) yeni sahibine geçirir
   const h = db.hall[room], A = db.acc[from], B = db.acc[to], sc = h.top.score;
+  db.recsales = db.recsales || []; db.recsales.unshift({ room, score: sc, from: A.name, fpid: pidOf(from), to: B.name, tpid: pidOf(to), price: price || 0, at: Date.now() }); db.recsales.length = Math.min(db.recsales.length, 50);   // herkese açık alım satım / devir geçmişi
   h.top = { name: B.name, score: sc, skin: '', email: to };
   if (A.recs) delete A.recs[room];
   B.recs = B.recs || {}; B.recs[room] = { score: sc, name: B.name, at: Date.now() };
@@ -343,7 +344,7 @@ function recAct(t, act, b) {
     if (o.seller === t.e) return { err: 'Kendi rekorunu satın alamazsın.' };
     if (o.to && o.to !== t.e) return { err: 'Bu ilan başka bir oyuncuya özel.' };
     if (goldBal(t.e) < o.price) return { err: 'Yeterli Gold yok (' + o.price.toLocaleString('tr-TR') + ' gerekir).' };
-    goldBal(o.seller); t.a.gold -= o.price; db.acc[o.seller].gold += o.price; recMove(room, o.seller, t.e);
+    goldBal(o.seller); t.a.gold -= o.price; db.acc[o.seller].gold += o.price; recMove(room, o.seller, t.e, o.price);
     return { ok: 1 };
   }
   if (!recHeld(room, t.e)) return { err: 'Bu odanın rekoru sende değil.' };
@@ -351,7 +352,7 @@ function recAct(t, act, b) {
   const to = b.to ? emailByPid(String(b.to).trim()) : '';
   if (b.to && !to) return { err: 'Bu profil koduyla oyuncu bulunamadı.' };
   if (to === t.e) return { err: 'Rekoru kendine veremezsin.' };
-  if (act === 'give') { if (!to) return { err: 'Devredilecek oyuncunun profil kodunu yaz.' }; recMove(room, t.e, to); return { ok: 1 }; }
+  if (act === 'give') { if (!to) return { err: 'Devredilecek oyuncunun profil kodunu yaz.' }; recMove(room, t.e, to, 0); return { ok: 1 }; }
   if (act === 'sell') {
     const price = N(+b.price); if (!(price >= 1 && price <= 1e12)) return { err: 'Geçerli bir Gold fiyatı yaz.' };
     RM()[room] = { seller: t.e, price, to: to || '', at: Date.now() }; save(); return { ok: 1 };
@@ -933,7 +934,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/rekorpazari': 'rekorpazari.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
@@ -1068,8 +1069,10 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/rec/market') {
     const t = accOf(u.searchParams.get('token')), out = [];
-    for (const room in RM()) { const o = recOffer(+room); if (!o || (o.to && !(t && (t.e === o.to || t.e === o.seller)))) continue; out.push({ room: +room, score: db.hall[room].top.score, name: db.hall[room].top.name, price: o.price, priv: !!o.to, seller: pidOf(o.seller), mine: !!(t && t.e === o.seller) }); }
-    return J({ offers: out.sort((a, b) => a.price - b.price) });
+    for (const room in RM()) { const o = recOffer(+room); if (!o || (o.to && !(t && (t.e === o.to || t.e === o.seller)))) continue; const w0 = worldRec(), sa = db.acc[o.seller], sk = (w0 && w0.room === +room && w0.email === o.seller && sa && sa.rskin) || db.hall[room].top.skin || '';
+      out.push({ room: +room, score: db.hall[room].top.score, name: db.hall[room].top.name, skin: sk, price: o.price, priv: !!o.to, seller: pidOf(o.seller), mine: !!(t && t.e === o.seller) }); }
+    const w = worldRec(), wa = w && w.email && db.acc[w.email];   // dünya rekoru + sahibinin seçtiği skin herkese görünür
+    return J({ offers: out.sort((a, b) => a.price - b.price), world: w ? { room: w.room, score: w.score, name: w.name, pid: w.email ? pidOf(w.email) : pidByName(w.name), skin: (wa && wa.rskin) || w.skin || '' } : null, hist: (db.recsales || []).slice(0, 30) });
   }
   if (req.method === 'POST' && /^\/api\/rec\/(sell|give|cancel|buy|skin)$/.test(p)) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
