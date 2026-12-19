@@ -288,9 +288,9 @@ async function authApi(p, b, ip) {
 
 // ---------- odalar ----------
 const rooms = [null];
-// Oda süreleri kademeli: FFA-n her saat başından n*(60dk/77) sonra biter, sonra hep 60 dk'lık turlarla devam eder.
-// Onur Tablosunda süre FFA-1'den FFA-77'ye doğru az kalandan çok kalana artar.
-const nextEnd = (n, from) => { const ph = Math.round(n * ROUND / NR) % ROUND; let t = from - (from % ROUND) + ph; if (t < from) t += ROUND; return t; };
+// Oda süreleri kademeli: FFA-77 saat başından ~47 sn sonra, FFA-76 ~94 sn sonra ... FFA-1 saat başında biter; sonra hep 60 dk'lık turlarla devam eder.
+// Onur Tablosunda süre FFA-1'den FFA-77'ye doğru çok kalandan az kalana AZALIR (altta az, üstte çok).
+const nextEnd = (n, from) => { const ph = Math.round((NR - n + 1) * ROUND / NR) % ROUND; let t = from - (from % ROUND) + ph; if (t < from) t += ROUND; return t; };
 for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: nextEnd(n, Date.now() + 1000), ps: new Set(), chat: [], world: null });
 const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
 function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
