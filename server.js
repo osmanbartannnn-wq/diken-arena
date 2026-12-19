@@ -13,7 +13,7 @@ const PRIZE_WINDOW = +process.env.PRIZE_WINDOW || 60;   // turun son kaç saniye
 const RK_MIN = 1000, RK_DAY_DIA = 1500, RK_WEEK_DIA = [7500, 5000, 2500, 2000, 1500];   // sıralama: en az 1.000 skorlu galibiyet sayılır; gün birincisine 1.500, hafta ilk 5'e 7.500/5.000/2.500/2.000/1.500 elmas
 const RK_DAY0 = 19.5 * 3600e3, RK_WK0 = 4 * 86400e3 + 19.5 * 3600e3, RK_PAY_DELAY = 3 * 60e3;   // gün/hafta sınırı: Türkiye saatiyle 22:30 (UTC 19:30); hafta Pazartesi 22:30'da başlar
 const BOT_FARM = process.env.BOT_FARM !== '0';   // botlar da diken kasar (kapatmak için Render'da BOT_FARM=0)
-const BOT_BONUS = +process.env.BOT_BONUS || 300;   // botun doğurduğu her diken için aldığı skor (oyuncudan düşük)
+const BOT_BONUS = +process.env.BOT_BONUS || 300, BOT_FARM_MAX = +process.env.BOT_FARM_MAX || 190000;   // botun doğurduğu her diken için aldığı skor (oyuncudan düşük)
 const THORN_BONUS = +process.env.THORN_BONUS || 800, THORN_MAX = +process.env.THORN_MAX || 90;   // Diken kasma: yem atarak çoğalttığın her yeni diken sana THORN_BONUS skor verir (GSZ-1 ve Kaos Arenası hariç)
 const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = +process.env.FOOD_FULL || 0, gk = m => FOOD_FULL ? Math.max(0, 1 - m / FOOD_FULL) : 1;   // Agar: yem kazancı sabit (FOOD_FULL=0 kapalı); büyük hücreyi artık orantılı erime sınırlar
@@ -541,19 +541,22 @@ function think(b, all, w) {
     if (top > prey.m * 2.6 && pd < rr * 3.5 && Math.random() < .12) split(b);
     return;
   }
-  if (b.farm && bm >= 250 && w.thorn.length < THORN_MAX) {   // DİKEN ZİNCİRİ + MERKEZ: yem ver -> diken çoğalsın -> zinciri uzat -> kümenin ortasına gir, parçalar içeriden beslesin
+  if (b.farm && bm >= 250 && bm < BOT_FARM_MAX && w.thorn.length < THORN_MAX) {   // DİKEN ZİNCİRİ + MERKEZ: yem ver -> diken çoğalsın -> zinciri uzat -> kümenin ortasına gir, parçalar içeriden beslesin
     const F = b.F || (b.F = { t: null, a: null, n: 0, mid: false, tc: 0, k: 0 });
     if (w.thorn.length < F.tc) F.tc = w.thorn.length;
     let kx = 0, ky = 0, kn = 0;   // bota yakın dikenlerin merkezi (küme)
     for (const t of w.thorn) if (hy(t.x - bx, t.y - by) < 1000) { kx += t.x; ky += t.y; kn++; }
-    if (F.mid && kn < 2) { F.mid = false; F.n = 0; F.t = null; F.a = null; F.k = 0; }
-    if (!F.mid && bm >= 500 && ((F.n >= 2 && kn >= 3) || (b.cells.length >= 4 && kn >= 2))) F.mid = true;   // 2+ çoğalma + 3 diken (ya da bot zaten parçalandıysa): ortaya gir
-    if (F.mid) {
-      const mx = kx / kn, my = ky / kn;
-      let nt = null, nd = 1e9;
-      for (const t of w.thorn) { const d = hy(t.x - bx, t.y - by); if (d < nd) { nd = d; nt = t; } }
-      if (nt && nd < 450) b.feed = nt;   // parçalar kümenin içindeyse (en yakın diken yakın) durmadan besle
-      else { b.tx = mx; b.ty = my; }   // değilse kümenin ortasına yürü (dikene değen parça patlar, küçük parçalar içeriden yem atar)
+    if (F.mid && kn < 1) { F.mid = false; F.n = 0; F.t = null; F.a = null; F.k = 0; }
+    if (!F.mid && bm >= 500 && (F.n >= 2 || b.cells.length >= 4) && kn >= 1) F.mid = true;   // 2 çoğalma yaptıysa (ya da zaten parçalandıysa): dikeni ortaya al
+    if (F.mid) {   // ORTAYA ALMA: bot çok parçaya bölünür, bütün parçalar dikenin etrafına toplanıp AYNI ANDA yem atar -> diken hızla çoğalır
+      let T = F.t && w.thorn.includes(F.t) ? F.t : null;
+      if (!T) { let td = 1e9; for (const q of w.thorn) { const d = hy(q.x - bx, q.y - by); if (d < td) { td = d; T = q; } } F.t = T; }
+      if (!T) { F.mid = false; return; }
+      const td = hy(T.x - bx, T.y - by), want = Math.min(MAXC, Math.max(1, (bm / 200) | 0)), now = Date.now();
+      b.tx = T.x; b.ty = T.y;   // bütün parçalar dikene doğru toplanır
+      if (td < 900 && b.cells.length < want && now - (F.sp || 0) > 1500) { F.sp = now; split(b, T.x, T.y); }   // kütle yettiği kadar parçaya böl
+      if (td < 420 + rr) b.feed = T;   // parçalar dikenin etrafına yaklaşınca hepsi birlikte yem atar
+      if (w.thorn.length > F.tc) { F.t = null; F.n++; F.tc = w.thorn.length; }   // yeni diken çıkınca en yakın dikene geç
       return;
     }
     let t = F.t && w.thorn.includes(F.t) ? F.t : null;
@@ -606,7 +609,7 @@ function tickRoom(r) {
     const t = b.feed;
     if (!w.thorn.includes(t) || w.thorn.length >= THORN_MAX || tot(b) < 150) { b.feed = null; continue; }
     let cx = 0, cy = 0, cm = 0; for (const c of b.cells) { cx += c.x * c.m; cy += c.y * c.m; cm += c.m; } cx /= cm; cy /= cm;
-    b.tx = t.x; b.ty = t.y; eject(b); b.tx = cx; b.ty = cy;
+    b.tx = t.x; b.ty = t.y; eject(b); if (!(b.F && b.F.mid)) { b.tx = cx; b.ty = cy; }
   }
 
   // hareket, gold, çürüme
@@ -626,7 +629,7 @@ function tickRoom(r) {
     for (const c of p.cells) {
       if (swirl) { const rx = c.x - ccx, ry = c.y - ccy, rd = hy(rx, ry); if (rd > 1) { const k = SWIRL * swK * DT * Math.min(1, rd / R(c.m)); c.x = clamp(c.x - ry * k, 0, W); c.y = clamp(c.y + rx * k, 0, W); } }
       if (gold) c.m *= (vipGold(p) ? 1.068 : gf);   // admin/VIP Gold ~3 kat hızlı büyür, sınırı yok
-      else if (c.m > START) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
+      else if (c.m > START) c.m *= p.isBot && c.m > 9000 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
       const sp = Math.pow(c.m, -.2) * 620 * SPEEDK * Math.min(1, d / (R(c.m) * .25 + 30));
@@ -733,7 +736,8 @@ function snapshots(r, all, now) {
   const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null, lr = db.recs && db.recs[0], rc = lr && Date.now() - lr.at < 20000 ? { r: lr.room, n: lr.name, s: lr.score } : undefined; let n = 0, sp = 0; for (const q of r.ps) q.spec ? sp++ : n++;
   const cen = new Map(); for (const q of all) { if (!q.cells.length) continue; let ax = 0, ay = 0, am = 0; for (const c of q.cells) { ax += c.x * c.m; ay += c.y * c.m; am += c.m; } if (am) cen.set(q, [Math.round(ax / am), Math.round(ay / am)]); }
   for (const p of r.ps) {
-    const src = p.alive ? p : (p.spec && w.lead && w.lead.alive ? w.lead : null);
+    const fq = p.spec && !p.alive && p.fo ? all.find(q => String(q.id) === p.fo && q.alive && q.cells.length) : null;   // izleyicinin seçtiği oyuncu
+    const src = p.alive ? p : (p.spec ? (fq || (w.lead && w.lead.alive ? w.lead : null)) : null);
     if (!src && !p.spec) continue;
     let sx = 0, sy = 0, T = 0;
     if (src) for (const c of src.cells) { sx += c.x * c.m; sy += c.y * c.m; T += c.m; }
@@ -752,7 +756,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, zn: r.zn, pw: -1, gb: r.gsz ? undefined : vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', fo: fq ? fq.id : undefined, e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, zn: r.zn, pw: -1, gb: r.gsz ? undefined : vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
@@ -1148,6 +1152,7 @@ function onMsg(ws, m) {
   if (m.t === 'join') return join(ws, m);
   const p = ws.p; if (!p) return;
   switch (m.t) {
+    case 'follow': if (p.spec) p.fo = String(m.id || '').slice(0, 24); break;   // izleyici: takip edilecek oyuncu (boş = lider)
     case 'in': if (m.vw > 0 && m.vh > 0) { p.vw = Math.min(W, Math.max(600, +m.vw || 0)); p.vh = Math.min(W, Math.max(600, +m.vh || 0)); }   // istemcinin gerçek görüş alanı: sadece ekrandaki şeyler gönderilir (kasmayı azaltır)
       if (p.alive) { p.tx = clamp(+m.x || 0, 0, W); p.ty = clamp(+m.y || 0, 0, W); } break;
     case 'split': if (p.alive) split(p, typeof m.x === 'number' ? m.x : undefined, typeof m.y === 'number' ? m.y : undefined); break;
