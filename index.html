@@ -477,7 +477,7 @@ $('mn').onclick=mainMenu;
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
 let aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rf=1,aTm=0;
-const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['sk','Skinler'],['rm','Odalar'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
+const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['pc','Profil Kodu'],['sk','Skinler'],['rm','Odalar'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
 const emp=t=>`<div class="em">${t}</div>`;
 function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('half',aHalf);a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
   clearInterval(aTm);aTm=setInterval(()=>{if($('ap').style.display!=='flex'){clearInterval(aTm);return}const f=document.activeElement;if(f&&$('ap').contains(f)&&/INPUT|SELECT/.test(f.tagName))return;adm({a:'list'})},3000)}
@@ -523,6 +523,10 @@ function admDraw(){
       <div class="rw"><button class="bt g" data-x="wadd2" data-v="5000000:5499999">+100 · 5M–5.49M</button></div>
       <div class="rw"><button class="bt g" data-x="wadd2" data-v="500000:1000000">+100 · 1M ve altı</button><button class="bt g" data-x="wadd2" data-v="2000000:3000000">+100 · 2M ve üstü</button></div>
       <small style="color:#7d869b">Oyuncu odadaysa Oyuncular sekmesinden dokununca da ekleyebilirsin.</small></div>`}
+  else if(aT==='pc'){
+    b=`<div class="bx"><h3>Profil kodunu değiştir</h3><div class="rw"><input id="po" inputmode="numeric" placeholder="Şimdiki kod, örn. 752"></div><div class="rw"><input id="pn" inputmode="numeric" placeholder="Yeni kod (1-9 haneli sayı), örn. 777"></div>
+      <button class="bt g" data-x="setpid">Kodu değiştir</button>
+      <small style="color:#7d869b">Eski kod boşa çıkar, başkasına verilebilir. Örn. 752'yi 777 yaparsan, sonra arkadaşının kodunu 752 yapabilirsin. 1 yöneticiye ayrılmıştır.</small></div>`}
   else if(aT==='sk'){
     const iu=id=>'/api/skin/img/'+id+'?key='+encodeURIComponent(KEYQ),sk=d.sk||{pend:[],ok:[]};
     b=`<div class="bx"><h3>Onay bekleyen skinler (${sk.pend.length})</h3>${sk.pend.map(k=>`<div class="pl"><img src="${iu(k.id)}" alt="" style="width:84px;height:84px;border-radius:50%;object-fit:cover;margin-right:8px"><span style="flex:1">${esc(k.name)}<small>${esc(k.email)} · ${ago(k.at)}</small></span><span><button class="bt g f0" data-x="skok" data-v="${k.id}">Onayla</button> <button class="bt r f0" data-x="skno" data-v="${k.id}">Reddet</button></span></div>`).join('')||emp('Bekleyen skin yok.')}</div>
@@ -599,6 +603,7 @@ $('ap').addEventListener('click',e=>{
   else if(x==='cban'){const p=admD.players.find(o=>o.id===aSel);if(p&&confirm(p.name+' için '+(+v>=24?+v/24+' gün':v+' saat')+' chat yasağı atılsın mı?'))adm({a:'cban',id:aSel,hours:+v})}
   else if(x==='cban2'){const c=$('ce').value.trim();if(c&&confirm('#'+c.replace(/^#/,'')+' kodlu oyuncuya 3 gün chat yasağı atılsın mı?')){adm({a:'cban',pid:c,hours:72});$('ce').value=''}}
   else if(x==='cunban')adm({a:'cunban',k:v});
+  else if(x==='setpid'){const o=$('po').value.trim(),n=$('pn').value.trim();if(o&&n&&confirm('#'+o.replace(/^#/,'')+' kodu #'+n.replace(/^#/,'')+' olsun mu?')){adm({a:'setpid',pid:o,newpid:n});$('po').value='';$('pn').value=''}}
   else if(x==='addmod'){const c=$('mp').value.trim();if(c){adm({a:'addmod',pid:c});$('mp').value=''}}
   else if(x==='delmod'){if(confirm('#'+v+' moderatörlükten çıkarılsın mı?'))adm({a:'delmod',pid:v})}
   else if(x==='unban')adm({a:'unban',k:v});

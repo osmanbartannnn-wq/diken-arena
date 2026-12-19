@@ -929,6 +929,17 @@ function admin(p, a) {
       else { db.mods = db.mods.filter(y => y !== e); msg = 'Moderatörlük kaldırıldı: ' + nm; }
       db.modlog.unshift({ at: now, by: 'Yönetici', act: a.a === 'addmod' ? 'moderatör eklendi' : 'moderatör çıkarıldı', tg: nm }); db.modlog.length = Math.min(db.modlog.length, 200); save();
     } break;
+    case 'setpid': {   // profil kodunu değiştir: eski kod boşa çıkar, başkasına verilebilir
+      const e = emailByPid(String(a.pid || '').trim().replace(/^#/, '')), np = String(a.newpid || '').trim().replace(/^#/, '');
+      if (!e) { msg = 'Bu profil koduyla oyuncu bulunamadı.'; break; }
+      if (e === ADMIN_EMAIL) { msg = 'Yöneticinin kodu her zaman 1 olarak kalır.'; break; }
+      if (!/^\d{1,9}$/.test(np)) { msg = 'Yeni kod 1-9 haneli bir sayı olmalı.'; break; }
+      if (np === '1') { msg = '1 numaralı kod yöneticiye ayrılmış.'; break; }
+      if (pidTaken(np, e)) { msg = np + ' kodu başka bir oyuncuda.'; break; }
+      const ac = db.acc[e], old = pidOf(e); ac.pid = np; if (ac.opid === np) delete ac.opid;
+      db.modlog.unshift({ at: now, by: 'Yönetici', act: 'profil kodu değişti ' + old + ' → ' + np, tg: ac.name || '' }); db.modlog.length = Math.min(db.modlog.length, 200); save();
+      msg = 'Kod değişti: ' + (ac.name || '') + ' ' + old + ' → ' + np + ' (' + old + ' artık boşta)';
+    } break;
     case 'fun': msg = fun(p, a) || ''; break;
     case 'pfling': if (tgt && f.alive) { const an = rnd(0, 6.283); for (const c of f.cells) { c.vx = Math.cos(an) * 2200; c.vy = Math.sin(an) * 2200; } } break;
     case 'ptp': if (tgt && f.alive) { const bx = rnd(300, W - 300), by = rnd(300, W - 300); for (const c of f.cells) { c.x = clamp(bx + rnd(-40, 40), 0, W); c.y = clamp(by + rnd(-40, 40), 0, W); } f.tx = bx; f.ty = by; } break;
