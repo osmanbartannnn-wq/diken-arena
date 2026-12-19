@@ -304,6 +304,40 @@ function noteRec(p, room, score) {   // oda rekorunu kıran girişli oyuncunun h
   const ac = db.acc[p.email]; ac.recs = ac.recs || {};
   const o = ac.recs[room]; if (!o || score > o.score) ac.recs[room] = { score, name: p.name, at: Date.now() };
 }
+// ---------- Rekor alım satımı / devri (Sayfam) ----------
+const RM = () => db.recmk || (db.recmk = {});   // oda no -> { seller: e-posta, price: Gold, to: alıcı e-posta ('' = herkese açık), at }
+const recHeld = (room, e) => { const h = db.hall[room]; return !!(h && h.top && h.top.email === e && h.top.score > 0); };   // rekor şu an bu hesapta mı
+function recOffer(room) { const o = RM()[room]; if (o && !recHeld(room, o.seller)) { delete RM()[room]; save(); return null; } return o || null; }   // rekor kırıldıysa ilan düşer
+function recMove(room, from, to) {   // rekoru (Onur Tablosu + profil) yeni sahibine geçirir
+  const h = db.hall[room], A = db.acc[from], B = db.acc[to], sc = h.top.score;
+  h.top = { name: B.name, score: sc, skin: '', email: to };
+  if (A.recs) delete A.recs[room];
+  B.recs = B.recs || {}; B.recs[room] = { score: sc, name: B.name, at: Date.now() };
+  delete RM()[room]; save();
+}
+function recAct(t, act, b) {
+  const room = parseInt(b.room), N = Math.floor;
+  if (!(room >= 1 && room <= NR)) return { err: 'Geçersiz oda.' };
+  if (act === 'buy') {
+    const o = recOffer(room); if (!o) return { err: 'Bu rekor artık satılık değil.' };
+    if (o.seller === t.e) return { err: 'Kendi rekorunu satın alamazsın.' };
+    if (o.to && o.to !== t.e) return { err: 'Bu ilan başka bir oyuncuya özel.' };
+    if (goldBal(t.e) < o.price) return { err: 'Yeterli Gold yok (' + o.price.toLocaleString('tr-TR') + ' gerekir).' };
+    goldBal(o.seller); t.a.gold -= o.price; db.acc[o.seller].gold += o.price; recMove(room, o.seller, t.e);
+    return { ok: 1 };
+  }
+  if (!recHeld(room, t.e)) return { err: 'Bu odanın rekoru sende değil.' };
+  if (act === 'cancel') { delete RM()[room]; save(); return { ok: 1 }; }
+  const to = b.to ? emailByPid(String(b.to).trim()) : '';
+  if (b.to && !to) return { err: 'Bu profil koduyla oyuncu bulunamadı.' };
+  if (to === t.e) return { err: 'Rekoru kendine veremezsin.' };
+  if (act === 'give') { if (!to) return { err: 'Devredilecek oyuncunun profil kodunu yaz.' }; recMove(room, t.e, to); return { ok: 1 }; }
+  if (act === 'sell') {
+    const price = N(+b.price); if (!(price >= 1 && price <= 1e12)) return { err: 'Geçerli bir Gold fiyatı yaz.' };
+    RM()[room] = { seller: t.e, price, to: to || '', at: Date.now() }; save(); return { ok: 1 };
+  }
+  return { err: 'Geçersiz işlem.' };
+}
 function syncHallSkin(p) {   // oyuncu skinini değiştirince elindeki rekor/galibiyet kayıtlarındaki skin de güncellenir (Onur Tablosu'ndaki üst skin)
   if (!p.email) return; let ch = false;
   for (const k in db.hall) for (const kind of ['top', 'win']) { const x = db.hall[k][kind]; if (x && x.email === p.email && x.skin !== (p.skin || '')) { x.skin = p.skin || ''; ch = true; } }
@@ -891,7 +925,7 @@ const server = http.createServer(async (req, res) => {
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
-    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => ({ room: +r, score: v.score, name: v.name, at: v.at })).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
+    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => { const held = recHeld(+r, e), o = held ? recOffer(+r) : null, ok = o && (own || !o.to || (t && o.to === t.e)); return { room: +r, score: v.score, name: v.name, at: v.at, held: own ? held : undefined, offer: ok ? { price: o.price, priv: !!o.to, mine: own } : null }; }).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
   if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
   if (req.method === 'POST' && p === '/api/name/buy') {
@@ -1011,6 +1045,15 @@ const server = http.createServer(async (req, res) => {
     return J({ now, minScore: RK_MIN, dayFrom: dayStart(dk), dayTo: dayStart(dk + 1), weekFrom: weekStart(wk), weekTo: weekStart(wk + 1),
       dayPrize: RK_DAY_DIA, weekPrize: RK_WEEK_DIA, day: rkOut(dl, i => i ? 0 : RK_DAY_DIA), week: rkOut(wl, i => RK_WEEK_DIA[i] || 0),
       prevDay: pd ? { name: pd.name, skin: pd.skin, pid: pd.pid, n: pd.n, from: dayStart(dk - 1), to: dayStart(dk) } : null, days, weeks });
+  }
+  if (p === '/api/rec/market') {
+    const t = accOf(u.searchParams.get('token')), out = [];
+    for (const room in RM()) { const o = recOffer(+room); if (!o || (o.to && !(t && (t.e === o.to || t.e === o.seller)))) continue; out.push({ room: +room, score: db.hall[room].top.score, name: db.hall[room].top.name, price: o.price, priv: !!o.to, seller: pidOf(o.seller), mine: !!(t && t.e === o.seller) }); }
+    return J({ offers: out.sort((a, b) => a.price - b.price) });
+  }
+  if (req.method === 'POST' && /^\/api\/rec\/(sell|give|cancel|buy)$/.test(p)) {
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    return J(recAct(t, p.slice(9), b));
   }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
   if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)) } : { err: 'yok' }); }

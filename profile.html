@@ -77,7 +77,7 @@ body.mv{background:#c9d0d9;padding-top:0}body.mv .home{display:none}
 .mdl{border:0;border-radius:999px;background:#0004;color:#fff;font-size:10px;padding:1px 7px;margin-left:6px;cursor:pointer}
 .cmp{background:#fff;padding:10px 6px 14px;margin-top:10px}.cmp textarea{width:min(400px,92%);height:64px;border:1px solid #999;padding:6px;font:inherit}
 .cmp button{font:13px Arial;padding:3px 10px;margin-top:4px;cursor:pointer}
-.rcs{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px 0}.rc{border:1px solid #c0392b;background:#000;box-shadow:0 0 10px #c0392b55;padding:10px 22px;text-align:center;color:#e8523f;min-width:min(86vw,320px)}.rc .tr{font-size:3rem;line-height:1}.rc .rn{font-weight:500;word-break:break-word}.rc .rs{font-size:1.15rem}
+.ra{margin-top:8px;color:#fff}.ra .rt{font-size:.85rem;margin-bottom:4px}.ra button{margin:2px}.rcs{display:flex;flex-direction:column;align-items:center;gap:10px;margin:12px 0}.rc{border:1px solid #c0392b;background:#000;box-shadow:0 0 10px #c0392b55;padding:10px 22px;text-align:center;color:#e8523f;min-width:min(86vw,320px)}.rc .tr{font-size:3rem;line-height:1}.rc .rn{font-weight:500;word-break:break-word}.rc .rs{font-size:1.15rem}
 </style>
 </head>
 <body>
@@ -128,13 +128,25 @@ function render(){document.body.classList.toggle('mv',!!view);
   if(view)return renderView();
   if(D)return draw();
   $('v').innerHTML=bar()+'<p class="hidx">'+esc(hidErr)+'</p>'}
+const recAct=(r,own)=>{const o=r.offer;
+  if(own&&r.held)return`<div class="ra">${o?`<div class="rt">Satışta: <b>${fmt(o.price)}</b> Gold${o.priv?' (özel)':''}</div><button class="sm" data-rc="${r.room}">İlanı kaldır</button>`:`<button class="sm" data-rs="${r.room}">Sat</button>`} <button class="sm" data-rg="${r.room}">Devret</button></div>`;
+  if(!own&&o)return`<div class="ra"><div class="rt">Satılık: <b>${fmt(o.price)}</b> Gold</div><button class="sm" data-rb="${r.room}" data-p="${o.price}">Satın al</button></div>`;return''};
+function recSell(room){modal(`<h3>FFA-${room} rekorunu sat</h3><p>Fiyat (Gold):</p><input id="rp" type="number" min="1" placeholder="Gold"><p>İsteğe bağlı: sadece bu oyuncuya sat (profil kodu):</p><input id="rt" placeholder="örn. 751"><br><button class="gb g" id="rok">İlana koy</button><div class="me" id="rme"></div>`);
+  $('rok').onclick=async()=>{const r=await api('/api/rec/sell',{token:tok,room,price:+$('rp').value,to:$('rt').value.trim()});if(r.err)$('rme').textContent=r.err;else{closeM();load()}}}
+function recGive(room){modal(`<h3>FFA-${room} rekorunu devret</h3><p>Rekor ücretsiz olarak bu oyuncuya geçer. Geri alınamaz.</p><input id="rt" placeholder="Alıcının profil kodu"><br><button class="gb g" id="rok">Devret</button><div class="me" id="rme"></div>`);
+  $('rok').onclick=async()=>{const to=$('rt').value.trim().replace(/^#/,'');if(!to)return;const pf=await api('/api/profile/'+encodeURIComponent(to));if(pf.err&&!pf.name){$('rme').textContent=pf.err==='Kullanıcı Gizli'?'Bu oyuncunun sayfası gizli; yine de devretmek için kodu doğru yazdığından emin ol.':'Bu kodla oyuncu bulunamadı.';if(pf.err!=='Kullanıcı Gizli')return}if(!confirm('FFA-'+room+' rekoru '+(pf.name?'"'+pf.name+'" ('+to+')':to+' kodlu oyuncuya')+' devredilsin mi? Geri alınamaz.'))return;const r=await api('/api/rec/give',{token:tok,room,to});if(r.err)$('rme').textContent=r.err;else{closeM();load()}}}
+async function recMarket(){const r=await api('/api/rec/market?token='+tq()),l=r.offers||[];
+  modal('<h3>Rekor Pazarı</h3>'+(l.length?l.map(o=>`<div class="li">FFA-${o.room} · <b>${fmt(o.score)}</b> · ${esc(o.name)}<br>${fmt(o.price)} Gold${o.priv?' (özel)':''} ${o.mine?'<button class="sm" data-mc="'+o.room+'">İlanı kaldır</button>':'<button class="sm" data-mb="'+o.room+'" data-p="'+o.price+'">Satın al</button>'}</div>`).join(''):'<p>Satılık rekor yok.</p>'));
+  document.querySelectorAll('#ov [data-mb]').forEach(b=>b.onclick=()=>recBuy(b.dataset.mb,b.dataset.p));
+  document.querySelectorAll('#ov [data-mc]').forEach(b=>b.onclick=async()=>{await api('/api/rec/cancel',{token:tok,room:+b.dataset.mc});recMarket()})}
+async function recBuy(room,price){if(!tok||!S||!S.login)return needLogin();if(!confirm('FFA-'+room+' rekoru '+fmt(+price)+' Gold karşılığında satın alınsın mı?'))return;const r=await api('/api/rec/buy',{token:tok,room:+room});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{closeM();modal('<h3>Rekor senin!</h3><p>FFA-'+room+' rekoru artık sende.</p>');load()}}
 function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
   h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
-  h+=`<div class="nm">${esc(d.name)}</div>`;
-  if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div></div>`).join('')}</div>`;
+  h+=`<div class="nm">${esc(d.name)}</div><div style="text-align:center"><button class="pill" id="rmk">🏆 Rekor Pazarı</button></div>`;
+  if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div>${recAct(r,d.own)}</div>`).join('')}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
   if(d.own)h+=`<button class="pill${manage?' on':''}" id="mg">${manage?'Bitti':'Galibiyet gizleme / yönet'}</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> Gold. Tekrar göstermek ücretsiz.${manage?'<br><b>Gizlemek veya göstermek için bir galibiyete dokun.</b>':''}</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
@@ -152,6 +164,11 @@ async function load(){
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
   if(id==='mg'){manage=!manage;err='';draw();return}
+  if(id==='rmk'){recMarket();return}
+  const rs=e.target.closest('[data-rs]');if(rs){recSell(+rs.dataset.rs);return}
+  const rg=e.target.closest('[data-rg]');if(rg){recGive(+rg.dataset.rg);return}
+  const rc=e.target.closest('[data-rc]');if(rc){if(confirm('İlan kaldırılsın mı?')){await api('/api/rec/cancel',{token:tok,room:+rc.dataset.rc});load()}return}
+  const rb=e.target.closest('[data-rb]');if(rb){recBuy(rb.dataset.rb,rb.dataset.p);return}
   const da=e.target.closest('[data-a]'),dc=e.target.closest('[data-c]'),dm=e.target.closest('[data-mdel]');
   if(da&&view){const a=da.dataset.a;
     if(a==='back'){if(view.k==='chat'&&view.from){await openList(view.from)}else{view=null;await load()}return}

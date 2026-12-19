@@ -77,3 +77,11 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **En İyi Klanlar** artık ayrı sayfa (`/bestclans`).
 - **Canlı ödül havuzu:** Sol üstte `Ödül 45.316.330` ve `Basılan gold ödüle ekleniyor 00:41`. Turun son 60 saniyesinde basılan Gold ödül havuzuna eklenir, tur kazananı havuzun tamamını alır, yeni turda havuz `ROOM_PRIZE`'a döner. Süre: `PRIZE_WINDOW` (varsayılan 60 sn).
 - GitHub'a yüklenecek yeni/değişen dosyalar: `server.js`, `index.html`, `siralama.html` (yeni), `bestclans.html` (yeni), `README.md`.
+
+## v2.9 — Rekor satışı ve devri (Sayfam)
+- Sayfam'daki her **rekor kartında** (FFA-xx rekortmen) rekor hâlâ sendeyse **Sat** ve **Devret** düğmeleri çıkar.
+- **Sat:** Gold fiyatı yaz; istersen yalnızca bir oyuncuya özel yap (profil kodu). İlanı istediğin zaman **İlanı kaldır** ile geri çekersin.
+- **Devret:** Rekor ücretsiz olarak yazdığın profil koduna geçer (onay sorulur, geri alınamaz).
+- **Satın al:** Alıcı, satıcının profilindeki rekor kartından ya da **🏆 Rekor Pazarı** düğmesinden alır. Gold alıcıdan satıcıya geçer, rekor Onur Tablosunda ve profilde yeni sahibine yazılır.
+- Rekor başkası tarafından kırılırsa ilan kendiliğinden düşer. Kendi rekorunu satın alamazsın.
+- GitHub'a yüklenecek dosyalar: `server.js`, `profile.html`, `README.md`.
