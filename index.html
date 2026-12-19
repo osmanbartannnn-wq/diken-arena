@@ -133,6 +133,39 @@ input{user-select:text;-webkit-user-select:text}
 #ap .am{background:#13261c;border:1px solid #1f4630;color:#7ee2a8;border-radius:6px;padding:9px 12px;font-size:13px}
 #ap .rr .rt{display:flex;align-items:baseline;gap:8px}#ap .rr .rt .tm{margin-left:auto;font-size:18px;font-variant-numeric:tabular-nums;color:#f2f4f8}#ap .rr .rt small{color:#7d869b}
 #ap img{background:#0f1115}
+/* ---- Yönetim Paneli: modern görünüm ---- */
+#ap{background:radial-gradient(1200px 500px at 50% -120px,#1d2550 0,#0b0e17 55%),#0b0e17;color:#e8ebf5}
+#ap .ah{background:#0d1120cc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid #202845;padding-bottom:10px}
+#ap .ah b{font-size:16px;font-weight:700;letter-spacing:.01em;background:linear-gradient(90deg,#fff,#9db8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ap .ah button{background:#161c33;border:1px solid #28315a;color:#b9c3e6;border-radius:10px;height:36px;padding:0 12px;font-weight:600;font-size:13px}
+#ap .ah button:active{background:#1e2646}
+#ap .kp{gap:8px;background:none;border:0;border-radius:0;overflow:visible;margin:12px 12px 0}
+#ap .kp div{background:linear-gradient(160deg,#161c36,#10152a);border:1px solid #232b4d;border-radius:14px;padding:10px 2px;color:#8791b8;font-size:10px}
+#ap .kp b{font-size:21px;font-weight:700;background:linear-gradient(180deg,#fff,#9db8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ap .tb{gap:6px;padding:10px 12px;margin-top:6px;border-bottom:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent 100%);-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 22px),transparent 100%)}
+#ap .tb::-webkit-scrollbar{display:none}
+#ap .tb button{scroll-snap-align:center;border:1px solid #232b4d;border-radius:999px;background:#12172c;color:#8d97bd;padding:9px 16px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+#ap .tb button.on{background:linear-gradient(135deg,#4f7cff,#7b4fff);border-color:transparent;color:#fff;box-shadow:0 4px 14px #5b5cff55}
+#ap .bd{gap:14px;padding:6px 12px calc(22px + env(safe-area-inset-bottom,0px));scroll-behavior:auto}
+#ap .bx{background:linear-gradient(170deg,#141a33,#10152a);border:1px solid #232b4d;border-radius:18px;padding:16px;gap:12px;box-shadow:0 8px 24px #0006}
+#ap h3{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.09em;color:#a9b4de}
+#ap h3::before{content:"";width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#4f7cff,#b06bff);box-shadow:0 0 8px #6b7cff}
+#ap input,#ap select{padding:13px 14px;border-radius:12px;border:1.5px solid #29315a;background:#0c1022;color:#eef1fb;font-size:15px;transition:border-color .15s,box-shadow .15s}
+#ap input::placeholder{color:#5f6a94}
+#ap input:focus,#ap select:focus{border-color:#6b7cff;box-shadow:0 0 0 4px #6b7cff22}
+#ap .bt{border:1px solid #29315a;border-radius:12px;padding:12px 14px;background:#171d38;color:#d9def2;font-weight:600;font-size:13.5px;transition:transform .08s,background .15s}
+#ap .bt:active{transform:scale(.97);background:#202851}
+#ap .bt.g{background:linear-gradient(135deg,#4f7cff,#7b4fff);border-color:transparent;color:#fff;box-shadow:0 6px 16px #5b5cff44}
+#ap .bt.r{background:#2a1420;border-color:#5a2a3e;color:#ff8a9a}
+#ap .bt.y{background:#2a2414;border-color:#5a4a22;color:#f0c14b}
+#ap .bt.n{background:#141a33;color:#9aa4cc}
+#ap .pl{padding:12px 8px;border-bottom:1px solid #1f2748;border-radius:10px}
+#ap .pl:active{background:#171d3a}
+#ap .pl small{color:#7d88b3}
+#ap .em{color:#7d88b3;padding:14px}
+#ap .am{background:linear-gradient(135deg,#0f2a22,#12301f);border:1px solid #1f5a3c;color:#8ff0bb;border-radius:14px;padding:11px 14px;font-weight:600}
+#ap.half{border-radius:22px 22px 0 0;border-top:1px solid #2a3360;box-shadow:0 -10px 34px #000a}
+
 /* giriş paneli (ugarz tarzı) */
 .lw{margin:auto;display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap;width:100%;max-width:1000px}
 .sl{background:#fff;color:#223;border-radius:3px;padding:8px 12px;font-size:.92rem;width:min(94vw,230px);display:flex;flex-direction:column;gap:6px;line-height:1.3}
@@ -476,7 +509,7 @@ $('mn').onclick=mainMenu;
 
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
-let aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rg={room:1,pid:'',s1:'',s2:''},rf=1,aTm=0;
+let admLastTab='',aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rg={room:1,pid:'',s1:'',s2:''},rf=1,aTm=0;
 const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['pc','Profil Kodu'],['sk','Skinler'],['rm','Odalar'],['rv','Rekor Ver'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
 const emp=t=>`<div class="em">${t}</div>`;
 function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('half',aHalf);a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
@@ -574,9 +607,14 @@ function admDraw(){
        <div class="bx"><h3>Gold verilenler (${d.golds.length})</h3>${d.golds.map(e=>`<div class="pl"><span>${esc(e)}</span><button class="bt n f0" data-x="gdel" data-v="${esc(e)}">Al</button></div>`).join('')||emp('Kimse yok.')}</div>`;
   else b='';
   const live2=d.rl.filter(r=>r.c>0).length;
+  const _tb=a.querySelector('.tb'),_bd=a.querySelector('.bd'),_sl=_tb?_tb.scrollLeft:0,_st=_bd?_bd.scrollTop:0,_same=admLastTab===aT;
   a.innerHTML=`<div class="ah"><b>Yönetim Paneli</b><span><button data-x="half">${aHalf?'▲ Tam':'▼ Yarım'}</button> <button data-x="ref">Yenile</button> <button data-x="close">Kapat</button></span></div>
     <div class="kp"${d.mod?' style="display:none"':''}><div><b>${d.players.length}</b>Çevrimiçi</div><div><b>${live2}</b>Dolu oda</div><div><b>${d.bans.length}</b>Banlı</div><div><b>${d.golds.length}</b>Gold</div></div>
-    <div class="tb">${(d.mod?ATM:AT).map(t=>`<button class="${aT===t[0]?'on':''}" data-x="tab" data-v="${t[0]}">${t[1]}${t[0]==='sk'&&d.skp?' ('+d.skp+')':''}</button>`).join('')}</div><div class="bd">${amsg2?'<div class="am">'+esc(amsg2)+'</div>':''}${b}</div>`}
+    <div class="tb">${(d.mod?ATM:AT).map(t=>`<button class="${aT===t[0]?'on':''}" data-x="tab" data-v="${t[0]}">${t[1]}${t[0]==='sk'&&d.skp?' ('+d.skp+')':''}</button>`).join('')}</div><div class="bd">${amsg2?'<div class="am">'+esc(amsg2)+'</div>':''}${b}</div>`;
+  const nt=a.querySelector('.tb'),nb=a.querySelector('.bd');
+  if(nt){nt.scrollLeft=_sl;const on=nt.querySelector('button.on');if(on&&!_same){const L=on.offsetLeft-(nt.clientWidth-on.offsetWidth)/2;nt.scrollTo({left:Math.max(0,L),behavior:'smooth'})}}
+  if(nb&&_same)nb.scrollTop=_st;
+  admLastTab=aT}
 $('ap').addEventListener('click',e=>{
   const t=e.target.closest('[data-x]');if(!t)return;hfRead();
   const x=t.dataset.x,v=t.dataset.v;
