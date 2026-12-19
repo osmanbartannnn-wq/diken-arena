@@ -51,15 +51,17 @@ const hall = n => db.hall[n] || (db.hall[n] = {});
 // Oda rekoru: daha yüksek skor alır; AYNI skoru (örn. tavan 5.500.000) yeni vuran da rekoru devralır. Aynı oyuncu tekrar tekrar devralamaz (p.rs).
 const recBeats = (h, p, t) => !h.top || t > h.top.score || (t === h.top.score && p.rs !== t && !((p.email && h.top.email === p.email) || (!p.email && !h.top.email && h.top.name === p.name)));
 const hskin = p => p.skin || '';
-function worldRec() {   // tüm odalardaki en yüksek rekor (Onur Tablosunun üstündeki dünya rekoru)
-  // Eşit skorlar (örn. tavan 5.500.000) dünya rekoru sayılır: en yüksek skora sahip HER hesap skin seçebilir; üstte, skin seçmiş olan (yoksa ilk oda) gösterilir.
+function worldRec() {   // TEK dünya rekoru: en yüksek skor. Eşit skorlarda (örn. tavan 5.500.000) en eski kayıt (en uzun süredir duran) sayılır, o da eşitse küçük oda no.
   let mx = 0; for (const n in db.hall) { const t = db.hall[n].top; if (t && t.score > mx) mx = t.score; }
   if (!mx) return null;
+  const at = (n, t) => { const a = t.email && db.acc[t.email], r = a && a.recs && a.recs[n]; return r && r.at ? r.at : Infinity; };
   let b = null;
-  for (const n in db.hall) { const t = db.hall[n].top; if (!t || t.score !== mx) continue; const c = { ...t, room: +n, rs: !!(t.email && db.acc[t.email] && db.acc[t.email].rskin) }; if (!b || (c.rs && !b.rs)) b = c; }
+  for (const n in db.hall) { const t = db.hall[n].top; if (!t || t.score !== mx) continue; const c = { ...t, room: +n, _at: at(n, t) }; if (!b || c._at < b._at || (c._at === b._at && c.room < b.room)) b = c; }
+  if (b) delete b._at;
   return b;
 }
-const isWorldHolder = e => { if (!e) return false; const w = worldRec(); if (!w) return false; for (const n in db.hall) { const t = db.hall[n].top; if (t && t.email === e && t.score === w.score) return true; } return false; };
+const isWorldRoom = n => { const w = worldRec(); return !!(w && w.room === n); };
+const isWorldHolder = e => { const w = worldRec(); return !!(w && e && w.email === e); };
 function restoreHall() {   // Onur Tablosunda rekoru olmayan odalar için, hesaplarda kayıtlı en yüksek rekoru geri yükler (rekorlar silinmez)
   const best = {};
   for (const e in db.acc) for (const [rm, v] of Object.entries(db.acc[e].recs || {})) { const b = best[rm]; if (!b || v.score > b.v.score || (v.score === b.v.score && v.at > b.v.at)) best[rm] = { e, v }; }
@@ -339,6 +341,7 @@ function recAct(t, act, b) {
   if (act === 'skin') {   // Rekor skini: rekoru elinde tutan, KENDİ rekoruna kayıtlı skinlerinden birini koyar ('' = oyundaki skin). Rekor el değiştirirse/kırılırsa skin sıfırlanır.
     const rm = parseInt(b.room); if (!(rm >= 1 && rm <= NR)) return { err: 'Geçersiz oda.' };
     if (!recHeld(rm, t.e)) return { err: 'Bu odanın rekoru sende değil.' };
+    const wr0 = worldRec(); if (!wr0 || wr0.room !== rm) return { err: 'Skin yalnızca dünya rekoruna konabilir.' };
     const id = String(b.id || ''), top = db.hall[rm].top;
     if (id) { const sk = db.skins[id]; if (!sk || sk.email !== t.e || sk.status !== 'ok') return { err: 'Bu skin senin değil ya da onaylı değil.' }; top.rskin = 'u:' + id; } else delete top.rskin;
     save(); return { ok: 1 };
@@ -953,7 +956,7 @@ const server = http.createServer(async (req, res) => {
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
-    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => { const held = recHeld(+r, e), o = held ? recOffer(+r) : null, ok = o && (own || !o.to || (t && o.to === t.e)); return { room: +r, score: v.score, name: v.name, at: v.at, held: own ? held : undefined, rskin: held && db.hall[+r] && db.hall[+r].top && db.hall[+r].top.rskin ? db.hall[+r].top.rskin.slice(2) : '', offer: ok ? { price: o.price, priv: !!o.to, mine: own } : null }; }).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], rskin: own && a.rskin ? a.rskin.slice(2) : '', wrec: own && isWorldHolder(e), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
+    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => { const held = recHeld(+r, e), o = held ? recOffer(+r) : null, ok = o && (own || !o.to || (t && o.to === t.e)); return { room: +r, score: v.score, name: v.name, at: v.at, held: own ? held : undefined, world: held && isWorldRoom(+r), rskin: held && isWorldRoom(+r) && db.hall[+r].top.rskin ? db.hall[+r].top.rskin.slice(2) : '', offer: ok ? { price: o.price, priv: !!o.to, mine: own } : null }; }).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], rskin: own && a.rskin ? a.rskin.slice(2) : '', wrec: own && isWorldHolder(e), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
   if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
   if (req.method === 'POST' && p === '/api/name/buy') {
@@ -1076,7 +1079,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/rec/market') {
     const t = accOf(u.searchParams.get('token')), out = [];
-    for (const room in RM()) { const o = recOffer(+room); if (!o || (o.to && !(t && (t.e === o.to || t.e === o.seller)))) continue; const w0 = worldRec(), sa = db.acc[o.seller], sk = db.hall[room].top.rskin || (w0 && w0.room === +room && w0.email === o.seller && sa && sa.rskin) || db.hall[room].top.skin || '';
+    for (const room in RM()) { const o = recOffer(+room); if (!o || (o.to && !(t && (t.e === o.to || t.e === o.seller)))) continue; const w0 = worldRec(), sa = db.acc[o.seller], sk = (w0 && w0.room === +room && db.hall[room].top.rskin) || (w0 && w0.room === +room && w0.email === o.seller && sa && sa.rskin) || db.hall[room].top.skin || '';
       out.push({ room: +room, score: db.hall[room].top.score, name: db.hall[room].top.name, skin: sk, price: o.price, priv: !!o.to, seller: pidOf(o.seller), mine: !!(t && t.e === o.seller) }); }
     const w = worldRec(), wa = w && w.email && db.acc[w.email];   // dünya rekoru + sahibinin seçtiği skin herkese görünür
     return J({ offers: out.sort((a, b) => a.price - b.price), world: w ? { room: w.room, score: w.score, name: w.name, pid: w.email ? pidOf(w.email) : pidByName(w.name), skin: w.rskin || (wa && wa.rskin) || w.skin || '' } : null, hist: (db.recsales || []).slice(0, 30) });
@@ -1091,10 +1094,11 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
     const wp0 = x => x ? { ...x, email: undefined, pid: x.pid || (x.email && db.acc[x.email] ? pidOf(x.email) : pidByName(x.name)) } : null;
+    const wr1 = worldRec();
     const rows = rooms.slice(1).map(r => {
       const h = hall(r.n), ld = r.world && r.world.lb[0] ? r.world.lb[0][1] : '';
       const wp = wp0;
-      return { n: r.n, w: wp(h.win), t: h.top ? { ...wp(h.top), skin: h.top.rskin || h.top.skin } : null, l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
+      return { n: r.n, w: wp(h.win), t: h.top ? { ...wp(h.top), skin: (wr1 && wr1.room === r.n && h.top.rskin) || h.top.skin } : null, l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
     });
     const wr = worldRec();   // dünya rekoru sahibi üstteki skini Sayfam'dan seçebilir
     if (wr) { const wh = hall(wr.room).top, ba = wh.email && db.acc[wh.email]; best = { ...wp0(wh), room: wr.room }; if (wh.rskin) best.skin = wh.rskin; else if (ba && ba.rskin) best.skin = ba.rskin; }
