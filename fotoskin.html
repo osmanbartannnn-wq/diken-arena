@@ -2,34 +2,39 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Fotoğraf Skinler</title>
+<title>Skinler</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#eefcff;color:#222;font:15px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
-.back{position:absolute;left:12px;top:calc(10px + env(safe-area-inset-top,0px));color:#3a6ea5;text-decoration:none;font-weight:600}
-h1{margin:0;padding:calc(34px + env(safe-area-inset-top,0px)) 0 10px;font-size:26px;font-weight:500}
-.w{max-width:760px;margin:0 auto;padding:0 10px 40px}
-#q{width:100%;max-width:300px;padding:9px;border:1px solid #bbb;border-radius:6px;font-size:15px;text-align:center}
-#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 6px;margin-top:14px}
-#g div{position:relative;cursor:pointer}
-#g img{width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid transparent;background:#fff}
-#g div.sel img{border-color:#e8b800}
-#g small{display:block;font-size:12px;word-break:break-word}
-#g .x{position:absolute;top:-4px;right:8px;background:#c0261b;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px;display:none}
+body{margin:0;background:#c4c4c4;color:#222;font:15px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+.back{display:block;text-align:left;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px;color:#fff;background:#3a6ea5;text-decoration:none;font-weight:600}
+.w{background:#effeff;max-width:620px;margin:8px auto;padding:10px 6px 14px;border-radius:6px}
+.note{font-size:13px;color:#444;margin:2px 8px 10px}
+#g{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 2px;min-height:60px}
+#g div{position:relative;min-width:0}
+#g small{display:block;font-size:11px;line-height:1.2;height:26px;overflow:hidden;word-break:break-word;color:#333;cursor:pointer}
+#g img{width:min(15vw,78px);height:min(15vw,78px);border-radius:50%;object-fit:cover;background:#fff;cursor:pointer}
+#g .x{position:absolute;top:22px;right:2px;background:#c0261b;color:#fff;border-radius:50%;width:20px;height:20px;line-height:20px;font-size:12px;display:none;cursor:pointer}
 body.adm #g .x{display:block}
-#ad{display:none;background:#fff;border:1px dashed #888;border-radius:8px;padding:12px;margin:10px auto;max-width:420px}
+#az{margin:10px 0 6px;display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+#az span{border:1px dotted #3a5a8a;color:#3a5a8a;font-size:11px;padding:0 3px;cursor:pointer;min-width:15px}
+#az span.on{background:#3a6ea5;color:#fff}
+#pg{display:flex;justify-content:center;gap:10px;margin-top:6px}
+#pg b{width:38px;height:38px;border:2px solid #000;border-radius:50%;line-height:32px;font-size:22px;font-weight:400;cursor:pointer;background:#fff}
+#pg b.off{opacity:.3;cursor:default}
+#q{width:100%;max-width:240px;padding:7px;border:1px solid #bbb;border-radius:6px;font-size:14px;text-align:center;margin-bottom:6px}
+#ad{display:none;background:#fff;border:1px dashed #888;border-radius:8px;padding:10px;margin:8px auto 12px;max-width:420px}
 body.adm #ad{display:block}
-#ad input[type=text]{width:100%;max-width:260px;padding:8px;border:1px solid #bbb;border-radius:6px;text-align:center}
+#ad input[type=text]{width:100%;max-width:240px;padding:7px;border:1px solid #bbb;border-radius:6px;text-align:center}
 button{padding:7px 16px;border:1px solid #888;border-radius:5px;background:#eee;font-size:15px;cursor:pointer}
 button:disabled{opacity:.5}
-#pv{width:120px;height:120px;border-radius:50%;object-fit:cover;display:none;margin:8px auto;border:2px solid #ccc}
+#pv{width:100px;height:100px;border-radius:50%;object-fit:cover;display:none;margin:8px auto;border:2px solid #ccc}
 .ok{color:#0a7a2f}.er{color:#c0261b}
+#msg{min-height:20px;margin:4px 0;font-size:13px}
 </style>
 </head>
 <body>
 <a class="back" href="/" onclick="if(window.opener){window.close();return false}">← Oyuna dön</a>
-<h1>Fotoğraf Skinler</h1>
 <div class="w">
   <div id="ad">
     <b>Yönetici: yeni skin ekle</b>
@@ -38,33 +43,42 @@ button:disabled{opacity:.5}
     <img id="pv" alt="">
     <button id="ub">Yükle</button>
   </div>
-  <p id="msg"></p>
+  <p class="note">Beğendiğin skinin adını oyunda <b>Skin</b> alanına yaz. Ada dokununca kopyalanır.</p>
   <input type="text" id="q" placeholder="Ara…" autocapitalize="off">
+  <div id="msg"></div>
   <div id="g"></div>
+  <div id="az"></div>
+  <div id="pg"><b id="pp">←</b><b id="pn">→</b></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}}};
 const tok=ls.get('dk_tok')||'';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=async(p,b)=>{try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}};
 const say=(t,ok)=>{$('msg').textContent=t;$('msg').className=ok?'ok':'er'};
-let list=[],files=[];
-const cur=()=>{try{return JSON.parse(ls.get('dk_s')||'{}')}catch{return{}}};
+const PER=15,LET='*abcdefghijklmnopqrstuvwxyz'.split('');
+let list=[],files=[],page=0,let_='';
+const first=n=>{const c=(n||'').toLowerCase().replace(/^[^a-z0-9ğüşıöç]+/,'')[0]||'*';return /[a-z]/.test(c)?c:'*'};
+function filt(){const k=$('q').value.trim().toLowerCase();
+  return list.filter(x=>(!k||x.name.toLowerCase().includes(k))&&(!let_||first(x.name)===let_)).sort((a,b)=>a.name.localeCompare(b.name,'tr'))}
 function draw(){
-  const k=$('q').value.trim().toLowerCase(),c=cur().uskin||'';
-  const l=list.filter(x=>!k||x.name.toLowerCase().includes(k));
-  $('g').innerHTML=l.length?l.map(x=>`<div data-id="${x.id}" class="${c===x.id?'sel':''}"><img loading="lazy" src="/api/skin/img/${x.id}" alt=""><span class="x" data-del="${x.id}">✕</span><small>${esc(x.name)}</small></div>`).join(''):'<p>Skin bulunamadı.</p>';
+  const l=filt(),pages=Math.max(1,Math.ceil(l.length/PER));if(page>=pages)page=pages-1;
+  const v=l.slice(page*PER,page*PER+PER);
+  $('g').innerHTML=v.length?v.map(x=>`<div data-n="${esc(x.name)}"><small>${esc(x.name)}</small><img loading="lazy" src="/api/skin/img/${x.id}" alt=""><span class="x" data-del="${x.id}">✕</span></div>`).join(''):'<p style="grid-column:1/-1">Skin bulunamadı.</p>';
+  $('az').innerHTML=LET.map(c=>`<span class="${let_===c?'on':''}" data-l="${c}">${c}</span>`).join('');
+  $('pp').className=page?'':'off';$('pn').className=page<pages-1?'':'off';
 }
 async function load(){const r=await api('/api/skin/pub');list=r.skins||[];draw()}
-$('q').oninput=draw;
+$('q').oninput=()=>{page=0;draw()};
+$('az').onclick=e=>{const s=e.target.closest('[data-l]');if(!s)return;let_=let_===s.dataset.l?'':s.dataset.l;page=0;draw()};
+$('pp').onclick=()=>{if(page>0){page--;draw()}};
+$('pn').onclick=()=>{page++;draw()};
 $('g').onclick=async e=>{
   const d=e.target.closest('[data-del]');
   if(d){if(!confirm('Bu skin silinsin mi?'))return;const r=await api('/api/skin/pubdel',{token:tok,id:d.dataset.del});if(r.err)say(r.err);load();return}
-  const el=e.target.closest('[data-id]');if(!el)return;
-  const s=cur();s.skin='';s.uskin=el.dataset.id;ls.set('dk_s',JSON.stringify(s));
-  say('Skin seçildi! Oyuna dönebilirsin.',1);draw();
-  if(window.opener){setTimeout(()=>window.close(),600)}
+  const el=e.target.closest('[data-n]');if(!el)return;const n=el.dataset.n;
+  try{await navigator.clipboard.writeText(n);say('"'+n+'" kopyalandı. Oyunda Skin alanına yapıştır.',1)}catch{say('Skin adı: '+n,1)}
 };
 // ---- yönetici ----
 $('uf').onchange=()=>{files=[...$('uf').files];$('pv').style.display='none';if(!files.length)return;

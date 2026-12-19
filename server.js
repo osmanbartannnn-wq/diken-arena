@@ -158,14 +158,13 @@ function rkPay() {   // biten gün/hafta birincilerine elmas ekler (dönem bitti
   if (ch) save();
 }
 setInterval(() => { try { rkPay(); } catch (e) { console.error('sıralama', e); } }, 60000);
-const GAL_NAMES = ['gunbatimi', 'gunes', 'okyanus', 'dalga', 'aurora', 'orman', 'galaksi', 'sarmal', 'gece', 'neon', 'halka', 'yildiz', 'isik', 'mandala', 'cicek', 'kristal', 'buz', 'ates', 'nane', 'kehribar', 'pembe', 'mor', 'mercan', 'cizgi', 'satranc', 'kum'];   // yerleşik telifsiz galeri skinleri (görüntü tarayıcıda çizilir)
 function skinFor(raw, email) {      // 'u:<id>' sadece sahibi kullanabilir ve onaylı olmalı
   raw = String(raw || '').trim();
   if (email && raw && !raw.startsWith('u:')) {   // skin adını yazınca: sadece kendi onaylı skinin eşleşirse resimli skin olur
     const k = raw.toLowerCase(), s = Object.values(db.skins).find(x => x.email === email && x.status === 'ok' && String(x.name).toLowerCase() === k);
     if (s) return 'u:' + s.id;
   }
-  { const gk = raw.toLowerCase().replace(/^g:/, ''); if (GAL_NAMES.includes(gk)) return 'g:' + gk; }
+  if (raw && !raw.startsWith('u:')) { const k = raw.toLowerCase(), s = Object.values(db.skins).find(x => x.pub && x.status === 'ok' && String(x.name).toLowerCase() === k); if (s) return 'u:' + s.id; }   // herkese açık fotoğraf skini: adını yazan herkes kullanır (misafir dahil)
   if (raw.length > 4 && !raw.startsWith('u:')) return '';
   if (raw.startsWith('u:')) { const s = db.skins[raw.slice(2)]; return s && s.status === 'ok' && (s.pub || (email && s.email === email)) ? 'u:' + s.id : ''; }   // pub: yönetici yükledi, herkes kullanabilir
   return raw.slice(0, 4);
