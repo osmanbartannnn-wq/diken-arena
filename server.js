@@ -724,13 +724,14 @@ function join(ws, m) {
   const p = {
     id: 'p' + (++pid), ws, name: wantName || (email && db.acc[email].name) || guestName(r), team: clean(m.team, 12), skin: skinFor(m.skin, email),
     hue: rnd(0, 360) | 0, room: n, cells: [], alive: false, spec: !!m.spec, email, adm: isAK(m.key, email),
+    mod: !!email && email !== ADMIN_EMAIL && db.mods.includes(email) && !isAK(m.key, email),
     goldT: false, mu: false, tx: 0, ty: 0, best: START, goldAt: 0, ejAt: 0, lc: 0, fx: fxOf(email ? db.acc[email] : null)
   };
   if (email && wantName) { const a = db.acc[email], nl = (a.names = a.names || []); if (!nl.some(x => x.toLowerCase() === p.name.toLowerCase())) { nl.unshift(p.name); if (nl.length > 12) nl.length = 12; save(); } }
   ws.p = p; syncHallSkin(p); activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
-  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20), cb: cbTxtOf(p) });
+  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, mod: !!p.mod, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20), cb: cbTxtOf(p) });
 }
 
 // ---------- yönetim ----------
@@ -743,6 +744,12 @@ function adminData() {
     t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, cbans: db.cbans.filter(c => c.until > now).map(c => ({ k: c.k, l: c.l, pid: c.pid || '', left: c.until - now })), mods: db.mods.filter(e => db.acc[e]).map(e => ({ pid: pidOf(e), name: db.acc[e].name || '' })), golds: db.golds, hall: db.hall, fo: FEED_OFF,
     rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, nf: !!r.nf, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
   };
+}
+function modData() {   // moderatöre sınırlı görünüm: oyuncu listesi (e-postasız) + chat yasakları
+  const now = Date.now(), players = [];
+  for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) players.push({ id: q.id, name: q.name, email: '', room: n, m: Math.round(tot(q)), adm: !!(q.adm || q.mod || isMod(q.email)), spec: q.spec });
+  players.sort((a, b) => b.m - a.m);
+  return { t: 'adm', mod: true, skp: 0, sk: { pend: [], ok: [] }, players, rooms: 0, bans: [], mods: [], golds: [], hall: {}, fo: false, rl: [], cbans: db.cbans.filter(c => c.until > now).map(c => ({ k: c.k, l: c.l, pid: c.pid || '', left: c.until - now })) };
 }
 function setGoldMail(e, on) {
   const i = db.golds.indexOf(e); if (on && i < 0) db.golds.push(e); if (!on && i >= 0) db.golds.splice(i, 1); save();
@@ -898,12 +905,12 @@ function admin(p, a) {
     case 'cban': {   // chat yasağı (varsayılan 3 gün = 72 saat)
       let e = '', ip = '', nm = '';
       if (a.email) { e = String(a.email).trim().toLowerCase(); if (!db.acc[e]) { msg = 'Bu e-posta ile hesap bulunamadı.'; break; } nm = db.acc[e].name || e; }
-      else if (tgt) { e = f.email || ''; ip = f.ws.ip; nm = f.name; }
+      else if (tgt) { if (!p.adm && (f.mod || isMod(f.email))) { msg = 'Moderatöre/yetkiliye chat yasağı atamazsın.'; break; } e = f.email || ''; ip = f.ws.ip; nm = f.name; }
       else { msg = 'Oyuncu seçilmedi.'; break; }
       if (e === ADMIN_EMAIL) { msg = 'Yöneticiye chat yasağı atılamaz.'; break; }
       const hours = clamp(+a.hours || 72, 1, 24 * 365), until = now + hours * 3600e3, k = e ? 'a:' + e : 'i:' + ip, reason = String(a.reason || '').replace(/[<>]/g, '').trim().slice(0, 80);
       db.cbans = db.cbans.filter(c => c.k !== k);
-      db.cbans.push({ k, l: nm || 'Misafir', pid: e ? pidOf(e) : '', until, at: now, by: 'Yönetici', reason }); save();
+      db.cbans.push({ k, l: nm || 'Misafir', pid: e ? pidOf(e) : '', until, at: now, by: p.adm ? 'Yönetici' : 'Mod · ' + p.name, reason }); save();
       for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (e ? q.email === e : (q.ws.ip === ip && !q.email)) { snd(q.ws, { t: 'chatx', x: banTxt(until - now) + (reason ? ' (' + reason + ')' : '') }); snd(q.ws, { t: 'cbs', x: banTxt(until - now) }); }
       msg = 'Chat yasağı: ' + nm + ' · ' + (hours >= 24 ? Math.round(hours / 24 * 10) / 10 + ' gün' : hours + ' sa');
     } break;
@@ -927,7 +934,7 @@ function admin(p, a) {
     case 'pboom': if (tgt && f.alive) explode(f, bigCell(f), now); break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = nextEnd(n, now + 1000); break;   // tüm odaları kademeli sıraya al
   }
-  snd(p.ws, { ...adminData(), msg });
+  snd(p.ws, { ...(p.adm ? adminData() : modData()), msg });
 }
 
 // ---------- mesajlar ----------
@@ -950,7 +957,7 @@ function onMsg(ws, m) {
     case 'chat': chat(p, m.x, m.m); break;
     case 'shout': shout(p, m.x); break;
     case 'team': { const t = String(m.team || '').replace(/[<>]/g, '').trim().slice(0, 12); p.team = t; snd(p.ws, { t: 'chatx', x: t ? 'Takımın: ' + t + ' (aynı adı yazan arkadaşların Takım sohbetinde seni görür)' : 'Takımdan çıktın.' }); } break;
-    case 'adm': if (p.adm) admin(p, m); break;
+    case 'adm': if (p.adm) admin(p, m); else if (p.mod && ['list', 'cban', 'cunban'].includes(m.a)) { if (m.a === 'cban') { delete m.email; m.hours = Math.min(+m.hours || 72, 72); } admin(p, m); } break;
   }
 }
 
@@ -1010,7 +1017,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html', '/mod': 'mod.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
