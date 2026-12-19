@@ -541,7 +541,7 @@ function think(b, all, w) {
     if (top > prey.m * 2.6 && pd < rr * 3.5 && Math.random() < .12) split(b);
     return;
   }
-  if (b.farm && bm >= 250 && bm < BOT_FARM_MAX && w.thorn.length < THORN_MAX) {   // DİKEN ZİNCİRİ + MERKEZ: yem ver -> diken çoğalsın -> zinciri uzat -> kümenin ortasına gir, parçalar içeriden beslesin
+  if (b.farm && bm >= (b.F && (b.F.k > 0 || b.F.mid) ? 70 : 190) && bm < BOT_FARM_MAX && w.thorn.length < THORN_MAX) {   // başlamak için 190, yem verirken 70 yeter (7 yem ~126 kütle; diken çoğalınca 300 geri gelir)   // DİKEN ZİNCİRİ + MERKEZ: yem ver -> diken çoğalsın -> zinciri uzat -> kümenin ortasına gir, parçalar içeriden beslesin
     const F = b.F || (b.F = { t: null, a: null, n: 0, mid: false, tc: 0, k: 0 });
     if (w.thorn.length < F.tc) F.tc = w.thorn.length;
     let kx = 0, ky = 0, kn = 0;   // bota yakın dikenlerin merkezi (küme)
@@ -607,7 +607,7 @@ function tickRoom(r) {
   if (w.tk % 6 === 0) for (const b of w.bots) if (b.alive) think(b, all, w);
   if (w.tk % 3 === 0) for (const b of w.bots) if (b.alive && b.feed) {   // beslenen dikene yem at (hareketsiz dur)
     const t = b.feed;
-    if (!w.thorn.includes(t) || w.thorn.length >= THORN_MAX || tot(b) < 150) { b.feed = null; continue; }
+    if (!w.thorn.includes(t) || w.thorn.length >= THORN_MAX || tot(b) < 70) { b.feed = null; continue; }
     let cx = 0, cy = 0, cm = 0; for (const c of b.cells) { cx += c.x * c.m; cy += c.y * c.m; cm += c.m; } cx /= cm; cy /= cm;
     b.tx = t.x; b.ty = t.y; eject(b); if (!(b.F && b.F.mid)) { b.tx = cx; b.ty = cy; }
   }

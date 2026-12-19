@@ -99,7 +99,7 @@ input{user-select:text;-webkit-user-select:text}
 .mc .ow{color:#7dff7d;font-size:.75rem}
 .lp{display:flex;flex-direction:column;gap:2px;font-size:.95rem}.lp b{color:var(--gold)}
 .hw{position:relative;display:flex;justify-content:center;padding-top:14px}.ht{position:absolute;top:-8px;font-size:2rem;z-index:1}.rg{width:56px;height:56px;border-radius:50%;padding:5px}.rg div{width:100%;height:100%;border-radius:50%;background:hsl(10,65%,52%)}
-#lb .me{text-decoration:underline}
+#lb .me{text-decoration:underline}#lb .lr{cursor:pointer;pointer-events:auto;padding:1px 4px;border-radius:6px}#lb .lr:active{background:#fff3}#lb .fw{background:rgba(255,210,63,.25);outline:1px solid #ffd23f}
 
 /* YÖNETİM PANELİ — sade koyu tema */
 #ap{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;background:#0f1115;color:#e6e8ee;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:pan-y}
@@ -670,11 +670,12 @@ $('ap').addEventListener('click',e=>{
 });
 // izleyici modunda bir oyuncuya dokununca yönetim paneli o oyuncuyla açılır
 cv.addEventListener('pointerdown',e=>{
-  if(!spec||!isAdm||!snap)return;
+  if(!spec||!snap)return;
   const wx=cam.x+(e.clientX-w/2)/zz,wy=cam.y+(e.clientY-h/2)/zz;let pick=null,bd=1e9;
   for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(!d)continue;const dd=Math.hypot(d.x-wx,d.y-wy);if(dd<R(d.m)+10&&dd<bd){bd=dd;pick=en[0]}}
-  if(pick){aSel=pick;aT='pl';admOpen()}});
+  if(pick){if(isAdm){aSel=pick;aT='pl';admOpen()}else send({t:'follow',id:pick})}});   // izleyici: dokunduğu oyuncuyu takip eder (yönetici ise panel açılır)
 $('ap').addEventListener('change',e=>{if(e.target.id==='fo')fnr=+e.target.value});
+$('lb').addEventListener('pointerdown',e=>{const r=e.target.closest('.lr');if(spec&&r&&r.dataset.id){e.stopPropagation();send({t:'follow',id:r.dataset.id})}});
 $('ad').onclick=admOpen;
 
 connect();applyStats();
@@ -736,7 +737,7 @@ function draw(){
   cx.fillStyle='#111';cx.fillRect(0,0,w,h);
   if(!snap)return;
   const hv=(aHalf&&$('ap').style.display==='flex')?h*.58:h;   // yönetim paneli yarım açıkken kamera panelin üstündeki alana ortalanır
-  const O=S.o,fid=(spec||bgw)?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
+  const O=S.o,fid=(spec||bgw)?(snap.fo||(snap.lb[0]&&snap.lb[0][0])):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
   if(mine){let sx=0,sy=0;for(const q of mine[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t+=d.m;cnt++;if(d.m>mx)mx=d.m}}if(t){X=sx/t;Y=sy/t;cam={x:X,y:Y}}}
   zz=Math.max(.002,Math.min(1.3,hv*.17/R(t||250)))*uz;
   cx.save();cx.translate(w/2,hv/2);cx.scale(zz,zz);cx.translate(-X,-Y);
@@ -774,7 +775,7 @@ function draw(){
   if(++hn%12===0){
     {const gv=snap.gb!=null&&snap.gb!==0?'block':'none';if($('gd').style.display!==gv){$('gd').style.display=gv;actLay();if(gv==='none')hG.off()}}   // bakiyesi olan (ya da sınırsız) herkes Gold basabilir; buton bakiyeye göre kendiliğinden açılır/kapanır
     $('top').innerHTML=`${RN(snap.r).toUpperCase()} [${mmss(snap.tm|0)}]`+(snap.w?`<small>${RN(snap.r)} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'')+(snap.zn?`<small style="color:#ffd23f">${snap.zn.brk?'⏳ Mola · sıradaki: '+esc(snap.zn.nx)+' · '+snap.zn.l+' sn':esc(snap.zn.n)+' · '+snap.zn.l+' sn'+(snap.zn.b?' · 💣 '+esc(snap.zn.bn)+' '+snap.zn.bl+' sn':'')}</small>`:'')+(snap.rc?`<small class="rec">${RN(snap.rc.r)} YENİ REKOR ${esc(snap.rc.n)} SKOR ${Number(snap.rc.s||0).toLocaleString('tr-TR')}</small>`:'');
-    $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
+    {const lh='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}${spec?' lr':''}${spec&&x[0]===(snap.fo||snap.lb[0][0])?' fw':''}" data-id="${esc(x[0])}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');if(lh!==window.__lbh){window.__lbh=lh;$('lb').innerHTML=lh}}
     $('sk').innerHTML=`Skor: ${fmt(tm)}<br>Maks.: ${fmt(best)}<br>Parçalar: ${cnt}/25`;
     {const mc=$('mm').getContext('2d');mc.clearRect(0,0,100,100);for(const q of snap.mm||[]){mc.fillStyle=q[2]?'#fff':'#5dff7a';const z=q[2]?3.5:3;mc.beginPath();mc.arc(q[0]/W*100,q[1]/W*100,z,0,6.283);mc.fill()}}
     $('st').innerHTML=`Ping: ${ping}<br>Fps: ${fps}<br>Parça boyutu: ${fmt(Math.round(mx))}<br>Parça sayısı: ${cnt}<br>Diken: ${snap.s.length}<br>Oyuncu sayısı: ${snap.n}<br>İzleyici sayısı: ${snap.sp||0}`;$('gl').innerHTML=(snap.gb==null?'':`Gold ${snap.gb<0?'sınırsız':fmt(snap.gb)}`)+(snap.pz?`<br>Ödül ${fmt(snap.pz)}`:(PZ?`<br>Ödül ${fmt(PZ)}`:''))+''}
