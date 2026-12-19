@@ -210,7 +210,7 @@ body.menu #cl{display:none}
 #cbar #chq{color:#e8b400;font-weight:700}
 #ci{flex:1;min-width:0;background:transparent;border:0;color:#fff;padding:8px 4px;font-size:.9rem;outline:0}
 #ci::placeholder{color:#8f8f8f}
-#cbar .co{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.72rem;color:#fff;padding:0 2px 3px}#cbar .co label{display:flex;align-items:center;gap:3px;cursor:pointer}#cbar .co input{accent-color:#2f6fdc;margin:0}#cl .m.t b:before{content:'[Takım] ';color:#7dff7d}#cl .m.k b:before{content:'[Klan] ';color:#ffb86b}#cbar .co button{background:#1d2a44;border:1px solid #fff5;border-radius:6px;font-size:.7rem;padding:1px 6px;color:#9fd0ff}#cl small.pid{font-size:.62rem;opacity:.7;font-style:italic;margin-left:2px}
+#cbar .co{flex-basis:100%;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.72rem;color:#fff;padding:0 2px 3px}#cbar .co label{display:flex;align-items:center;gap:3px;cursor:pointer}#cbar .co input{accent-color:#2f6fdc;margin:0}#cl .m.t b:before{content:'[Takım] ';color:#7dff7d}#cl .m.k b:before{content:'[Klan] ';color:#ffb86b}#cbar .co button{background:#1d2a44;border:1px solid #fff5;border-radius:6px;font-size:.7rem;padding:1px 6px;color:#9fd0ff}#cl small.pid{font-size:.62rem;opacity:.7;font-style:italic;margin-left:2px}#cl .lk{cursor:pointer;text-decoration:underline dotted}#cl .lk:active{opacity:.6}#pfov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;display:flex;align-items:center;justify-content:center;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))}#pfbx{background:#fff;border-radius:14px;width:min(100%,560px);height:100%;max-height:92vh;display:flex;flex-direction:column;overflow:hidden}#pfhd{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#1d2a44;color:#fff;font-size:.9rem}#pfhd b{flex:1}#pfhd a{color:#9fd0ff;font-size:.78rem}#pfx{background:#c0392b;color:#fff;border:0;border-radius:8px;padding:4px 10px;font-size:1rem}#pfbx iframe{flex:1;width:100%;border:0;background:#fff}
 .tg{position:relative;width:46px;height:20px;flex:none;cursor:pointer}.tg input{display:none}
 .tg span{position:absolute;inset:0;border-radius:11px;background:#777;border:1px solid #aaa;font-size:.58rem;color:#222;font-weight:700;line-height:18px;text-align:right;padding-right:6px}
 .tg span:before{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#ddd;transition:.15s}
@@ -376,7 +376,7 @@ const BADW=/(orospu|siktir|sikeyim|sikik|yarrak|amına|amina|ananı|anani|puşt|
 function flt(t){return $('cfl')&&$('cfl').checked?t.replace(/\S+/g,w=>BADW.test(w)?'*'.repeat(w.length):w):t}
 function chatAdd(o,sys){
   const d=document.createElement('div');d.className='m'+(o.a?' a':'')+(sys?' s':'')+(o.k?' '+o.k:'');
-  d.innerHTML=sys?esc(o.x):`<b>${o.a?'🛡 ':''}${esc(o.n)}</b>${o.pid?`<small class="pid">#${esc(o.pid)}</small>`:''} : <span${o.c?` style="color:${esc(o.c)}"`:''}>${esc(flt(o.x))}</span>`;
+  d.innerHTML=sys?esc(o.x):`<b${o.pid?` class="lk" data-pid="${esc(o.pid)}"`:''}>${o.a?'🛡 ':''}${esc(o.n)}</b>${o.pid?`<small class="pid lk" data-pid="${esc(o.pid)}">#${esc(o.pid)}</small>`:''} : <span${o.c?` style="color:${esc(o.c)}"`:''}>${esc(flt(o.x))}</span>`;
   $('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();
   setTimeout(()=>d.classList.add('f'),10000);$('cl').scrollTop=1e9}
 function chatFocus(on){chOpen=on;$('chat').classList.toggle('open',on);if(on){$('cl').scrollTop=1e9;$('ci').focus()}else $('ci').blur()}
@@ -391,7 +391,18 @@ $('ci').addEventListener('focus',()=>{chOpen=true;$('chat').classList.add('open'
 $('ci').addEventListener('blur',()=>{chOpen=false;$('chat').classList.remove('open');$('emj').style.display='none'});
 $('ci').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')chatSend();if(e.key==='Escape')$('ci').blur()});
 $('ci').addEventListener('keyup',e=>e.stopPropagation());
-$('chat').addEventListener('pointerdown',e=>{if(e.target.closest('#cbar button,#cbar .co,#emj'))e.preventDefault()});
+$('chat').addEventListener('pointerdown',e=>{if(e.target.closest('#cbar button,#cbar .co,#emj,#cl .lk'))e.preventDefault()});
+$('chat').addEventListener('mousedown',e=>{if(e.target.closest('#cl .lk'))e.preventDefault()});
+function openPf(pid){   // sohbetteki isme dokununca oyuncunun profil sayfası oyunun üstünde açılır
+  let o=$('pfov');if(o)o.remove();
+  o=document.createElement('div');o.id='pfov';
+  o.innerHTML=`<div id="pfbx"><div id="pfhd"><b>Profil #${esc(pid)}</b><a href="/tr/home/${esc(pid)}" target="_blank" rel="noopener">Yeni sekmede aç ↗</a><button id="pfx" aria-label="Kapat">✕</button></div><iframe src="/tr/home/${encodeURIComponent(pid)}"></iframe></div>`;
+  document.body.appendChild(o);
+  const ek=e=>{if(e.key==='Escape'){e.stopPropagation();cl()}},cl=()=>{o.remove();removeEventListener('keydown',ek,true)};
+  addEventListener('keydown',ek,true);
+  $('pfx').onclick=cl;o.addEventListener('pointerdown',e=>{if(e.target===o)cl()});
+}
+$('cl').addEventListener('click',e=>{const t=e.target.closest('.lk');if(t&&t.dataset.pid)openPf(t.dataset.pid)});
 $('ctr').onclick=()=>{$('cl').innerHTML=''};
 $('chq').onclick=()=>chatAdd({x:'Mesajlar odadaki herkese görünür. Küfür ve reklam yasaktır; yönetici susturabilir.'},1);
 $('cto').onchange=()=>{S.o.chat=$('cto').checked?1:0;saveS();applyStats();const c=document.querySelector('[data-o="chat"]');if(c)c.checked=!!S.o.chat};
@@ -414,7 +425,7 @@ function connect(){
     else if(m.t==='chat')chatAdd(m);
     else if(m.t==='chatx')chatAdd(m,1);
     else if(m.t==='cbs')cbSet(m.x||'');
-    else if(m.t==='shout'){const d=document.createElement('div');d.className='m h';d.innerHTML='📣 <b>'+(m.a?'🛡 ':'')+esc(m.n)+(m.pid?' #'+m.pid:'')+':</b> '+esc(flt(m.x));$('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();setTimeout(()=>d.classList.add('f'),15000);$('cl').scrollTop=1e9}
+    else if(m.t==='shout'){const d=document.createElement('div');d.className='m h';d.innerHTML='📣 <b'+(m.pid?' class="lk" data-pid="'+esc(m.pid)+'"':'')+'>'+(m.a?'🛡 ':'')+esc(m.n)+(m.pid?' #'+esc(m.pid):'')+':</b> '+esc(flt(m.x));$('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();setTimeout(()=>d.classList.add('f'),15000);$('cl').scrollTop=1e9}
     else if(m.t==='chatclr')$('cl').innerHTML='';
     else if(m.t==='goldok'){$('gd').style.display=m.on?'block':'none';actLay();if(!m.on)hG.off()}
     else if(m.t==='ann'){const a=$('ann');a.textContent='📢 '+m.x;a.style.display='block';clearTimeout(annT);annT=setTimeout(()=>a.style.display='none',7000)}
