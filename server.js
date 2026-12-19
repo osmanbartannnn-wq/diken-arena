@@ -454,7 +454,7 @@ function split(p, ax, ay) {
     if (p.cells.length >= MAXC) break;
     if (c.m < 40) continue;
     const dx = tx - c.x, dy = ty - c.y, d = hy(dx, dy) || 1, h = c.m / 2;
-    c.m = h; const n = mkCell(c.x, c.y, h); const sv = (R(h) * 2.4 + 300) * 2.4;   // Agar: fırlama mesafesi parça yarıçapıyla büyür (~2,4 yarıçap + 300)
+    c.m = h; const n = mkCell(c.x, c.y, h); const sv = (R(h) * 1.6 + 120) * 4; n.vd = .8;   // Agar: fırlama mesafesi parça yarıçapıyla büyür (~2,4 yarıçap + 300)
     if (common) { n.vx = common[0] * sv; n.vy = common[1] * sv; } else { n.vx = dx / d * sv; n.vy = dy / d * sv; }
     c.mg = n.mg = now + mergeT(h); p.cells.push(n);
   }
@@ -540,7 +540,7 @@ function tickRoom(r) {
         if (t > GOLD_CAP) { const x = Math.min(1, (t - GOLD_CAP) / GOLD_SOFT); gf = (1 + (GOLD_GROW - 1) * (1 - x) * (1 - x)) * GOLD_DECAY; }
       }
     }
-    let ccx = 0, ccy = 0, ctm = 0; const swK = p.sw ? Math.max(0, 1 - (now - p.sw) / 2500) : 0, swirl = swK > 0 && p.cells.length > 1 && !p.fz;   // Agarz: çok parçalıyken parçalar ağırlık merkezi etrafında döner
+    let ccx = 0, ccy = 0, ctm = 0; const swK = p.sw ? Math.max(0, 1 - (now - p.sw) / 2500) : 0, swirl = false;   // Agarz: çok parçalıyken parçalar ağırlık merkezi etrafında döner
     if (swirl) { for (const c of p.cells) { ccx += c.x * c.m; ccy += c.y * c.m; ctm += c.m; } ccx /= ctm; ccy /= ctm; }
     for (const c of p.cells) {
       if (swirl) { const rx = c.x - ccx, ry = c.y - ccy, rd = hy(rx, ry); if (rd > 1) { const k = SWIRL * swK * DT * Math.min(1, rd / R(c.m)); c.x = clamp(c.x - ry * k, 0, W); c.y = clamp(c.y + rx * k, 0, W); } }
@@ -548,9 +548,9 @@ function tickRoom(r) {
       else if (c.m > START) c.m *= p.isBot && c.m > 2500 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
-      const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .7 + 30));
+      const sp = Math.pow(c.m, -.2) * 620 * Math.min(1, d / (R(c.m) * .25 + 30));
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
-      c.vx *= .88; c.vy *= .88;
+      { const vd = c.vd || .88; c.vx *= vd; c.vy *= vd; if (c.vd && hy(c.vx, c.vy) < 20) c.vd = 0; }
     }
     // kendi parçaları: birleşme / itme
     const cs = p.cells;
@@ -647,6 +647,7 @@ function snapshots(r, all, now) {
   }
   if (r.ps.size > 4 && (w.tk & 1)) return;   // kalabalık odada her 2 tickte bir gönder: CPU ve bant genişliği yarıya iner
   const tm = Math.max(0, Math.round((r.endsAt - now) / 1000)), win = hall(r.n).win || null, lr = db.recs && db.recs[0], rc = lr && Date.now() - lr.at < 20000 ? { r: lr.room, n: lr.name, s: lr.score } : undefined; let n = 0, sp = 0; for (const q of r.ps) q.spec ? sp++ : n++;
+  const cen = new Map(); for (const q of all) { if (!q.cells.length) continue; let ax = 0, ay = 0, am = 0; for (const c of q.cells) { ax += c.x * c.m; ay += c.y * c.m; am += c.m; } if (am) cen.set(q, [Math.round(ax / am), Math.round(ay / am)]); }
   for (const p of r.ps) {
     const src = p.alive ? p : (p.spec && w.lead && w.lead.alive ? w.lead : null);
     if (!src && !p.spec) continue;
@@ -654,6 +655,9 @@ function snapshots(r, all, now) {
     if (src) for (const c of src.cells) { sx += c.x * c.m; sy += c.y * c.m; T += c.m; }
     if (T) { sx /= T; sy /= T; } else { sx = W / 2; sy = W / 2; }
     const V = Math.min(W, Math.max(1400, 12 * R(T || START))), x0 = sx - V, x1 = sx + V, y0 = sy - V, y1 = sy + V;
+    const mm = [];
+    if (p.alive) { const m0 = cen.get(p); if (m0) mm.push([m0[0], m0[1], 1]); const tn = (p.team || '').toLowerCase();
+      if (tn) for (const q of all) { if (q === p || !q.alive || (q.team || '').toLowerCase() !== tn) continue; const m1 = cen.get(q); if (m1) mm.push([m1[0], m1[1], 0]); } }
     const e = [];
     for (const q of all) {
       let cs = null;
@@ -664,7 +668,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, pw: r.endsAt - Date.now() <= PRIZE_WINDOW * 1000 ? Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)) : -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, pw: r.endsAt - Date.now() <= PRIZE_WINDOW * 1000 ? Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)) : -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
