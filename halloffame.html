@@ -38,11 +38,13 @@ td.sc{font-variant-numeric:tabular-nums}td.tmv{text-align:center;font-variant-nu
 <colgroup><col style="width:11%"><col style="width:20%"><col style="width:12%"><col style="width:24%"><col style="width:19%"><col style="width:14%"></colgroup>
 <thead><tr><th></th><th>Son Kazanan</th><th></th><th>En yüksek skor</th><th></th><th class="tm"><span>Kalan<br>Süre</span></th></tr></thead>
 <tbody id="tb"><tr><td colspan="6" class="em">Yükleniyor…</td></tr></tbody></table></div>
+<script src="/galskin.js"></script>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
 const mmss=t=>String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 const lk=(x,t)=>x&&x.pid?`<a class="nl" href="/tr/home/${x.pid}">${t}</a>`:t;
-const av=(s,cls)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s);return`<span class="av ${cls||''}">${i?`<img src="/api/skin/img/${s.slice(2)}" alt="">`:(s&&!/^g:/.test(s)?esc(s):'●')}</span>`};
+const gimg=s=>{try{const c=typeof galDraw==='function'&&/^g:[a-z]+$/.test(s)&&galDraw(s.slice(2),128);return c?c.toDataURL():''}catch{return''}};
+const av=(s,cls)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s),g=gimg(s);return`<span class="av ${cls||''}">${i?`<img src="/api/skin/img/${s.slice(2)}" alt="">`:g?`<img src="${g}" alt="">`:(s&&!/^g:/.test(s)?esc(s):'●')}</span>`};
 async function load(){
   let d;try{d=await (await fetch('/api/hall')).json()}catch{return}
   const b=d.best;
