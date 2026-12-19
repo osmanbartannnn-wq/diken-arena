@@ -476,7 +476,7 @@ $('mn').onclick=mainMenu;
 
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
-let aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rf=1,aTm=0;
+let aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rg={room:1,pid:'',s1:'',s2:''},rf=1,aTm=0;
 const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['pc','Profil Kodu'],['sk','Skinler'],['rm','Odalar'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
 const emp=t=>`<div class="em">${t}</div>`;
 function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('half',aHalf);a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
@@ -484,7 +484,7 @@ function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('ha
 function admClose(){$('ap').style.display='none';clearInterval(aTm)}
 function admWatch(room){S.room=room;S.last=room;saveS();spec=true;best=0;snap=null;disp=new Map();$('cl').innerHTML='';live=false;
   send({t:'join',room,name:S.name||(acc&&acc.name)||'Yönetici',team:S.team,skin:S.skin,spec:true,token:tok,key:KEYQ});hideMsg();if(!aHalf)admClose()}
-function hfRead(){if($('hr')){hf.room=+$('hr').value;hf.kind=$('hk').value;hf.name=$('hn').value;hf.score=$('hs').value}}
+function hfRead(){if($('gr')){rg.room=+$('gr').value;rg.pid=$('gp').value;rg.s1=$('g1').value;rg.s2=$('g2').value}if($('hr')){hf.room=+$('hr').value;hf.kind=$('hk').value;hf.name=$('hn').value;hf.score=$('hs').value}}
 function admDraw(){
   const d=admD,a=$('ap');if(!d||a.style.display!=='flex')return;
   let b='';
@@ -548,6 +548,11 @@ function admDraw(){
       <div class="rw"><select id="hr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${hf.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><select id="hk"><option value="win"${hf.kind==='win'?' selected':''}>Son Kazanan</option><option value="top"${hf.kind==='top'?' selected':''}>Rekor</option></select></div>
       <div class="rw"><input id="hn" maxlength="20" placeholder="Oyuncu adı" value="${esc(hf.name)}"><input id="hs" type="number" min="0" placeholder="Skor" value="${esc(hf.score)}"></div>
       <button class="bt g" data-x="hset">Kaydet</button></div>
+      <div class="bx"><h3>Rekoru koda ver</h3>
+      <div class="rw"><select id="gr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${rg.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><input id="gp" inputmode="numeric" placeholder="Profil kodu" value="${esc(rg.pid)}"></div>
+      <div class="rw"><input id="g1" inputmode="numeric" placeholder="Skor (en düşük)" value="${esc(rg.s1)}"><input id="g2" inputmode="numeric" placeholder="En yüksek (boş = sabit)" value="${esc(rg.s2)}"></div>
+      <button class="bt g" data-x="recgive">Rekoru ver</button>
+      <small style="color:#7d869b">Rekor o odanın rekoru olur, oyuncunun adıyla Onur Tablosunda görünür ve onun Sayfam'ında çıkar. İki skor yazarsan arada rastgele bir skor seçilir. Odada eski rekor varsa üzerine yazılır.</small></div>
       <div class="bx"><h3>Kayıtlar (${rows.length})</h3>${rows.join('')||emp('Henüz kayıt yok. Oyuncular oynadıkça otomatik dolar.')}<button class="bt r" data-x="hclr">Tüm Onur Tablosunu Temizle</button></div>`}
   else if(aT==='an')
     b=`<div class="bx"><h3>Duyuru (herkese)</h3><div class="rw"><input id="an" maxlength="100" placeholder="Duyuru yaz"><button class="bt f0" data-x="ann">Gönder</button></div></div>
@@ -614,6 +619,7 @@ $('ap').addEventListener('click',e=>{
   else if(x==='unban')adm({a:'unban',k:v});
   else if(x==='gdel')adm({a:'gold',email:v,on:false});
   else if(x==='hset'){if(hf.name.trim()){adm({a:'hset',room:hf.room,kind:hf.kind,name:hf.name,score:hf.score});hf.name='';hf.score=''}}
+  else if(x==='recgive'){const sc=+String(rg.s1).replace(/\D/g,'');if(!rg.pid.trim()||!(sc>=1)){amsg2='Profil kodu ve skor gerekli.';admDraw();return}if(confirm('FFA-'+rg.room+' rekoru #'+rg.pid.trim().replace(/^#/,'')+' kodlu oyuncuya verilsin mi?')){adm({a:'recgive',room:rg.room,pid:rg.pid.trim(),score:sc,score2:String(rg.s2).replace(/\D/g,'')});rg.s1='';rg.s2=''}}
   else if(x==='hed'){const[n,k]=v.split(':'),o=admD.hall[n][k];hf={room:+n,kind:k,name:o.name,score:String(o.score)};admDraw()}
   else if(x==='hdel')adm({a:'hdel',room:+v.split(':')[0],kind:v.split(':')[1]});
   else if(x==='hclr'){if(confirm('Tüm onur tablosu silinsin mi?'))adm({a:'hclr'})}

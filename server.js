@@ -888,6 +888,18 @@ function admin(p, a) {
         save();
       }
     } break;
+    case 'recgive': {   // olmayan (ya da mevcut) oda rekorunu profil koduyla bir oyuncuya ver: Onur Tablosu + oyuncunun sayfası
+      const e = emailByPid(String(a.pid || '').trim().replace(/^#/, '')), ac = e && db.acc[e];
+      if (!ac) { msg = 'Bu profil koduyla oyuncu bulunamadı.'; break; }
+      const lo = Math.round(+a.score), hi = a.score2 === '' || a.score2 == null ? lo : Math.round(+a.score2);
+      if (!(lo >= 1 && lo <= 1e9 && hi >= lo && hi <= 1e9)) { msg = 'Skor geçersiz (en yüksek, en düşükten küçük olamaz).'; break; }
+      const sc = lo + Math.floor(Math.random() * (hi - lo + 1)), nm = ac.name || e.split('@')[0];
+      for (const k in db.acc) if (db.acc[k].recs && db.acc[k].recs[rn]) delete db.acc[k].recs[rn];
+      hall(rn).top = { name: nm, score: sc, skin: '', email: e };
+      ac.recs = ac.recs || {}; ac.recs[rn] = { score: sc, name: nm, at: Date.now() };
+      delete RM()[rn]; db.modlog.unshift({ at: now, by: 'Yönetici', act: 'rekor verildi FFA-' + rn + ' · ' + sc.toLocaleString('tr-TR'), tg: nm + ' (' + pidOf(e) + ')' }); db.modlog.length = Math.min(db.modlog.length, 200); save();
+      msg = 'FFA-' + rn + ' rekoru ' + nm + ' (#' + pidOf(e) + ') hesabına verildi: ' + sc.toLocaleString('tr-TR');
+    } break;
     case 'hdel': { const h = db.hall[rn]; if (h) { if (a.kind === 'top' && h.top && h.top.email && db.acc[h.top.email] && db.acc[h.top.email].recs) delete db.acc[h.top.email].recs[rn]; delete h[a.kind === 'top' ? 'top' : 'win']; if (!h.win && !h.top) delete db.hall[rn]; save(); } } break;
     case 'hclr': db.hall = {}; for (const e in db.acc) delete db.acc[e].recs; save(); break;
     // oda süreleri
