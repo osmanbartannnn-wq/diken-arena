@@ -22,8 +22,9 @@ const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot
 
 // ---------- kalıcı veri ----------
 const DB_FILE = path.join(DATA_DIR, 'data.json');
-let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {}, nextPid: 750 };   // nextPid: bir sonraki profil kodu (750'den başlar)
+let db = { acc: {}, tok: {}, hall: {}, best: {}, recent: [], bans: [], golds: [], skins: {}, nextPid: 750, cbans: [], mods: [], modlog: [] };   // nextPid: bir sonraki profil kodu (750'den başlar)
 try { Object.assign(db, JSON.parse(fs.readFileSync(DB_FILE, 'utf8'))); } catch { }
+for (const k of ['cbans', 'mods', 'modlog']) if (!Array.isArray(db[k])) db[k] = [];
 let dirty = false; const save = () => { dirty = true; };
 
 // ---------- Neon (Postgres) ----------
@@ -93,7 +94,7 @@ function pidOf(e) {   // profil kodu: yönetici 1, diğerleri 750, 751, 752 ... 
     if (a.pid === String(db.nextPid - 1)) db.nextPid--;   // az önce alınmış numarayı geri ver
     a.pid = '1'; save(); return '1';
   }
-  if (!isNum(a.pid)) { if (a.pid) a.opid = a.pid; a.pid = String(db.nextPid++); save(); }   // eski rastgele kod opid olarak kalır, eski linkler çalışmaya devam eder
+  if (!isNum(a.pid)) { if (a.pid) a.opid = a.pid; do { a.pid = String(db.nextPid++); } while (pidTaken(a.pid, e)); save(); }   // eski rastgele kod opid olarak kalır, eski linkler çalışmaya devam eder
   return a.pid;
 }
 function migratePids() {   // kodu olmayan / eski tip kodlu hesaplara sırayla numara ver
@@ -102,6 +103,7 @@ function migratePids() {   // kodu olmayan / eski tip kodlu hesaplara sırayla n
   const old = Object.keys(db.acc).filter(e => !isNum(db.acc[e].pid)).sort((a, b) => (db.acc[a].at || 0) - (db.acc[b].at || 0));
   for (const e of old) pidOf(e);
 }
+const pidTaken = (p, except) => Object.keys(db.acc).some(k => k !== except && (db.acc[k].pid === p || db.acc[k].opid === p));
 function emailByPid(pid) { for (const e in db.acc) if (db.acc[e].pid === pid || db.acc[e].opid === pid) return e; return null; }
 const NAME_COST = 1000000, NM = () => db.names || (db.names = {});   // satın alınan isimler: küçük harf isim -> hesap e-postası
 function nameOwner(n) {   // ismin sahibi (satın alan ya da o isimle kayıtlı hesap); yoksa undefined
@@ -286,7 +288,10 @@ async function authApi(p, b, ip) {
 
 // ---------- odalar ----------
 const rooms = [null];
-for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: Date.now() + ROUND, ps: new Set(), chat: [], world: null });
+// Oda süreleri kademeli: FFA-n her saat başından n*(60dk/77) sonra biter, sonra hep 60 dk'lık turlarla devam eder.
+// Onur Tablosunda süre FFA-1'den FFA-77'ye doğru az kalandan çok kalana artar.
+const nextEnd = (n, from) => { const ph = Math.round(n * ROUND / NR) % ROUND; let t = from - (from % ROUND) + ph; if (t < from) t += ROUND; return t; };
+for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: nextEnd(n, Date.now() + 1000), ps: new Set(), chat: [], world: null });
 const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
 function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
 const vipGold = p => !!(p.adm || p.goldT || (p.email && db.golds.includes(p.email)));   // sınırsız ve bedava
@@ -396,7 +401,7 @@ function leave(p) {
 }
 const evict = p => { leave(p); if (p.ws.p === p) p.ws.p = null; };
 function endRound(r) {
-  r.endsAt = Date.now() + ROUND;
+  const nw = Date.now(); r.endsAt = nw >= r.endsAt ? nextEnd(r.n, nw + ROUND / 2) : nw + ROUND;   // süre doğal bittiyse kademeli sıraya dön; yönetici erken bitirdiyse 60 dk
   if (!r.world) return;
   let top = null, tt = 0;
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
@@ -655,14 +660,24 @@ setInterval(() => {
   for (let n = 1; n <= NR; n++) {
     const r = rooms[n];
     if (r.world) { try { tickRoom(r); } catch (e) { console.error('tick', e); } }
-    else if (now >= r.endsAt) r.endsAt = now + ROUND;
+    else if (now >= r.endsAt) r.endsAt = nextEnd(n, now + ROUND / 2);
   }
 }, DT * 1000);
 
 // ---------- sohbet ----------
+// ---------- chat yasağı / moderatör ----------
+const isMod = e => !!e && (e === ADMIN_EMAIL || db.mods.includes(e));
+const chatBanOf = (email, ip) => { const now = Date.now(); return db.cbans.find(b => b.until > now && (email ? b.k === 'a:' + email : b.k === 'i:' + ip)); };
+const leftTxt = ms => { const m = Math.ceil(ms / 60000); if (m < 60) return m + ' dk'; const h = Math.floor(m / 60); if (h < 24) return h + ' sa ' + (m % 60) + ' dk'; return Math.floor(h / 24) + ' gün ' + (h % 24) + ' sa'; };
+function chatBlocked(p) {   // chat yasaklıysa oyuncuya bildirir ve true döner (yönetici muaf)
+  if (p.adm) return false;
+  const b = chatBanOf(p.email, p.ws && p.ws.ip); if (!b) return false;
+  snd(p.ws, { t: 'chatx', x: 'Chat yasağın var. Kalan: ' + leftTxt(b.until - Date.now()) + (b.reason ? ' (' + b.reason + ')' : '') }); return true;
+}
 function shout(p, x) {   // Haykır: 5M Gold ile tüm odalara görünen mesaj (yönetici/VIP bedava)
   x = String(x || '').replace(/[<>]/g, '').trim().slice(0, 100); if (!x) return;
   if (p.mu) return snd(p.ws, { t: 'chatx', x: 'Susturuldun.' });
+  if (chatBlocked(p)) return;
   if (!p.email) return snd(p.ws, { t: 'chatx', x: 'Haykırmak için giriş yapmalısın.' });
   const now = Date.now(); if (now - (p.shAt || 0) < SHOUT_CD) return snd(p.ws, { t: 'chatx', x: 'Biraz bekle, tekrar haykırabilirsin.' });
   if (!vipGold(p)) {
@@ -676,8 +691,9 @@ function shout(p, x) {   // Haykır: 5M Gold ile tüm odalara görünen mesaj (y
 function chat(p, x, mode) {   // mode: all (herkes, oda) | team (aynı odada aynı takım) | klan (tüm odalarda aynı takım)
   x = String(x || '').trim().slice(0, 120); if (!x) return;
   if (p.mu) { snd(p.ws, { t: 'chatx', x: 'Susturuldun.' }); return; }
+  if (chatBlocked(p)) return;
   const now = Date.now(); if (now - (p.lc || 0) < 800) return; p.lc = now;
-  const o = { n: p.name, x, a: p.adm, c: (p.fx && p.fx.chatc) || undefined, pid: p.email ? pidOf(p.email) : undefined };
+  const o = { n: p.name, x, a: p.adm, c: (p.fx && p.fx.chatc) || undefined, pid: p.email ? pidOf(p.email) : undefined, at: now, i: p.id };
   if (mode === 'team' || mode === 'klan') {
     const tm = (p.team || '').toLowerCase();
     if (!tm) return snd(p.ws, { t: 'chatx', x: 'Takım/Klan sohbeti için girişte Takım alanına bir isim yazmalısın.' });
@@ -870,7 +886,7 @@ function admin(p, a) {
     case 'pfling': if (tgt && f.alive) { const an = rnd(0, 6.283); for (const c of f.cells) { c.vx = Math.cos(an) * 2200; c.vy = Math.sin(an) * 2200; } } break;
     case 'ptp': if (tgt && f.alive) { const bx = rnd(300, W - 300), by = rnd(300, W - 300); for (const c of f.cells) { c.x = clamp(bx + rnd(-40, 40), 0, W); c.y = clamp(by + rnd(-40, 40), 0, W); } f.tx = bx; f.ty = by; } break;
     case 'pboom': if (tgt && f.alive) explode(f, bigCell(f), now); break;
-    case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = now + ROUND; break;
+    case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = nextEnd(n, now + 1000); break;   // tüm odaları kademeli sıraya al
   }
   snd(p.ws, { ...adminData(), msg });
 }
@@ -955,7 +971,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html', '/mod': 'mod.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
@@ -965,7 +981,7 @@ const server = http.createServer(async (req, res) => {
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), all = a.wins || [];
     const wins = (own ? all : all.filter(x => !x.hid)).slice(0, 300).map(x => ({ room: x.room, score: x.score, at: x.at, hid: x.hid ? 1 : 0 }));
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
-    let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).length > all.length) rank++;
+    let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).filter(x => !x.hid).length > all.filter(x => !x.hid).length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
     return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => { const held = recHeld(+r, e), o = held ? recOffer(+r) : null, ok = o && (own || !o.to || (t && o.to === t.e)); return { room: +r, score: v.score, name: v.name, at: v.at, held: own ? held : undefined, world: held && isWorldRoom(+r), rskin: held && isWorldRoom(+r) && db.hall[+r].top.rskin ? db.hall[+r].top.rskin.slice(2) : '', offer: ok ? { price: o.price, priv: !!o.to, mine: own } : null }; }).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], rskin: own && a.rskin ? a.rskin.slice(2) : '', wrec: own && isWorldHolder(e), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), bonus: Math.round(a.bonus || 0), favs: a.favs || [], hcnt: [1, 2, 3, 4, 5].map(m => all.filter(x => !x.hid && x.score < m * 1e6).length), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
@@ -983,6 +999,86 @@ const server = http.createServer(async (req, res) => {
     NM()[nm.toLowerCase()] = t.e; (t.a.owned = t.a.owned || []).unshift(nm);
     t.a.names = t.a.names || []; if (!t.a.names.some(x => x.toLowerCase() === nm.toLowerCase())) t.a.names.unshift(nm);
     save(); return J({ ok: 1, gold: Math.round(goldBal(t.e)), owned: t.a.owned });
+  }
+  // ---- Moderatör paneli: chat yasağı ----
+  if (p.startsWith('/api/mod/')) {
+    const b = req.method === 'POST' ? await readBody(req) : {}, tk = req.method === 'POST' ? b.token : u.searchParams.get('token'), x = accOf(tk);
+    if (!x || !isMod(x.e)) return J({ err: 'Yetkin yok.' }, 403);
+    const isAdm = x.e === ADMIN_EMAIL, maxH = isAdm ? 24 * 365 : 72, now = Date.now(), who = (x.a.name || '') + ' (' + pidOf(x.e) + ')';
+    db.cbans = db.cbans.filter(c => c.until > now);
+    const log = (act, tg) => { db.modlog.unshift({ at: now, by: who, act, tg }); db.modlog.length = Math.min(db.modlog.length, 200); };
+    if (p === '/api/mod/data') {
+      const players = [], chat = [];
+      for (let n = 1; n <= NR; n++) {
+        for (const q of rooms[n].ps) players.push({ id: q.id, name: q.name, pid: q.email ? pidOf(q.email) : '', room: n, guest: !q.email, staff: !!(q.adm || isMod(q.email)), cb: !!chatBanOf(q.email, q.ws && q.ws.ip) });
+        for (const o of rooms[n].chat) chat.push({ room: n, name: o.n, pid: o.pid || '', id: o.i || '', x: o.x, at: o.at || 0 });
+      }
+      chat.sort((a, c) => c.at - a.at);
+      return J({
+        now, role: isAdm ? 'admin' : 'mod', maxH, players: players.slice(0, 300), chat: chat.slice(0, 80),
+        bans: db.cbans.map(c => ({ k: c.k, name: c.l, pid: c.pid || '', until: c.until, at: c.at, by: c.by, reason: c.reason || '' })).sort((a, c) => a.until - c.until),
+        mods: isAdm ? db.mods.filter(e => db.acc[e]).map(e => ({ pid: pidOf(e), name: db.acc[e].name || '' })) : undefined,
+        log: db.modlog.slice(0, 60)
+      });
+    }
+    if (p === '/api/mod/ban' && req.method === 'POST') {
+      let email = '', ip = '', name = '';
+      if (b.pid) { email = emailByPid(String(b.pid).trim().replace(/^#/, '')) || ''; if (!email) return J({ err: 'Bu profil koduyla oyuncu bulunamadı.' }); name = db.acc[email].name || ''; }
+      else if (b.id) { const f = findP(String(b.id)); if (!f) return J({ err: 'Oyuncu artık çevrimiçi değil. Profil koduyla dene.' }); email = f.email || ''; ip = f.ws.ip; name = f.name; if (f.adm) return J({ err: 'Yöneticiye chat yasağı atılamaz.' }); }
+      else return J({ err: 'Oyuncu seçilmedi.' });
+      if (email === ADMIN_EMAIL) return J({ err: 'Yöneticiye chat yasağı atılamaz.' });
+      if (email && isMod(email) && !isAdm) return J({ err: 'Moderatöre chat yasağı atamazsın.' });
+      const h = +b.hours; if (!(h > 0)) return J({ err: 'Süre seç.' });
+      const hours = Math.min(h, maxH), reason = String(b.reason || '').replace(/[<>]/g, '').trim().slice(0, 80), k = email ? 'a:' + email : 'i:' + ip, until = now + hours * 3600e3;
+      db.cbans = db.cbans.filter(c => c.k !== k);
+      db.cbans.push({ k, l: name || (email ? email : 'Misafir'), pid: email ? pidOf(email) : '', until, at: now, by: who, reason });
+      log('chat yasağı ' + (hours >= 24 ? Math.round(hours / 24 * 10) / 10 + ' gün' : hours + ' sa') + (reason ? ' · ' + reason : ''), name + (email ? ' (' + pidOf(email) + ')' : ' (misafir)'));
+      save();
+      for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (email ? q.email === email : q.ws.ip === ip && !q.email) snd(q.ws, { t: 'chatx', x: 'Chat yasağı aldın. Süre: ' + leftTxt(until - now) + (reason ? ' (' + reason + ')' : '') });
+      return J({ ok: 1, hours });
+    }
+    if (p === '/api/mod/unban' && req.method === 'POST') {
+      const c = db.cbans.find(y => y.k === b.k); if (!c) return J({ err: 'Yasak bulunamadı.' });
+      db.cbans = db.cbans.filter(y => y.k !== b.k); log('chat yasağı kaldırıldı', c.l + (c.pid ? ' (' + c.pid + ')' : '')); save(); return J({ ok: 1 });
+    }
+    if ((p === '/api/mod/addmod' || p === '/api/mod/delmod') && req.method === 'POST') {
+      if (!isAdm) return J({ err: 'Sadece yönetici moderatör ekleyip çıkarabilir.' }, 403);
+      const e = emailByPid(String(b.pid || '').trim().replace(/^#/, '')); if (!e) return J({ err: 'Bu profil koduyla oyuncu bulunamadı.' });
+      if (e === ADMIN_EMAIL) return J({ err: 'Bu hesap zaten yönetici.' });
+      if (p === '/api/mod/addmod') { if (!db.mods.includes(e)) db.mods.push(e); log('moderatör eklendi', (db.acc[e].name || '') + ' (' + pidOf(e) + ')'); }
+      else { db.mods = db.mods.filter(y => y !== e); log('moderatör çıkarıldı', (db.acc[e].name || '') + ' (' + pidOf(e) + ')'); }
+      save(); return J({ ok: 1 });
+    }
+    if ((p === '/api/mod/setpid' || p === '/api/mod/givewin') && req.method === 'POST') {
+      if (!isAdm) return J({ err: 'Sadece yönetici yapabilir.' }, 403);
+      const e = emailByPid(String(b.pid || '').trim().replace(/^#/, '')); if (!e) return J({ err: 'Bu profil koduyla oyuncu bulunamadı.' });
+      const a = db.acc[e];
+      if (p === '/api/mod/setpid') {
+        const np = String(b.newpid || '').trim().replace(/^#/, '');
+        if (e === ADMIN_EMAIL) return J({ err: 'Yöneticinin kodu her zaman 1 olarak kalır.' });
+        if (!/^\d{1,9}$/.test(np)) return J({ err: 'Yeni kod 1-9 haneli bir sayı olmalı.' });
+        if (np === '1') return J({ err: '1 numaralı kod yöneticiye ayrılmış.' });
+        if (pidTaken(np, e)) return J({ err: np + ' kodu başka bir oyuncuda.' });
+        const old = pidOf(e); a.pid = np; if (a.opid === np) delete a.opid;
+        log('profil kodu değişti ' + old + ' → ' + np, a.name || ''); save();
+        return J({ ok: 1, old, pid: np });
+      }
+      const lo = Math.round(+b.score), hi = b.score2 === '' || b.score2 == null ? lo : Math.round(+b.score2), cnt = Math.round(+b.count || 1), rr = parseInt(b.room);
+      if (!(lo >= 1 && lo <= 1e9 && hi >= 1 && hi <= 1e9)) return J({ err: 'Skor 1 ile 1.000.000.000 arasında olmalı.' });
+      if (hi < lo) return J({ err: 'En yüksek skor, en düşükten küçük olamaz.' });
+      if (!(cnt >= 1 && cnt <= 200)) return J({ err: 'Adet 1-200 arasında olmalı.' });
+      a.wins = a.wins || []; const have = new Set(a.wins.map(w => w.at)), rnds = [];
+      for (let i = 0; i < cnt; i++) {   // her galibiyet 1 dk arayla; skor lo-hi arası rastgele (lo=hi ise sabit); oda boşsa karışık
+        let at = now - i * 60000; while (have.has(at)) at--; have.add(at);
+        const sc = lo + Math.floor(Math.random() * (hi - lo + 1)), room = rr >= 1 ? clamp(rr, 1, NR) : 1 + Math.floor(Math.random() * NR);
+        a.wins.push({ room, score: sc, at }); rnds.push(sc);
+      }
+      a.wins.sort((x, y) => y.at - x.at); if (a.wins.length > 200) a.wins.length = 200;
+      const sc = lo, room = rr >= 1 ? 'FFA-' + clamp(rr, 1, NR) : 'karışık oda';
+      log('galibiyet verildi ' + cnt + ' adet · ' + (lo === hi ? lo.toLocaleString('tr-TR') : lo.toLocaleString('tr-TR') + '–' + hi.toLocaleString('tr-TR')) + ' · ' + room, (a.name || '') + ' (' + pidOf(e) + ')'); save();
+      return J({ ok: 1, n: a.wins.length });
+    }
+    return J({ err: 'Bilinmeyen işlem.' }, 404);
   }
   if (req.method === 'POST' && (p === '/api/win/hide' || p === '/api/name/del')) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
@@ -1147,7 +1243,8 @@ const server = http.createServer(async (req, res) => {
     const rows = rooms.slice(1).map(r => {
       const h = hall(r.n), ld = r.world && r.world.lb[0] ? r.world.lb[0][1] : '';
       const wp = wp0;
-      return { n: r.n, w: wp(h.win), t: h.top ? { ...wp(h.top), skin: (wr1 && wr1.room === r.n && h.top.rskin) || h.top.skin } : null, l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
+      const wh = h.win && h.win.email && db.acc[h.win.email] && (db.acc[h.win.email].wins || []).some(x => x.hid && x.room === r.n && x.score === h.win.score);   // gizlenen galibiyet Onur Tablosunda görünmesin
+      return { n: r.n, w: wh ? null : wp(h.win), t: h.top ? { ...wp(h.top), skin: (wr1 && wr1.room === r.n && h.top.rskin) || h.top.skin } : null, l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
     });
     const wr = worldRec();   // dünya rekoru sahibi üstteki skini Sayfam'dan seçebilir
     if (wr) { const wh = hall(wr.room).top, ba = wh.email && db.acc[wh.email]; best = { ...wp0(wh), room: wr.room }; if (wh.rskin) best.skin = wh.rskin; else if (ba && ba.rskin) best.skin = ba.rskin; }

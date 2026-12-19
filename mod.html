@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Moderatör Paneli</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#0e1220;--card:#161c30;--ln:#27304f;--tx:#eaeefb;--mut:#8f9bc4;--ac:#6c8cff;--red:#e5534b;--grn:#3fb97a;--amb:#e0a93b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:50px}
+.wrap{max-width:760px;margin:0 auto;padding:0 12px}
+.back{display:inline-block;margin:calc(10px + env(safe-area-inset-top,0px)) 0 0;color:var(--tx);text-decoration:none;background:#ffffff12;border:1px solid #ffffff22;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px}
+h1{margin:12px 0 2px;font-size:26px}
+.role{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--ac);color:#fff;vertical-align:middle;margin-left:6px}
+.role.admin{background:var(--amb);color:#201400}
+.sub{color:var(--mut);margin:0 0 14px;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}
+.tabs button{flex:0 0 auto;background:var(--card);color:var(--mut);border:1px solid var(--ln);border-radius:10px;padding:9px 14px;font:600 14px inherit;cursor:pointer}
+.tabs button.on{background:var(--ac);color:#fff;border-color:transparent}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:16px}
+input,select,textarea{width:100%;background:#0e1425;color:var(--tx);border:1px solid var(--ln);border-radius:10px;padding:10px;font:inherit}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.item{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--ln)}
+.item:last-child{border-bottom:0}
+.item .l{min-width:0}
+.nm{font-weight:700;word-break:break-word}
+.nm small,.meta{color:var(--mut);font-weight:400;font-size:12px}
+.msg{color:#dfe4fb;word-break:break-word;font-size:14px;margin-top:1px}
+.btn{border:0;border-radius:10px;padding:8px 12px;font:700 13px inherit;cursor:pointer;color:#fff;background:var(--red);flex:0 0 auto}
+.btn.g{background:var(--grn)}.btn.n{background:#4a5478}.btn.p{background:var(--ac)}
+.btn:disabled{opacity:.5}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;background:#4a5478;color:#fff;margin-left:4px}
+.tag.r{background:var(--red)}
+.em{color:var(--mut);text-align:center;padding:18px}
+#ov{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}
+#md{background:var(--card);border:1px solid var(--ln);border-radius:16px;width:min(94vw,420px);padding:16px}
+#md h3{margin:0 0 10px}
+#md label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+.err{color:#ff8c85;margin-top:8px;font-size:14px;min-height:18px}
+.ok{color:var(--grn)}
+.big{font-size:17px}
+.lb{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="/" onclick="if(window.opener){window.close();return false}">← Oyuna dön</a>
+<h1>Moderatör Paneli <span class="role" id="rl"></span></h1>
+<p class="sub" id="sb">Yükleniyor…</p>
+<div id="app"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tok='';try{tok=localStorage.getItem('dk_tok')||''}catch{}
+async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
+let D=null,tab='chat',off=0,q='';
+const TABS=[['chat','Sohbet'],['pl','Oyuncular'],['ban','Yasaklılar'],['man','Koda göre'],['acc','Hesap'],['log','Kayıt']];
+const left=ms=>{const m=Math.max(1,Math.ceil(ms/60000));if(m<60)return m+' dk';const h=Math.floor(m/60);if(h<24)return h+' sa '+(m%60)+' dk';return Math.floor(h/24)+' gün '+(h%24)+' sa'};
+const hm=t=>t?new Date(t).toLocaleTimeString('tr-TR',{timeZone:'Europe/Istanbul',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+const dtm=t=>new Date(t).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+function banModal(target,label,reasonDef){
+  const opts=[[1,'1 saat'],[6,'6 saat'],[24,'1 gün'],[72,'3 gün'],[168,'7 gün'],[720,'30 gün']].filter(o=>o[0]<=D.maxH);
+  const o=document.createElement('div');o.id='ov';
+  o.innerHTML=`<div id="md"><h3>Chat yasağı</h3><div class="nm">${esc(label)}</div>
+  <label>Süre</label><select id="bh">${opts.map(x=>`<option value="${x[0]}"${x[0]===72?' selected':''}>${x[1]}</option>`).join('')}</select>
+  <label>Sebep</label><input id="br" maxlength="80" value="${esc(reasonDef||'Küfür')}">
+  <div class="err" id="be"></div>
+  <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn n" id="bx">Vazgeç</button><button class="btn" id="bo">Yasakla</button></div></div>`;
+  o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.appendChild(o);
+  $('bx').onclick=()=>o.remove();
+  $('bo').onclick=async()=>{$('bo').disabled=true;const r=await api('/api/mod/ban',{token:tok,...target,hours:+$('bh').value,reason:$('br').value});
+    if(r.err){$('be').textContent=r.err;$('bo').disabled=false;return}o.remove();await load()}}
+async function unban(k){if(!confirm('Chat yasağı kaldırılsın mı?'))return;const r=await api('/api/mod/unban',{token:tok,k});if(r.err)alert(r.err);load()}
+
+function view(){
+  let h='';
+  if(tab==='chat'){
+    h='<div class="card"><h2>Son mesajlar</h2>'+(D.chat.length?D.chat.map(m=>`<div class="item"><div class="l"><div class="nm">${esc(m.name)} <small>${m.pid?'#'+esc(m.pid)+' · ':'misafir · '}FFA-${m.room} · ${hm(m.at)}</small></div><div class="msg">${esc(m.x)}</div></div>${m.pid?`<button class="btn" data-bp="${esc(m.pid)}" data-bl="${esc(m.name)}">Banla</button>`:m.id?`<button class="btn" data-bi="${esc(m.id)}" data-bl="${esc(m.name)}">Banla</button>`:''}</div>`).join(''):'<div class="em">Şu an sohbet yok.</div>')+'</div>'}
+  else if(tab==='pl'){
+    const l=D.players.filter(p=>!q||(p.name+' '+p.pid).toLowerCase().includes(q.toLowerCase()));
+    h=`<div class="card"><input id="sq" placeholder="İsim veya profil kodu ara" value="${esc(q)}"><div style="height:8px"></div>`+(l.length?l.map(p=>`<div class="item"><div class="l"><div class="nm">${esc(p.name)}${p.cb?'<span class="tag r">chat yasaklı</span>':''}${p.staff?'<span class="tag">yetkili</span>':''}</div><div class="meta">${p.pid?'#'+esc(p.pid):'misafir'} · FFA-${p.room}</div></div>${p.staff?'':`<button class="btn" ${p.pid?`data-bp="${esc(p.pid)}"`:`data-bi="${esc(p.id)}"`} data-bl="${esc(p.name)}">Banla</button>`}</div>`).join(''):'<div class="em">Oyuncu yok.</div>')+'</div>'}
+  else if(tab==='ban'){
+    h='<div class="card"><h2>Aktif chat yasakları</h2>'+(D.bans.length?D.bans.map(b=>`<div class="item"><div class="l"><div class="nm">${esc(b.name)} <small>${b.pid?'#'+esc(b.pid):'misafir (IP)'}</small></div><div class="meta">Kalan ${left(b.until-(Date.now()+off))} · ${esc(b.by)}${b.reason?' · '+esc(b.reason):''}</div></div><button class="btn g" data-ub="${esc(b.k)}">Kaldır</button></div>`).join(''):'<div class="em">Aktif chat yasağı yok.</div>')+'</div>'}
+  else if(tab==='man'){
+    h=`<div class="card"><h2>Profil koduna göre chat yasağı</h2><div class="meta" style="margin-bottom:8px">Oyuncu çevrimdışı olsa da profil kodu (sayfasındaki sayı) ile yasaklayabilirsin.</div><div class="row"><input id="mp" inputmode="numeric" placeholder="Profil kodu, örn. 751"><button class="btn" id="mb">Devam</button></div></div>`;
+    if(D.role==='admin')h+=`<div class="card"><h2>Moderatörler</h2><div class="row"><input id="ap" inputmode="numeric" placeholder="Eklenecek profil kodu"><button class="btn p" id="ab">Ekle</button></div><div class="err" id="ae"></div>`+((D.mods||[]).length?D.mods.map(m=>`<div class="item"><div class="nm">${esc(m.name)} <small>#${esc(m.pid)}</small></div><button class="btn n" data-dm="${esc(m.pid)}">Çıkar</button></div>`).join(''):'<div class="em">Henüz moderatör yok.</div>')+`<div class="meta" style="margin-top:8px">Moderatörler en fazla 3 gün chat yasağı atabilir, yöneticiye veya diğer moderatörlere yasak atamaz.</div></div>`}
+  else if(tab==='acc'){
+    h=`<div class="card"><h2>Profil kodu değiştir / ver</h2><div class="meta" style="margin-bottom:8px">Oyuncunun şimdiki kodunu ve vermek istediğin yeni kodu yaz. Eski kod boşa çıkar, başkasına verilebilir. 1 yöneticiye ayrılmıştır.</div>
+    <label class="lb">Şimdiki kod</label><input id="sp" inputmode="numeric" placeholder="örn. 751">
+    <label class="lb">Yeni kod (1-9 haneli sayı)</label><input id="sn" inputmode="numeric" placeholder="örn. 777">
+    <div class="err" id="se"></div><button class="btn p" id="sb2" style="margin-top:8px">Kodu değiştir</button></div>
+    <div class="card"><h2>Galibiyet ver</h2><div class="meta" style="margin-bottom:8px">Oyuncunun sayfasına galibiyet ekler (kendi kodun 1). Skoru aralık olarak verirsen her galibiyete aralıktan rastgele skor düşer; iki kutuya aynı sayıyı yazarsan hepsi aynı olur. Elmas sıralamasına yazılmaz. Hesap başına en fazla 200 galibiyet tutulur, fazlası en eskileri siler.</div>
+    <label class="lb">Profil kodu</label><input id="gp" inputmode="numeric" placeholder="örn. 751 (kendin için 1)">
+    <div class="row"><div style="flex:1"><label class="lb">Skor (en düşük)</label><input id="gs" inputmode="numeric" value="5000000"></div><div style="flex:1"><label class="lb">Skor (en yüksek)</label><input id="gs2" inputmode="numeric" value="5500000"></div></div>
+    <div class="row" style="margin:8px 0;flex-wrap:wrap">${[[1e6,1e6],[2e6,2e6],[3e6,3e6],[5e6,5.5e6],[5e6,5.5e6]].slice(0,4).map(v=>`<button class="btn n" data-sv="${v[0]}" data-sv2="${v[1]}">${v[0]===v[1]?v[0]/1e6+'M':v[0]/1e6+'–'+v[1]/1e6+'M'}</button>`).join('')}</div>
+    <div class="row"><div style="flex:1"><label class="lb">Adet (1-200)</label><input id="gc" inputmode="numeric" value="100"></div><div style="flex:1"><label class="lb">Oda (boş = karışık)</label><input id="gr" inputmode="numeric" placeholder="karışık"></div></div>
+    <div class="err" id="ge"></div><button class="btn g" id="gb" style="margin-top:8px">Galibiyet ver</button></div>`}
+  else h='<div class="card"><h2>İşlem kaydı</h2>'+(D.log.length?D.log.map(x=>`<div class="item"><div class="l"><div class="nm">${esc(x.act)} <small>${esc(x.tg)}</small></div><div class="meta">${esc(x.by)} · ${dtm(x.at)}</div></div></div>`).join(''):'<div class="em">Kayıt yok.</div>')+'</div>';
+  $('app').innerHTML=`<div class="tabs">${TABS.filter(t=>t[0]!=='acc'||D.role==='admin').map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}${t[0]==='ban'&&D.bans.length?' ('+D.bans.length+')':''}</button>`).join('')}</div>`+h;
+  const sq=$('sq');if(sq){sq.oninput=()=>{q=sq.value;const pos=sq.selectionStart;view();const n=$('sq');n.focus();n.setSelectionRange(pos,pos)}}
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-t]');if(t){tab=t.dataset.t;view();return}
+  const bp=e.target.closest('[data-bp]');if(bp){banModal({pid:bp.dataset.bp},bp.dataset.bl+' (#'+bp.dataset.bp+')');return}
+  const bi=e.target.closest('[data-bi]');if(bi){banModal({id:bi.dataset.bi},bi.dataset.bl+' (misafir)');return}
+  const ub=e.target.closest('[data-ub]');if(ub){unban(ub.dataset.ub);return}
+  const dm=e.target.closest('[data-dm]');if(dm){if(!confirm('Moderatörlük kaldırılsın mı?'))return;const r=await api('/api/mod/delmod',{token:tok,pid:dm.dataset.dm});if(r.err)alert(r.err);load();return}
+  if(e.target.dataset&&e.target.dataset.sv){$('gs').value=e.target.dataset.sv;$('gs2').value=e.target.dataset.sv2;return}
+  if(e.target.id==='sb2'){const r=await api('/api/mod/setpid',{token:tok,pid:$('sp').value,newpid:$('sn').value});$('se').className='err'+(r.err?'':' ok');$('se').textContent=r.err||('Tamam: '+r.old+' → '+r.pid);if(!r.err){$('sp').value='';$('sn').value=''}return}
+  if(e.target.id==='gb'){const r=await api('/api/mod/givewin',{token:tok,pid:$('gp').value,score:$('gs').value,score2:$('gs2').value,count:$('gc').value,room:$('gr').value});$('ge').className='err'+(r.err?'':' ok');$('ge').textContent=r.err||('Galibiyet verildi ✓ (toplam '+r.n+')');return}
+  if(e.target.id==='mb'){const v=$('mp').value.trim().replace(/^#/,'');if(v)banModal({pid:v},'Profil kodu #'+v);return}
+  if(e.target.id==='ab'){const v=$('ap').value.trim();if(!v)return;const r=await api('/api/mod/addmod',{token:tok,pid:v});if(r.err){$('ae').textContent=r.err;return}load()}
+});
+async function load(){
+  if(!tok){$('sb').textContent='Giriş gerekli: önce oyunda giriş yap.';return}
+  const r=await api('/api/mod/data?token='+encodeURIComponent(tok));
+  if(r.err){D=null;$('sb').textContent=r.err==='Yetkin yok.'?'Bu sayfa sadece yönetici ve moderatörler içindir.':r.err;$('app').innerHTML='';$('rl').textContent='';return}
+  D=r;off=r.now-Date.now();$('rl').textContent=r.role==='admin'?'Yönetici':'Moderatör';$('rl').className='role '+r.role;
+  $('sb').textContent='Çevrimiçi '+r.players.length+' oyuncu'+(r.role==='mod'?' · En fazla 3 gün chat yasağı atabilirsin.':'');
+  const ae=document.activeElement;if(document.getElementById('ov')||(ae&&ae.tagName==='INPUT'))return;   // yazarken / pencere açıkken yeniden çizme
+  if(tab==='acc'&&$('sp'))return;   // form sekmesi sabit, girilenler silinmesin
+  view();
+}
+load();setInterval(load,8000);
+</script>
+</body>
+</html>
