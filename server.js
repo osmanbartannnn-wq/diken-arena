@@ -632,7 +632,7 @@ function tickRoom(r) {
       else if (c.m > START) c.m *= p.isBot && c.m > 9000 ? .999 : 1 - SCORE_DECAY;   // Agar erimesi: kütleyle orantılı, başlangıç skorunun altına inmez
       if (p.fz) { c.vx = c.vy = 0; continue; }
       const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1;
-      const sp = Math.pow(c.m, -.2) * 620 * SPEEDK * Math.min(1, d / (R(c.m) * .25 + 30));
+      const sp = Math.max(Math.pow(c.m, -.2) * 620, 190 * Math.pow(c.m / 1000, -.05)) * SPEEDK * Math.min(1, d / (R(c.m) * .25 + 30));   // büyük parçalar çok yavaşlamasın: alt sınır ~190 (1.000 kütle) → ~165 (17.000) → ~134 (1.000.000)
       c.x = clamp(c.x + dx / d * sp * DT + c.vx * DT, 0, W); c.y = clamp(c.y + dy / d * sp * DT + c.vy * DT, 0, W);
       { const vd = c.vd || .88; c.vx *= vd; c.vy *= vd; if (c.vd && hy(c.vx, c.vy) < 20) c.vd = 0; }
     }
