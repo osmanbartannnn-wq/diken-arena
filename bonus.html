@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Bonus Transferleri</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f7ff;color:#222;font:15px/1.4 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+a{color:#1a1ab0;text-decoration:none}
+.top{padding:calc(14px + env(safe-area-inset-top,0px)) 10px 10px}
+.top a{font-weight:600;color:#000}
+.bal{margin:14px 0 18px;line-height:1.6}
+.fm{display:inline-block;text-align:left;margin:0 auto 22px;padding:0 8px}
+.fm label{display:flex;align-items:center;gap:8px;margin:6px 0}
+.fm label span{width:92px;text-align:right}
+.fm input{padding:4px 6px;border:1px solid #888;border-radius:3px;font:15px inherit;width:min(60vw,260px)}
+.fm small{display:block;color:#666;font-size:11px;margin:0 0 4px 100px;max-width:250px}
+.fm button{margin-left:100px;padding:4px 14px;border:1px solid #888;background:#eee;border-radius:3px;font:15px inherit;cursor:pointer}
+.msg{min-height:20px;font-size:14px}.msg.e{color:#c0392b}.msg.k{color:#1d8a3a}
+.wh{background:#fff;padding:16px 8px 24px}
+.wh h2{margin:0 0 12px;font-size:18px;font-weight:500;color:#000}
+table{margin:0 auto;border-collapse:collapse;font-size:14px;max-width:100%}
+td{padding:11px 9px;white-space:nowrap}
+tr:nth-child(odd) td{background:#f9e48a}tr:nth-child(even) td{background:#f6d855}
+td.a{color:#a38d1c;text-align:right;font-variant-numeric:tabular-nums}td.d{font-style:italic;color:#444}
+td.me{font-weight:700}
+.em{color:#777;padding:20px}
+.tw{overflow-x:auto}
+.end{margin:46px auto 0;display:inline-block;background:#000;color:#fff;font-size:10px;padding:3px 8px}
+</style>
+</head>
+<body>
+<div class="top"><a id="bk" href="/">↩ Sayfam</a></div>
+<div class="bal">Gold : <b id="g">-</b><br>Bonus : <b id="b">-</b></div>
+<div class="fm">
+<label><span>Bonus</span><input id="am" value="500" inputmode="text" autocomplete="off"></label>
+<small>örnek: 1500, 10k, 2m. En az 500 gold gönderilebilir.</small>
+<label><span>Açıklama</span><input id="nt" maxlength="60" autocomplete="off"></label>
+<label><span>Kullanıcı no</span><input id="to" inputmode="numeric" autocomplete="off" placeholder="örn. 751"></label>
+<button id="sd">Bonus gönder</button>
+<div id="mg" class="msg"></div>
+</div>
+<div class="wh"><h2>Bonus transferleri</h2><div class="tw"><table><tbody id="tb"><tr><td class="em">Yükleniyor…</td></tr></tbody></table></div></div>
+<div class="end">___Oyuncu Sayfasının Sonu___</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
+let tok='';try{tok=localStorage.getItem('dk_tok')||''}catch{}
+async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
+const P2=n=>String(n).padStart(2,'0');
+const dt=t=>{const d=new Date(t+3*36e5);return d.getUTCFullYear()+'-'+P2(d.getUTCMonth()+1)+'-'+P2(d.getUTCDate())+' '+P2(d.getUTCHours())+':'+P2(d.getUTCMinutes())+':'+P2(d.getUTCSeconds())};
+function msg(t,ok){$('mg').className='msg '+(ok?'k':'e');$('mg').textContent=t||''}
+async function load(){
+  if(!tok){msg('Giriş yapmak için oyuna git.');$('tb').innerHTML='<tr><td class="em">Giriş gerekli.</td></tr>';return}
+  const r=await api('/api/bonus/list?token='+encodeURIComponent(tok));
+  if(r.err){msg(r.err);return}
+  $('g').textContent=fmt(r.gold);$('b').textContent=fmt(r.bonus);$('bk').href='/tr/home/'+r.me;
+  const l=r.txs||[];
+  $('tb').innerHTML=l.length?l.map(x=>`<tr title="${esc(x.note||'')}"><td class="${x.f===r.me?'me':''}">${esc(x.f)}</td><td>➜</td><td class="${x.t===r.me?'me':''}">${esc(x.t)}</td><td class="a">${fmt(x.amt)}</td><td>✔</td><td class="d">${dt(x.at)}</td></tr>`).join(''):'<tr><td class="em">Henüz transfer yok.</td></tr>';
+}
+$('sd').onclick=async()=>{
+  const to=$('to').value.trim();if(!to){msg('Kullanıcı no yaz.');return}
+  if(!confirm(to+' numaralı oyuncuya '+$('am').value+' bonus gönderilsin mi?'))return;
+  const r=await api('/api/bonus/send',{token:tok,amount:$('am').value,note:$('nt').value,to});
+  if(r.err)msg(r.err);else{msg('Gönderildi ✓',1);$('nt').value=''}load()};
+load();
+</script>
+</body>
+</html>

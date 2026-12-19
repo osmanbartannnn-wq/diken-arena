@@ -21,6 +21,14 @@ a{color:#1a1aa6;text-decoration:none}a:hover{text-decoration:underline}
 .box .n{position:relative;display:flex;justify-content:center;align-items:center;font-size:12px;padding:2px 46px}
 .box .n .sm{position:absolute;right:0;top:50%;transform:translateY(-50%)}
 .sm{font-size:10px;padding:0 6px;border:1px solid #888;background:#eee;color:#222;border-radius:2px;cursor:pointer;font-family:inherit}
+.pb{font:12px Arial;padding:2px 8px;border:1px solid #888;background:#eee;color:#222;border-radius:3px;cursor:pointer}
+.nbox{display:inline-block;background:#cddcec;padding:8px 10px 10px;max-width:96%;margin:10px 0 4px}.nbox>b{display:block;margin-bottom:4px;font-size:15px}
+.nr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;margin:3px 0;text-align:left}.nr .nn{font-size:15px;text-align:center;word-break:break-word}.nf{min-width:112px}
+.nbuy{margin:8px 0 6px}.nbuy input{padding:4px 6px;border:1px solid #888;border-radius:3px;font:14px Arial;width:150px}.nbuy .pb{font-size:13px;padding:4px 10px}.sn2{font-size:11px;color:#667;margin-top:4px}.bm{font-size:12px}.bm.e{color:#c0392b}.bm.k{color:#1d8a3a}
+.hm h3{margin:0 0 4px;font-size:19px;font-weight:500}.hm .x{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:10px;background:#e8edf6;font-size:20px;cursor:pointer}.hm small{color:#667}
+.hm .bk{background:#f1f4f9;border:1px solid #dde3ee;border-radius:10px;padding:10px;margin:10px 0}.hm .bk .t{font-size:13px;margin-bottom:6px}.hm .bk button{margin:3px 4px 3px 0;padding:8px 12px;border:1px solid #6a768e;background:#fff;border-radius:10px;font:13px Arial;cursor:pointer}
+.hm .all{display:block;width:100%;padding:14px;border:0;border-radius:12px;font:16px Arial;background:linear-gradient(180deg,#e5f3ff,#8fd0f6);cursor:pointer;margin:6px 0 8px}
+.hm .wr{display:flex;justify-content:space-between;align-items:center;border:1px solid #dde3ee;border-radius:12px;padding:11px 12px;margin:8px 0;font-size:14px}.hm .wr.h{opacity:.55}.hm .wr button{padding:7px 14px;border-radius:10px;border:1px solid #e0a4a4;background:#fff3f3;color:#b33;font:13px Arial;cursor:pointer}.hm .wr.h button{border-color:#a4c0e0;background:#f3f8ff;color:#245}
 .pill{display:block;width:min(400px,92%);margin:16px auto 4px;padding:14px 10px;border:0;border-radius:10px;font:13px Arial;color:#111;background:linear-gradient(180deg,#e5f3ff,#8fd0f6);box-shadow:0 2px 10px #8fd0f688;cursor:pointer}
 .pill.on{background:linear-gradient(180deg,#ffe9c4,#f5b74e)}
 .note{font-size:9.5px;color:#7b86a5;max-width:380px;margin:0 auto 10px}
@@ -94,7 +102,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const fmt=n=>Number(n).toLocaleString('tr-TR');
 const pid=location.pathname.split('/').pop();
 let tok='';try{tok=localStorage.getItem('dk_tok')||''}catch{}
-let D=null,S=null,skOpen=false,manage=false,err='',bmsg=null,view=null,hidErr='';
+let D=null,S=null,bmsg2=null,skOpen=false,manage=false,err='',bmsg=null,view=null,hidErr='';
 async function api(p,b){try{const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});return await r.json()}catch{return{err:'Bağlantı hatası.'}}}
 const colOf=s=>s<1000?'#000':s<5000?'#0a1fd8':s<15000?'#339933':s<40000?'#f29c33':s<100000?'#e02f22':'#7a1bf0';
 const widthOf=s=>Math.round(Math.min(100,Math.max(16,Math.log10(Math.max(10,s))*17)));
@@ -102,6 +110,12 @@ const widthOf=s=>Math.round(Math.min(100,Math.max(16,Math.log10(Math.max(10,s))*
 const ago=t=>{const d=Math.max(0,Date.now()-t)/1e3;return d<60?'şimdi':d<3600?Math.floor(d/60)+' dk önce':d<86400?Math.floor(d/3600)+' sa önce':Math.floor(d/86400)+' gün önce'};
 function closeM(){const o=$('ov');if(o)o.remove()}
 function modal(h){closeM();const o=document.createElement('div');o.id='ov';o.innerHTML='<div id="md">'+h+'<div style="text-align:right;margin-top:12px"><button class="gb n" id="mx">Kapat</button></div></div>';o.addEventListener('click',e=>{if(e.target===o)closeM()});document.body.appendChild(o);$('mx').onclick=closeM}
+function openHide(){const d=D;if(!d||!d.own)return;const keep=document.getElementById('md')?document.getElementById('md').scrollTop:0;const hc=d.hcnt||[0,0,0,0,0];
+  modal(`<div class="hm" style="position:relative"><button class="x" id="hx">×</button><h3>Galibiyetlerini yönet</h3><small>Gizleme başına <b>${fmt(d.hideCost)}</b> bonus gold. <b>Göster</b> ücretsizdir.</small>
+  <div class="bk"><div class="t">Toplu gizle (skor eşiğinin altındakiler)</div>${[1,2,3,4,5].map((m,i)=>`<button data-hb="${m*1000000}" data-hn="${hc[i]}">${m}M altını gizle (${hc[i]})</button>`).join('')}<div style="font-size:11px;color:#778;margin-top:4px">Onay ekranında toplam tutar yazılır.</div></div>
+  <button class="all" data-sa="1">Hepsini Göster (Tüm Gizlileri Aç)</button>
+  ${d.wins.map(w=>`<div class="wr${w.hid?' h':''}"><span>FFA-${w.room} — ${fmt(w.score)}</span><button data-hw="${w.at}" data-hh="${w.hid?1:0}">${w.hid?'Göster':'Gizle'}</button></div>`).join('')||'<p>Henüz galibiyet yok.</p>'}</div>`);
+  const md=document.getElementById('md');if(md)md.scrollTop=keep;const x=document.getElementById('hx');if(x)x.onclick=closeM}
 const needLogin=()=>modal('<h3>Giriş gerekli</h3><p>Bu işlem için oyunda giriş yapmalısın.</p>');
 function bar(){const s=S;if(!s)return'';
   let h='<div class="sx'+(s.own?' o':'')+'">'+(s.own?`<div class="ml"><a id="inn">Yeni Mesajlar (${s.unread})</a> &nbsp;|&nbsp; <a id="inb">Eski Mesajlar (${s.old||0})</a></div><div><button class="hb" id="hdp">${s.hidden?'Sayfamı göster':'Sayfamı gizle'}</button></div>`
@@ -148,13 +162,13 @@ async function recBuy(room,price){if(!tok||!S||!S.login)return needLogin();if(!c
 function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
-  if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
+  if(d.own)h+=`<div class="row">Gold: <b class="gv">${fmt(d.gold)}</b></div><div class="row">Bonus: <b class="gv">${fmt(d.bonus||0)}</b> <button class="pb" id="bcol">Bonus goldları topla</button> <a href="/home_bt">Bonus transferleri</a> | <a href="/market">Market</a>${bmsg2?`<br><span class="bm ${bmsg2.ok?'k':'e'}">${esc(bmsg2.t)}</span>`:''}</div>`;
   h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="/kskins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
   if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen${r.world?' 🌍 <b>Dünya Rekoru</b>':''}</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div>${recAct(r,d.own)}</div>`).join('')}</div>`;
-  if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
-  if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
-  if(d.own)h+=`<button class="pill${manage?' on':''}" id="mg">${manage?'Bitti':'Galibiyet gizleme / yönet'}</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> Gold. Tekrar göstermek ücretsiz.${manage?'<br><b>Gizlemek veya göstermek için bir galibiyete dokun.</b>':''}</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
+  if(d.own&&d.names.length)h+=`<div class="nbox"><b>Kayıtlı İsimler</b>${d.names.map(n=>{const f=(d.favs||[]).includes(n);return`<div class="nr"><span class="nn">${esc(n)}</span><button class="pb" data-dn="${esc(n)}">Sil</button><button class="pb" data-nup="${esc(n)}">^</button><button class="pb nf" data-nf="${esc(n)}" data-on="${f?0:1}">${f?'Favorilerden Çıkar':'Favorilere Ekle'}</button></div>`}).join('')}</div>`;
+  if(d.own)h+=`<div class="nbuy"><input id="nbuy" maxlength="14" placeholder="İstediğin isim"> <button class="pb" id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}<div class="sn2">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div></div>`;
+  if(d.own)h+=`<button class="pill" id="mg">Galibiyet gizleme / yönet</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> bonus gold. Tekrar göstermek ücretsiz.</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
   h+=`<div class="cnt" id="skins">${fmt(d.n)} Galibiyet</div>`;
   h+=`<div class="bars${manage?' mg':''}">${d.wins.length?d.wins.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small><small>${wdt(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
   $('v').innerHTML=h;
@@ -167,7 +181,6 @@ async function load(){
 }
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
-  if(id==='mg'){manage=!manage;err='';draw();return}
   const rsb=e.target.closest('[data-rsb]');if(rsb){const room=rsb.dataset.rsb,sel=document.querySelector('[data-rsr="'+room+'"]');const r=await api('/api/rec/skin',{token:tok,room:+room,id:sel?sel.value:''});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{await load();const m=document.getElementById('rsm-'+room);if(m)m.textContent='Kaydedildi ✓'}return}
   const rs=e.target.closest('[data-rs]');if(rs){recSell(+rs.dataset.rs);return}
   const rg=e.target.closest('[data-rg]');if(rg){recGive(+rg.dataset.rg);return}
@@ -187,6 +200,13 @@ $('v').addEventListener('click',async e=>{
   if(id==='f2'){flist('following','Takip ediliyor');return}
   if(id==='flw'){if(!tok||!S.login)return needLogin();const r=await api('/api/follow',{token:tok,pid,on:S.isFollowing?0:1});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else await load();return}
   if(id==='hdp'){const r=await api('/api/page/hide',{token:tok,on:S.hidden?0:1});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else await load();return}
+  if(id==='bcol'){const r=await api('/api/bonus/collect',{token:tok});bmsg2=r.err?{t:r.err}:{ok:1,t:fmt(r.n)+' bonus Gold toplandı!'};await load();return}
+  if(id==='mg'){openHide();return}
+  const hb=e.target.closest('[data-hb]');if(hb){const n=+hb.dataset.hn;if(!n){alert('Gizlenecek galibiyet yok.');return}if(!confirm(fmt(hb.dataset.hb)+' altındaki '+n+' galibiyet gizlensin mi?\nToplam: '+fmt(n*D.hideCost)+' bonus gold (bonus yetmezse Gold).'))return;const r=await api('/api/win/hidebulk',{token:tok,below:+hb.dataset.hb});if(r.err){alert(r.err);return}await load();openHide();return}
+  const sa=e.target.closest('[data-sa]');if(sa){await api('/api/win/showall',{token:tok});await load();openHide();return}
+  const hw=e.target.closest('[data-hw]');if(hw){const hid=hw.dataset.hh==='1';if(!hid&&!confirm('Bu galibiyet gizlensin mi? '+fmt(D.hideCost)+' bonus gold harcanır.'))return;const r=await api('/api/win/hide',{token:tok,at:+hw.dataset.hw,on:hid?0:1});if(r.err){alert(r.err);return}await load();openHide();return}
+  const nu=e.target.closest('[data-nup]');if(nu){await api('/api/name/up',{token:tok,name:nu.dataset.nup});load();return}
+  const nf=e.target.closest('[data-nf]');if(nf){await api('/api/name/fav',{token:tok,name:nf.dataset.nf,on:+nf.dataset.on});load();return}
   if(id==='nbuyb'){const n=$('nbuy').value.trim();if(!n)return;const r=await api('/api/name/buy',{token:tok,name:n});bmsg=r.err?{t:r.err}:{ok:1,t:'"'+n+'" artık senin!'};await load();return}
   const dn=e.target.closest('[data-dn]');
   if(dn){if(confirm('"'+dn.dataset.dn+'" silinsin mi?')){await api('/api/name/del',{token:tok,name:dn.dataset.dn});load()}return}
