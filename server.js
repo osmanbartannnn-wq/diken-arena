@@ -1203,7 +1203,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/social') {
     const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), hid = !!a.hide && !own;
-    return J({ name: a.name, own, login: !!t, hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? convsOf(e).filter(c => c.unread).length : 0, old: own ? convsOf(e).filter(c => !c.unread).length : 0 });
+    return J({ name: a.name, own, login: !!t, ...(own ? (() => { const cb = chatBanOf(e, ''); return cb ? { cbLeft: cb.until - Date.now(), cbTxt: banTxt(cb.until - Date.now()) } : {}; })() : {}), hidden: a.hide ? 1 : 0, followers: hid ? 0 : followersOf(e).length, following: hid ? 0 : (a.following || []).length, isFollowing: !!(t && (t.a.following || []).includes(e)), unread: own ? convsOf(e).filter(c => c.unread).length : 0, old: own ? convsOf(e).filter(c => !c.unread).length : 0 });
   }
   if (p === '/api/social/list') {
     const e = emailByPid(u.searchParams.get('pid') || ''); if (!e) return J({ list: [] });

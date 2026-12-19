@@ -121,7 +121,10 @@ function bar(){const s=S;if(!s)return'';
   let h='<div class="sx'+(s.own?' o':'')+'">'+(s.own?`<div class="ml"><a id="inn">Yeni Mesajlar (${s.unread})</a> &nbsp;|&nbsp; <a id="inb">Eski Mesajlar (${s.old||0})</a></div><div><button class="hb" id="hdp">${s.hidden?'Sayfamı göster':'Sayfamı gizle'}</button></div>`
     :`<button class="gb" id="snd">✉ Mesaj gönder</button><button class="gb ${s.isFollowing?'n':'g'}" id="flw">${s.isFollowing?'✓ Takip ediliyor':'➕ Takip et'}</button>`)+'</div>';
   if(s.own&&s.hidden)h+='<div class="hid">Sayfan gizli: başkaları galibiyetlerini ve skinlerini göremez.</div>';
+  if(s.own&&s.cbLeft>0&&CBEND>Date.now())h+='<div class="hid" id="cbn">'+esc(s.cbTxt)+'</div>';
   return h}
+let CBEND=0,CBT=0;
+function cbWatch(){clearTimeout(CBT);CBEND=S&&S.cbLeft>0?Date.now()+S.cbLeft:0;if(CBEND)CBT=setTimeout(()=>{const n=document.getElementById('cbn');if(n)n.remove();CBEND=0},Math.min(S.cbLeft+500,2147483000))}
 const counts=()=>S&&!(S.hidden&&!S.own)?`<div class="fl"><a id="f1"><b>${S.followers}</b> Takipçiler</a><a id="f2"><b>${S.following}</b> Takip ediliyor</a></div>`:'';
 const tq=()=>encodeURIComponent(tok);
 async function flist(kind,title){const r=await api('/api/social/list?pid='+pid+'&kind='+kind+'&token='+tq()),l=r.list||[];
@@ -176,7 +179,7 @@ function draw(){
 }
 async function load(){
   const [d,s]=await Promise.all([api('/api/profile/'+pid+(tok?'?token='+encodeURIComponent(tok):'')),api('/api/social?pid='+pid+'&token='+tq())]);
-  if(!s.err)S=s;
+  if(!s.err){S=s;cbWatch()}
   if(d.err){D=null;hidErr=d.err;render();return}
   D=d;render()
 }
