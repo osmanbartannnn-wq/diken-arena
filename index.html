@@ -787,7 +787,7 @@ function draw(){
   cx.restore();
   const tm=Math.round(t);best=Math.max(best,tm);
   if(++hn%12===0){
-    $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>Önceki tur kazananı: ${esc(snap.w.name)}</small>`:'');
+    $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>FFA-${snap.r} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
     $('sk').innerHTML=`Skor: ${fmt(tm)}<br>Maks.: ${fmt(best)}<br>Parçalar: ${cnt}/25`;
     {const mc=$('mm').getContext('2d');mc.clearRect(0,0,100,100);for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(!d)continue;const me2=en[0]===fid;mc.fillStyle=me2?'#fff':`hsl(${en[2]},65%,55%)`;const z=me2?3:2;mc.fillRect(d.x/W*100-z/2,d.y/W*100-z/2,z,z)}}
