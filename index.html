@@ -164,6 +164,8 @@ input{user-select:text;-webkit-user-select:text}
 #ap .pl small{color:#7d88b3}
 #ap .em{color:#7d88b3;padding:14px}
 #ap .am{background:linear-gradient(135deg,#0f2a22,#12301f);border:1px solid #1f5a3c;color:#8ff0bb;border-radius:14px;padding:11px 14px;font-weight:600}
+#ap:not(.half) .tb{flex-wrap:wrap;overflow:visible;mask-image:none;-webkit-mask-image:none;padding-bottom:4px}
+#ap:not(.half) .tb button{padding:8px 14px}
 #ap.half{border-radius:22px 22px 0 0;border-top:1px solid #2a3360;box-shadow:0 -10px 34px #000a}
 
 /* giriş paneli (ugarz tarzı) */
@@ -510,7 +512,7 @@ $('mn').onclick=mainMenu;
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
 let admLastTab='',aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rg={room:1,pid:'',s1:'',s2:''},rf=1,aTm=0;
-const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['pc','Profil Kodu'],['sk','Skinler'],['rm','Odalar'],['rv','Rekor Ver'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
+const AT=[['pl','Oyuncular'],['rm','Odalar / Süre'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['rv','Rekor Ver'],['hl','Onur Tablosu'],['pc','Profil Kodu'],['sk','Skinler'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
 const emp=t=>`<div class="em">${t}</div>`;
 function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('half',aHalf);a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
   clearInterval(aTm);aTm=setInterval(()=>{if($('ap').style.display!=='flex'){clearInterval(aTm);return}const f=document.activeElement;if(f&&$('ap').contains(f)&&/INPUT|SELECT/.test(f.tagName))return;adm({a:'list'})},3000)}
