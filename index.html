@@ -246,7 +246,7 @@ body,.hud{font-family:Ubuntu,"Trebuchet MS",system-ui,sans-serif}
 <div id="gl" class="hud"></div>
 <canvas id="mm" width="100" height="100"></canvas>
 <div id="t5"></div><div id="wf"></div>
-<div id="side"><button class="ib" id="mn"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect x="0" y="12" width="46" height="9" fill="#7fa6dc"/><rect x="0" y="28" width="46" height="9" fill="#7fa6dc"/><rect x="0" y="44" width="46" height="9" fill="#7fa6dc"/></svg></button><button class="ib" id="pfb">👤</button><button class="ib" id="zi"><svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="26" cy="26" r="19" fill="none" stroke="#fff" stroke-width="7"/><line x1="40" y1="40" x2="58" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M26 16v20M16 26h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button><button class="ib" id="zo"><svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="26" cy="26" r="19" fill="none" stroke="#fff" stroke-width="7"/><line x1="40" y1="40" x2="58" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M16 26h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
+<div id="side"><button class="ib" id="pfb">👤</button><button class="ib" id="zi"><svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="26" cy="26" r="19" fill="none" stroke="#fff" stroke-width="7"/><line x1="40" y1="40" x2="58" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M26 16v20M16 26h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button><button class="ib" id="zo"><svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="26" cy="26" r="19" fill="none" stroke="#fff" stroke-width="7"/><line x1="40" y1="40" x2="58" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M16 26h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
 <div id="aim" title="Nişan: sürükle"></div>
 <div id="act"><button class="ab g" id="gd" title="Gold bas"><svg viewBox="0 0 64 64" width="100%" height="100%"><defs><radialGradient id="cg" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2a512"/></radialGradient></defs><circle cx="33" cy="34" r="29" fill="#c9780a"/><circle cx="31" cy="31" r="29" fill="url(#cg)"/><circle cx="31" cy="31" r="21" fill="none" stroke="#e5951a" stroke-width="3.5"/><text x="31" y="42" font-size="30" font-weight="900" text-anchor="middle" fill="#e08a0a" font-family="Arial,sans-serif">$</text></svg></button><button class="ab e" id="ej" title="Yem at"><svg viewBox="0 0 72 40" width="100%" height="100%"><circle cx="9" cy="20" r="9" fill="#3fc3ff"/><circle cx="36" cy="20" r="9" fill="#7f7bff"/><circle cx="63" cy="20" r="9" fill="#b44dff"/></svg></button><button class="ab" id="sp" title="Böl"><svg viewBox="0 0 72 72" width="100%" height="100%"><g stroke-linejoin="round" stroke-linecap="round"><path d="M26 18a13 13 0 1 1 6 22l8 8a15 15 0 1 1 6-6l-8-8" fill="none"/></g><g fill="#ff5a4a" stroke="#4f9cff" stroke-width="9" paint-order="stroke"><circle cx="28" cy="24" r="13"/><circle cx="44" cy="46" r="17"/><path d="M20 30L36 36L36 48L24 38Z" stroke="none"/></g><circle cx="28" cy="24" r="13" fill="#ff6a55"/><circle cx="44" cy="46" r="17" fill="#ff6a55"/><circle cx="44" cy="46" r="5" fill="#ffd23f"/><circle cx="12" cy="58" r="5" fill="#ffb347" stroke="#222" stroke-width="2"/><circle cx="62" cy="14" r="4" fill="#ffd23f" stroke="#222" stroke-width="2"/></svg></button></div>
 <div id="ann" class="hud"></div>
@@ -434,13 +434,10 @@ function connect(){
 async function stats(){try{return await (await fetch('/api/stats')).json()}catch{return{players:[],teams:[],recent:[],top:null}}}
 const tbl=(rows,empty)=>rows.length?'<table>'+rows.join('')+'</table>':`<p>${empty}</p>`;
 function closeMenu(){if(live||spec)hideMsg();else menu()}
-function mainMenu(){
-  ov('<h1>Menü</h1><div class="sub">'+[['prof','👤 İsim / Skin Değiştir'],['mkt','💎 Diken Pazarı'],['hall','Onur Tablosu'],['rank','Sıralama'],['best','En İyi Oyuncular'],['clan','En İyi Klanlar'],['rec','Son Rekorlar'],['recm','Rekor Alım Satımı'],['how','Nasıl Oynanır'],['srch','İsim Ara']].map(a=>`<button class="l" data-k="${a[0]}">${a[1]}</button>`).join('')+'<button id="cl2">Kapat</button></div>');
-  document.querySelectorAll('.sub [data-k]').forEach(b=>b.onclick=()=>panel(b.dataset.k));$('cl2').onclick=closeMenu}
 const hallHtml=d=>{const c=x=>x?`<td>${esc(x.name)}<small>${fmt(x.score)}</small></td>`:'<td>-</td>';
   return `<div id="hbx"><div id="hb">🏆 Genel Rekor<br><b>${d.best?fmt(d.best.score):'-'}</b><br>${d.best?esc(d.best.name)+' · FFA-'+d.best.room:'Henüz kayıt yok'}</div><table class="hl"><tr><th>Oda</th><th>Odada</th><th>Son Kazanan</th><th>Rekor</th><th>Kalan</th></tr>${(d.rows||[]).map(r=>`<tr class="${r.c?'on':''}"><td>FFA-${r.n}</td><td>${r.c?'👥 '+r.c+(r.ld?'<small>'+esc(r.ld)+'</small>':''):'-'}</td>${c(r.w)}${c(r.t)}<td class="tm">${r.l==null?'-':mmss(r.l)}</td></tr>`).join('')}</table></div>`};
 async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k==='name'){nameShop();return}if(k==='mkt'){market();return}
-  if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)mainMenu();else menu()};return}
+  if(k==='how'){ov('<h1>Nasıl Oynanır?</h1><p class="note">Parmağınla (veya fareyle) yönlendir. <b>Böl</b> ile parçalan, <b>E</b> ile yem at. Dikene 7 yem atarsan diken o yöne fırlar. Küçük hücreleri ye, büyük hücrelerden kaç.</p><button id="bk">Geri</button>');$('bk').onclick=()=>{if(live||spec)hideMsg();else menu()};return}
   if(k==='hall'||k==='rank'||k==='best'||k==='clan'||k==='rec'||k==='recm'){go(k==='recm'?'/rekorpazari':k==='hall'?'/halloffame':k==='rank'?'/siralama':k==='best'?'/bestplayers':k==='clan'?'/bestclans':'/lastrecords');return}
   let b='',wide=false;
   if(k==='hall'){wide=true;b=hallHtml(await api('/api/hall'))}
@@ -452,7 +449,7 @@ async function panel(k,q){clearInterval(hT);if(k==='prof'){profile();return}if(k
     else{const f=(q||'').toLowerCase();b=`<input id="sq" placeholder="İsim" value="${esc(q||'')}"><button id="sb">Ara</button>`+(q?tbl(P.filter(p=>p.name.toLowerCase().includes(f)).slice(0,20).map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.team)}</td><td>${fmt(p.best)}</td></tr>`),'Bulunamadı.'):'')}}
   ov(`<h1>${({hall:'Onur Tablosu',best:'En İyi Oyuncular',clan:'En İyi Klanlar',rec:'Son Rekorlar',srch:'İsim Ara'})[k]}</h1><div id="pn">${b}</div><button id="bk">Geri</button>`,wide);
   if(k==='hall')hT=setInterval(async()=>{if(!$('hbx')){clearInterval(hT);return}const d=await api('/api/hall'),pn=$('pn');if(pn&&$('hbx'))pn.innerHTML=hallHtml(d)},5000);
-  $('bk').onclick=()=>{clearInterval(hT);if(live||spec)mainMenu();else menu()};if(k==='srch')$('sb').onclick=()=>panel('srch',$('sq').value.trim())}
+  $('bk').onclick=()=>{clearInterval(hT);if(live||spec)hideMsg();else menu()};if(k==='srch')$('sb').onclick=()=>panel('srch',$('sq').value.trim())}
 // ---------- DİKEN PAZARI ----------
 let shop=null,mcat='chatc',mpl={},mnote=null;
 const MCATS=[['win','Galibiyet Efekti'],['enter','Odaya Giriş'],['chatc','Chat Rengi'],['lbc','Sağ Üst Rengi'],['lbf','Sağ Üst Fontu'],['ring','Hücre Çerçevesi'],['hat','Şapkalar']];
@@ -496,7 +493,6 @@ $('msg').addEventListener('click',async e=>{
   else if(m==='buy'){const r=await api('/api/buy',{token:tok,key:KEYQ,id,plan:mpl[id]||'30'});if(r.err)mnote={t:r.err};else{Object.assign(shop,r);mnote={ok:1,t:'Satın alındı! Şimdi "Tak" diyebilirsin.'}}drawShop()}
   else if(m==='eq'){const it=shop.items.find(i=>i.id===id),r=await api('/api/equip',{token:tok,key:KEYQ,slot:it.cat,id:v});if(r.err)mnote={t:r.err};else{Object.assign(shop,r);mnote=null}drawShop()}
 });
-$('mn').onclick=mainMenu;
 
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
@@ -704,7 +700,7 @@ addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='KeyW')hE.off();if(e.c
 // ---------- oyun içi isim / skin değiştirme (Tab tuşu veya 👤 butonu) ----------
 function profile(){inProf=true;menu()}
 async function nameShop(msg){
-  const back=()=>{if(live||spec)mainMenu();else menu()};
+  const back=()=>{if(live||spec)hideMsg();else menu()};
   if(!acc||!tok){ov('<h1>🏷️ İsim Satın Al</h1><p class="note">İsim satın almak için önce giriş yap veya kayıt ol.</p><button id="bk">Geri</button>');$('bk').onclick=back;return}
   const d=await api('/api/name/mine?token='+encodeURIComponent(tok));
   if(d.err){ov('<h1>🏷️ İsim Satın Al</h1><p class="note">'+esc(d.err)+'</p><button id="bk">Geri</button>');$('bk').onclick=back;return}
