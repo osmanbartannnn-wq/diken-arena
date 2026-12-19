@@ -191,7 +191,7 @@ body.menu #cl{display:none}
 <div id="gl" class="hud"></div>
 <canvas id="mm" width="100" height="100"></canvas>
 <div id="t5"></div><div id="wf"></div>
-<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="pfb">👤</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
+<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="pfb">👤</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button><button class="ib" id="mdb" style="display:none;font-size:.62rem">MOD</button></div>
 <div id="aim" title="Nişan: sürükle"></div>
 <div id="act"><button class="ab" id="sp">Böl</button><button class="ab e" id="ej">E</button><button class="ab g" id="gd">Gold</button></div>
 <div id="ann" class="hud"></div>
@@ -360,6 +360,7 @@ function teamSet(){const v=prompt('Takım adı yaz (arkadaşın da AYNI adı yaz
 function teamLbl(){const b=$('tmb');if(b)b.textContent='✎ Takım: '+(S.team||'yok')}
 document.querySelectorAll('input[name=cm]').forEach(r=>r.addEventListener('click',()=>{if((r.value==='team'||r.value==='klan')&&!S.team&&!teamSet())document.querySelector('input[name=cm][value=all]').checked=true}));
 $('tmb').onclick=teamSet;teamLbl();
+function cbSet(x){const i=$('ci');if(!i)return;i.placeholder=x||'Yazmak için enter tuşuna basın!';i.style.color=x?'#ff6b6b':'';if(x)chatAdd({x:'🚫 '+x},1)}
 function chatSend(){const x=$('ci').value.trim();if(!x)return;const md=(document.querySelector('input[name=cm]:checked')||{}).value||'all';if(md==='shout'){if(!confirm('Haykır: mesajın TÜM odalara gösterilir. 5.000.000 Gold harcanır (yönetici/VIP bedava). Gönderilsin mi?'))return;send({t:'shout',x})}else send({t:'chat',x,m:md});$('ci').value=''}
 $('ci').addEventListener('focus',()=>{chOpen=true;$('chat').classList.add('open')});
 $('ci').addEventListener('blur',()=>{chOpen=false;$('chat').classList.remove('open');$('emj').style.display='none'});
@@ -384,9 +385,10 @@ function connect(){
     const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=77){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}else bgWatch()};
   ws.onclose=()=>{if(banned)return;if(live||spec)resume={spec};live=false;rcn++;if(resume)ov('<h1>Yeniden bağlanıyor…</h1>');setTimeout(connect,Math.min(4000,400*rcn))};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.t==='init'){PZ=m.pz||0;me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c)}
+    if(m.t==='init'){PZ=m.pz||0;me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=m.admin?'':'none';$('mdb').style.display=(!m.admin&&acc&&acc.mod)?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c);cbSet(m.cb||'')}
     else if(m.t==='chat')chatAdd(m);
     else if(m.t==='chatx')chatAdd(m,1);
+    else if(m.t==='cbs')cbSet(m.x||'');
     else if(m.t==='shout'){const d=document.createElement('div');d.className='m h';d.innerHTML='📣 <b>'+(m.a?'🛡 ':'')+esc(m.n)+(m.pid?' #'+m.pid:'')+':</b> '+esc(flt(m.x));$('cl').appendChild(d);while($('cl').children.length>40)$('cl').firstChild.remove();setTimeout(()=>d.classList.add('f'),15000);$('cl').scrollTop=1e9}
     else if(m.t==='chatclr')$('cl').innerHTML='';
     else if(m.t==='goldok'){$('gd').style.display=m.on?'block':'none';if(!m.on)hG.off()}
@@ -497,6 +499,10 @@ function admDraw(){
         <div class="lb2">Skor ekle</div>
         <div class="rw"><button class="bt g" data-x="grow" data-v="1000">+1K</button><button class="bt g" data-x="grow" data-v="10000">+10K</button><button class="bt g" data-x="grow" data-v="100000">+100K</button></div>
         ${p.email?`<div class="lb2">Elmas (${esc(p.email)})</div><div class="rw"><button class="bt g" data-x="dia" data-v="100">Elmas +100</button><button class="bt g" data-x="dia" data-v="500">Elmas +500</button><button class="bt g" data-x="dia" data-v="1000">Elmas +1000</button></div>`:''}
+        <div class="lb2">Galibiyet ekle (+100)</div>
+        <div class="rw"><button class="bt g" data-x="wadd" data-v="5000000:5500000">5M–5.5M</button><button class="bt g" data-x="wadd" data-v="500000:1000000">1M ve altı</button><button class="bt g" data-x="wadd" data-v="2000000:3000000">2M ve üstü</button></div>
+        <div class="lb2">Chat yasağı</div>
+        <div class="rw"><button class="bt r" data-x="cban" data-v="72">3 gün chat ban</button><button class="bt y" data-x="cban" data-v="24">1 gün</button><button class="bt y" data-x="cban" data-v="168">7 gün</button></div>
         <div class="lb2">İşlemler</div>
         <div class="rw"><button class="bt" data-x="gld">${p.gold?'Gold Al':'Gold Ver'}</button><button class="bt y" data-x="mute">${p.mu?'Susturmayı Aç':'Sustur'}</button><button class="bt y" data-x="kill">Öldür</button></div>
         <div class="rw"><button class="bt y" data-x="freeze">${p.fz?'Dondurmayı Çöz':'Dondur'}</button><button class="bt y" data-x="nofeed">${p.nf?'Yem Atmaya İzin Ver':'Yem Atmayı Kapat'}</button></div>
@@ -529,6 +535,9 @@ function admDraw(){
        <div class="bx"><h3>E-posta ile Gold</h3><div class="rw"><input id="ge" type="email" placeholder="ornek@mail.com" autocapitalize="off"><button class="bt g f0" data-x="gmail">Ver</button></div></div>
        <div class="bx"><h3>Elmas ver</h3><div class="rw"><input id="de" type="email" placeholder="ornek@mail.com" autocapitalize="off"><input id="dn" type="number" placeholder="Miktar" style="max-width:90px"><button class="bt g f0" data-x="dia2">Ver</button></div></div>
        <div class="bx"><h3>Gold ver (miktar)</h3><div class="rw"><input id="ke" type="email" placeholder="ornek@mail.com" autocapitalize="off"><input id="kn" type="number" placeholder="Miktar" style="max-width:110px"><button class="bt g f0" data-x="gold2">Ver</button></div></div>
+       <div class="bx"><h3>Galibiyet ekle (e-posta ile)</h3><div class="rw"><input id="we" type="email" placeholder="ornek@mail.com" autocapitalize="off"></div>
+         <div class="rw"><button class="bt g" data-x="wadd2" data-v="5000000:5500000">+100 · 5M–5.5M</button><button class="bt g" data-x="wadd2" data-v="500000:1000000">+100 · 1M ve altı</button><button class="bt g" data-x="wadd2" data-v="2000000:3000000">+100 · 2M ve üstü</button></div></div>
+       <div class="bx"><h3>Chat yasağı (e-posta ile)</h3><div class="rw"><input id="ce" type="email" placeholder="ornek@mail.com" autocapitalize="off"><button class="bt r f0" data-x="cban2">3 gün ban</button></div></div>
        <div class="bx"><h3>Sohbet</h3><button class="bt y" data-x="clrchat">Bulunduğum odanın sohbetini temizle</button></div>`;
   else if(aT==='fn'){
     const fb=(k,l,c)=>`<button class="bt ${c||''}" data-x="fun" data-v="${k}">${l}</button>`;
@@ -540,6 +549,9 @@ function admDraw(){
     <div class="bx"><h3>Hazır duyurular (tüm odalar)</h3><div class="fg">${['🎉 Parti başlasın!','🔥 Kaos zamanı!','👀 Yönetici izliyor...','🍿 Patlamış mısır hazırlayın','🏁 Herkes köşeye kaçsın!','🤡 Kim en komik ölecek?'].map(t=>`<button class="bt n" data-x="annq" data-v="${t}">${t}</button>`).join('')}</div></div>`}
   else if(aT==='bn')
     b=`<div class="bx"><h3>Banlılar (${d.bans.length})</h3>${d.bans.map(x=>`<div class="pl"><span>${esc(x.l)}<small>${ago(x.at)}</small></span><button class="bt n f0" data-x="unban" data-v="${esc(x.k)}">Kaldır</button></div>`).join('')||emp('Banlı yok.')}</div>
+       <div class="bx"><h3>Chat yasaklıları (${(d.cbans||[]).length})</h3>${(d.cbans||[]).map(x=>`<div class="pl"><span>${esc(x.l)}<small>${x.pid?'#'+esc(x.pid)+' · ':''}kalan ${Math.ceil(x.left/3600e3)} sa</small></span><button class="bt n f0" data-x="cunban" data-v="${esc(x.k)}">Kaldır</button></div>`).join('')||emp('Chat yasaklısı yok.')}</div>
+       <div class="bx"><h3>Moderatörler (${(d.mods||[]).length})</h3><div class="rw"><input id="mp" inputmode="numeric" placeholder="Profil kodu, örn. 751"><button class="bt g f0" data-x="addmod">Mod yap</button></div>
+         ${(d.mods||[]).map(m=>`<div class="pl"><span>${esc(m.name)}<small>#${esc(m.pid)}</small></span><button class="bt n f0" data-x="delmod" data-v="${esc(m.pid)}">Çıkar</button></div>`).join('')||emp('Moderatör yok.')}<small style="color:#7d869b">Moderatör sadece chat yasağı atabilir (en fazla 3 gün). Oyunda yan menüde MOD düğmesi çıkar.</small></div>
        <div class="bx"><h3>Gold verilenler (${d.golds.length})</h3>${d.golds.map(e=>`<div class="pl"><span>${esc(e)}</span><button class="bt n f0" data-x="gdel" data-v="${esc(e)}">Al</button></div>`).join('')||emp('Kimse yok.')}</div>`;
   else b='';
   const live2=d.rl.filter(r=>r.c>0).length;
@@ -576,6 +588,13 @@ $('ap').addEventListener('click',e=>{
   else if(x==='ann'){const s=$('an').value.trim();if(s){adm({a:'announce',x:s});$('an').value=''}}
   else if(x==='gmail'){const s=$('ge').value.trim();if(s){adm({a:'gold',email:s,on:true});$('ge').value=''}}
   else if(x==='clrchat')adm({a:'clrchat'});
+  else if(x==='wadd'){const[lo,hi]=v.split(':'),p=admD.players.find(o=>o.id===aSel);if(!p||!p.email){amsg2='Bu oyuncu misafir; galibiyet için hesap gerekir.';admDraw();return}if(confirm(p.name+' hesabına +100 galibiyet eklensin mi?'))adm({a:'winadd',email:p.email,lo:+lo,hi:+hi,n:100})}
+  else if(x==='wadd2'){const[lo,hi]=v.split(':'),e=$('we').value.trim();if(e&&confirm(e+' hesabına +100 galibiyet eklensin mi?'))adm({a:'winadd',email:e,lo:+lo,hi:+hi,n:100})}
+  else if(x==='cban'){const p=admD.players.find(o=>o.id===aSel);if(p&&confirm(p.name+' için '+(+v>=24?+v/24+' gün':v+' saat')+' chat yasağı atılsın mı?'))adm({a:'cban',id:aSel,hours:+v})}
+  else if(x==='cban2'){const e=$('ce').value.trim();if(e&&confirm(e+' hesabına 3 gün chat yasağı atılsın mı?')){adm({a:'cban',email:e,hours:72});$('ce').value=''}}
+  else if(x==='cunban')adm({a:'cunban',k:v});
+  else if(x==='addmod'){const c=$('mp').value.trim();if(c){adm({a:'addmod',pid:c});$('mp').value=''}}
+  else if(x==='delmod'){if(confirm('#'+v+' moderatörlükten çıkarılsın mı?'))adm({a:'delmod',pid:v})}
   else if(x==='unban')adm({a:'unban',k:v});
   else if(x==='gdel')adm({a:'gold',email:v,on:false});
   else if(x==='hset'){if(hf.name.trim()){adm({a:'hset',room:hf.room,kind:hf.kind,name:hf.name,score:hf.score});hf.name='';hf.score=''}}
@@ -596,7 +615,7 @@ cv.addEventListener('pointerdown',e=>{
   for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(!d)continue;const dd=Math.hypot(d.x-wx,d.y-wy);if(dd<R(d.m)+10&&dd<bd){bd=dd;pick=en[0]}}
   if(pick){aSel=pick;aT='pl';admOpen()}});
 $('ap').addEventListener('change',e=>{if(e.target.id==='fo')fnr=+e.target.value});
-$('ad').onclick=admOpen;
+$('ad').onclick=admOpen;$('mdb').onclick=()=>window.open('/mod.html','_blank');
 
 connect();applyStats();
 setInterval(()=>send({t:'ping',a:Date.now()}),2000);

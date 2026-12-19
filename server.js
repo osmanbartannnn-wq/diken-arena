@@ -672,8 +672,10 @@ const leftTxt = ms => { const m = Math.ceil(ms / 60000); if (m < 60) return m + 
 function chatBlocked(p) {   // chat yasaklıysa oyuncuya bildirir ve true döner (yönetici muaf)
   if (p.adm) return false;
   const b = chatBanOf(p.email, p.ws && p.ws.ip); if (!b) return false;
-  snd(p.ws, { t: 'chatx', x: 'Chat yasağın var. Kalan: ' + leftTxt(b.until - Date.now()) + (b.reason ? ' (' + b.reason + ')' : '') }); return true;
+  snd(p.ws, { t: 'chatx', x: banTxt(b.until - Date.now()) + (b.reason ? ' (' + b.reason + ')' : '') }); return true;
 }
+const banTxt = ms => { const m = Math.max(1, Math.ceil(ms / 60000)), d = Math.round(m / 1440); return (m >= 1440 && Math.abs(m - d * 1440) < 90 ? d + ' gün' : leftTxt(ms)) + ' chat banınız var'; };   // örn. "3 gün chat banınız var"
+const cbTxtOf = p => { const b = p.adm ? null : chatBanOf(p.email, p.ws && p.ws.ip); return b ? banTxt(b.until - Date.now()) : ''; };
 function shout(p, x) {   // Haykır: 5M Gold ile tüm odalara görünen mesaj (yönetici/VIP bedava)
   x = String(x || '').replace(/[<>]/g, '').trim().slice(0, 100); if (!x) return;
   if (p.mu) return snd(p.ws, { t: 'chatx', x: 'Susturuldun.' });
@@ -728,7 +730,7 @@ function join(ws, m) {
   ws.p = p; syncHallSkin(p); activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
-  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20) });
+  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20), cb: cbTxtOf(p) });
 }
 
 // ---------- yönetim ----------
@@ -738,7 +740,7 @@ function adminData() {
   for (let n = 1; n <= NR; n++) for (const p of rooms[n].ps) players.push({ id: p.id, name: p.name, email: p.email, room: n, m: Math.round(tot(p)), gold: isGold(p), mu: p.mu, fz: !!p.fz, nf: !!p.nf, adm: p.adm, spec: p.spec });
   players.sort((a, b) => b.m - a.m);
   return {
-    t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, golds: db.golds, hall: db.hall, fo: FEED_OFF,
+    t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, cbans: db.cbans.filter(c => c.until > now).map(c => ({ k: c.k, l: c.l, pid: c.pid || '', left: c.until - now })), mods: db.mods.filter(e => db.acc[e]).map(e => ({ pid: pidOf(e), name: db.acc[e].name || '' })), golds: db.golds, hall: db.hall, fo: FEED_OFF,
     rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, nf: !!r.nf, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
   };
 }
@@ -838,6 +840,7 @@ function fun(p, a) {
   }
   return '';
 }
+const fmtS = n => n >= 1e6 ? +(n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? +(n / 1e3).toFixed(1) + 'K' : String(n);
 function admin(p, a) {
   const f = a.id ? findP(a.id) : null, now = Date.now(), rn = clamp(parseInt(a.room) || 1, 1, NR);
   const tgt = f && !f.adm; let msg = '';
@@ -882,6 +885,42 @@ function admin(p, a) {
     case 'skinok': { const k = db.skins[a.id]; if (k && k.status === 'pending') { k.status = 'ok'; save(); msg = 'Skin onaylandı.'; } } break;
     case 'skinno': { const k = db.skins[a.id]; if (k && k.status !== 'no') { k.status = 'no'; skinFile(k); save(); msg = 'Skin reddedildi/kaldırıldı.'; } } break;
     case 'goldamt': { const e = String(a.email || '').trim().toLowerCase(), ac = db.acc[e]; if (!ac) msg = 'Bu e-posta ile hesap bulunamadı.'; else { goldBal(e); ac.gold = Math.max(0, ac.gold + clamp(Math.round(+a.n) || 0, -1e12, 1e12)); save(); msg = 'Gold · ' + e + ' yeni bakiye: ' + Math.round(ac.gold).toLocaleString('tr-TR'); } } break;
+    case 'winadd': {   // galibiyet ekle: oyuncuya (seçili/e-posta) belirli skor aralığında N galibiyet
+      const e = String(a.email || (f && f.email) || '').trim().toLowerCase(), ac = db.acc[e];
+      if (!ac) { msg = 'Bu e-posta ile hesap bulunamadı (misafire galibiyet eklenmez).'; break; }
+      const lo = Math.round(+a.lo), hi = Math.round(+a.hi || +a.lo), cnt = clamp(Math.round(+a.n) || 100, 1, 200);
+      if (!(lo >= 1 && hi >= lo && hi <= 1e9)) { msg = 'Skor aralığı geçersiz.'; break; }
+      ac.wins = ac.wins || []; const have = new Set(ac.wins.map(w => w.at));
+      for (let i = 0; i < cnt; i++) { let at = now - i * 60000; while (have.has(at)) at--; have.add(at); ac.wins.push({ room: 1 + Math.floor(Math.random() * NR), score: lo + Math.floor(Math.random() * (hi - lo + 1)), at }); }
+      ac.wins.sort((x, y) => y.at - x.at); if (ac.wins.length > 200) ac.wins.length = 200; save();
+      msg = '+' + cnt + ' galibiyet · ' + (ac.name || e) + ' (' + fmtS(lo) + (hi > lo ? '–' + fmtS(hi) : '') + ') · toplam ' + ac.wins.length;
+    } break;
+    case 'cban': {   // chat yasağı (varsayılan 3 gün = 72 saat)
+      let e = '', ip = '', nm = '';
+      if (a.email) { e = String(a.email).trim().toLowerCase(); if (!db.acc[e]) { msg = 'Bu e-posta ile hesap bulunamadı.'; break; } nm = db.acc[e].name || e; }
+      else if (tgt) { e = f.email || ''; ip = f.ws.ip; nm = f.name; }
+      else { msg = 'Oyuncu seçilmedi.'; break; }
+      if (e === ADMIN_EMAIL) { msg = 'Yöneticiye chat yasağı atılamaz.'; break; }
+      const hours = clamp(+a.hours || 72, 1, 24 * 365), until = now + hours * 3600e3, k = e ? 'a:' + e : 'i:' + ip, reason = String(a.reason || '').replace(/[<>]/g, '').trim().slice(0, 80);
+      db.cbans = db.cbans.filter(c => c.k !== k);
+      db.cbans.push({ k, l: nm || 'Misafir', pid: e ? pidOf(e) : '', until, at: now, by: 'Yönetici', reason }); save();
+      for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (e ? q.email === e : (q.ws.ip === ip && !q.email)) { snd(q.ws, { t: 'chatx', x: banTxt(until - now) + (reason ? ' (' + reason + ')' : '') }); snd(q.ws, { t: 'cbs', x: banTxt(until - now) }); }
+      msg = 'Chat yasağı: ' + nm + ' · ' + (hours >= 24 ? Math.round(hours / 24 * 10) / 10 + ' gün' : hours + ' sa');
+    } break;
+    case 'cunban': {
+      const c = db.cbans.find(y => y.k === a.k); db.cbans = db.cbans.filter(y => y.k !== a.k); save();
+      if (c && c.k.startsWith('a:')) for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (q.email === c.k.slice(2)) snd(q.ws, { t: 'cbs', x: '' });
+      msg = 'Chat yasağı kaldırıldı.';
+    } break;
+    case 'addmod': case 'delmod': {   // profil koduyla moderatör ekle / çıkar (mod sadece chat yasağı atabilir)
+      const e = emailByPid(String(a.pid || '').trim().replace(/^#/, ''));
+      if (!e) { msg = 'Bu profil koduyla oyuncu bulunamadı.'; break; }
+      if (e === ADMIN_EMAIL) { msg = 'Bu hesap zaten yönetici.'; break; }
+      const nm = (db.acc[e].name || '') + ' (' + pidOf(e) + ')';
+      if (a.a === 'addmod') { if (!db.mods.includes(e)) db.mods.push(e); msg = 'Moderatör eklendi: ' + nm; }
+      else { db.mods = db.mods.filter(y => y !== e); msg = 'Moderatörlük kaldırıldı: ' + nm; }
+      db.modlog.unshift({ at: now, by: 'Yönetici', act: a.a === 'addmod' ? 'moderatör eklendi' : 'moderatör çıkarıldı', tg: nm }); db.modlog.length = Math.min(db.modlog.length, 200); save();
+    } break;
     case 'fun': msg = fun(p, a) || ''; break;
     case 'pfling': if (tgt && f.alive) { const an = rnd(0, 6.283); for (const c of f.cells) { c.vx = Math.cos(an) * 2200; c.vy = Math.sin(an) * 2200; } } break;
     case 'ptp': if (tgt && f.alive) { const bx = rnd(300, W - 300), by = rnd(300, W - 300); for (const c of f.cells) { c.x = clamp(bx + rnd(-40, 40), 0, W); c.y = clamp(by + rnd(-40, 40), 0, W); } f.tx = bx; f.ty = by; } break;
@@ -1034,7 +1073,7 @@ const server = http.createServer(async (req, res) => {
       db.cbans.push({ k, l: name || (email ? email : 'Misafir'), pid: email ? pidOf(email) : '', until, at: now, by: who, reason });
       log('chat yasağı ' + (hours >= 24 ? Math.round(hours / 24 * 10) / 10 + ' gün' : hours + ' sa') + (reason ? ' · ' + reason : ''), name + (email ? ' (' + pidOf(email) + ')' : ' (misafir)'));
       save();
-      for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (email ? q.email === email : q.ws.ip === ip && !q.email) snd(q.ws, { t: 'chatx', x: 'Chat yasağı aldın. Süre: ' + leftTxt(until - now) + (reason ? ' (' + reason + ')' : '') });
+      for (let n = 1; n <= NR; n++) for (const q of rooms[n].ps) if (email ? q.email === email : q.ws.ip === ip && !q.email) { snd(q.ws, { t: 'chatx', x: banTxt(until - now) + (reason ? ' (' + reason + ')' : '') }); snd(q.ws, { t: 'cbs', x: banTxt(until - now) }); }
       return J({ ok: 1, hours });
     }
     if (p === '/api/mod/unban' && req.method === 'POST') {
@@ -1234,7 +1273,7 @@ const server = http.createServer(async (req, res) => {
     return J(recAct(t, p.slice(9), b));
   }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
-  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)) } : { err: 'yok' }); }
+  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)), mod: isMod(e) } : { err: 'yok' }); }
   if (p === '/api/recs') { const now = Date.now(); return J({ recs: (db.recs || []).filter(x => now - x.at < 138000).slice(0, 3).map(x => ({ ...x, left: Math.round((138000 - (now - x.at)) / 1000) })) }); }
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
