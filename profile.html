@@ -149,14 +149,13 @@ function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
-  h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skbox" data-sk="1">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
+  h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="/kskins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
   if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen${r.world?' 🌍 <b>Dünya Rekoru</b>':''}</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div>${recAct(r,d.own)}</div>`).join('')}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
   if(d.own)h+=`<button class="pill${manage?' on':''}" id="mg">${manage?'Bitti':'Galibiyet gizleme / yönet'}</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> Gold. Tekrar göstermek ücretsiz.${manage?'<br><b>Gizlemek veya göstermek için bir galibiyete dokun.</b>':''}</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
   h+=`<div class="cnt" id="skins">${fmt(d.n)} Galibiyet</div>`;
-  if(d.own&&d.skins.length)h+=`<div id="skbox" class="skb"><button class="skh" data-sk="1">Kayıtlı Skinler (${d.skins.length}) ${skOpen?'▴':'▾'}</button>${skOpen?`<p class="sn">Oyunda <b>Skin</b> alanına skin adını yaz, skinin görünsün. Skinlerini sadece sen görürsün.</p><div class="ks2">${d.skins.map(s=>`<div><img src="/api/skin/img/${s.id}" alt=""><b>${esc(s.name)}</b><button data-sdel="${s.id}">Sil</button></div>`).join('')}</div>`:''}</div>`;
   h+=`<div class="bars${manage?' mg':''}">${d.wins.length?d.wins.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small><small>${wdt(w.at)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
   $('v').innerHTML=h;
 }
@@ -169,7 +168,6 @@ async function load(){
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
   if(id==='mg'){manage=!manage;err='';draw();return}
-  const skt=e.target.closest('[data-sk]');if(skt){e.preventDefault();skOpen=!skOpen;draw();const bx=document.getElementById('skbox');if(skOpen&&bx)bx.scrollIntoView({block:'start'});return}
   const rsb=e.target.closest('[data-rsb]');if(rsb){const room=rsb.dataset.rsb,sel=document.querySelector('[data-rsr="'+room+'"]');const r=await api('/api/rec/skin',{token:tok,room:+room,id:sel?sel.value:''});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{await load();const m=document.getElementById('rsm-'+room);if(m)m.textContent='Kaydedildi ✓'}return}
   const rs=e.target.closest('[data-rs]');if(rs){recSell(+rs.dataset.rs);return}
   const rg=e.target.closest('[data-rg]');if(rg){recGive(+rg.dataset.rg);return}
