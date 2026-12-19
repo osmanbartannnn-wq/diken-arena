@@ -18,7 +18,7 @@ const hy = (a, b) => Math.sqrt(a * a + b * b);   // Math.hypot'tan çok daha hı
 const R = m => 4 * Math.sqrt(m), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const mergeT = m => Math.min(+process.env.MERGE_MAX || 60000, 30000 + m * 23.3);   // Agar: 30 sn + kütlenin %2,33'ü kadar sn (üst sınır 60 sn)
 let uid = 0, pid = 0;
-const BOTS = Math.max(0, Math.min(8, parseInt(process.env.BOTS) || 0));   // bot sayısı: varsayılan 0 (kapalı). Açmak için Render'da BOTS=8 gibi ekle
+const BOTS = Math.max(0, Math.min(10, process.env.BOTS === undefined ? 4 : (parseInt(process.env.BOTS) || 0)));   // bot sayısı: varsayılan 0 (kapalı). Açmak için Render'da BOTS=8 gibi ekle
 
 // ---------- kalıcı veri ----------
 const DB_FILE = path.join(DATA_DIR, 'data.json');
@@ -311,12 +311,15 @@ function activate(r) {
   for (let i = 0; i < FOOD_N; i++) w.food.push(mkFood());
   for (let i = 0; i < THORN_N; i++) w.thorn.push(mkThorn());
 }
+// Doğuş skoru: hesaptaki (gizlenmemiş) galibiyet sayısı kadar (1 galibiyet = 1 skor, en az 60, en çok 220.000). Misafir/bot 60 ile doğar.
+const spawnMass = p => { if (p.isBot || !p.email || !db.acc[p.email]) return START; return Math.max(START, Math.min(CAP, (db.acc[p.email].wins || []).filter(x => !x.hid).length)); };
 function spawn(p) {
-  p.alive = true; p.cells = [mkCell(rnd(300, W - 300), rnd(300, W - 300), START)];
-  p.tx = p.cells[0].x; p.ty = p.cells[0].y; p.best = START; p.goldAt = 0;
+  const sm = spawnMass(p); p.sm = sm;
+  p.alive = true; p.cells = [mkCell(rnd(300, W - 300), rnd(300, W - 300), sm)];
+  p.tx = p.cells[0].x; p.ty = p.cells[0].y; p.best = sm; p.goldAt = 0;
 }
 function record(p) {
-  if (p.isBot || !p.best || p.best <= START) { p.best = START; p.gs = 0; return; }
+  if (p.isBot || !p.best || p.best <= (p.sm || START)) { p.best = START; p.gs = 0; return; }
   const k = p.name.toLowerCase(), b = db.best[k], sc = Math.round(p.best);
   if (!b || sc > b.best) {
     db.best[k] = { name: p.name, team: p.team, best: sc, skin: p.skin || '' };   // skin: rekor sahibinin skini sayfalarda gösterilir
@@ -409,7 +412,7 @@ function endRound(r) {
   rank.sort((a, b) => b[1] - a[1]);
   let ws = Math.round(tt);   // kazananın turu aldığı skor (rekor da bu tur kırıldıysa rekorla aynı sayı olur)
   { const h = hall(r.n);
-    if (top && tt > START && recBeats(h, top, Math.round(tt))) { h.top = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; top.rs = Math.round(tt); h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
+    if (top && tt > (top.sm || START) && recBeats(h, top, Math.round(tt))) { h.top = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; top.rs = Math.round(tt); h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
     if (h.fresh && h.top) {   // bu turda oda rekoru kırıldı: ana sayfada 2,3 dk göster + herkese duyur
       db.recs = db.recs || []; db.recs.unshift({ room: r.n, name: h.top.name, score: h.top.score, at: Date.now() }); db.recs.length = Math.min(db.recs.length, 20);
      
@@ -421,7 +424,7 @@ function endRound(r) {
   if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: ws, r: r.n });   // galibiyet efekti
   if (top) { hall(r.n).win = { name: top.name, score: ws, skin: hskin(top), email: top.email || '' }; addWin(top, r.n, ws); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
     const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
-    if (top.email && db.acc[top.email] && (humans >= PRIZE_MIN_PL || top.adm)) {   // yönetici tek başına bile ödül alır (deneme için)   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
+    if (top.email && db.acc[top.email] && tt > (top.sm || START) && (humans >= PRIZE_MIN_PL || top.adm)) {   // yönetici tek başına bile ödül alır (deneme için)   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
       const pz = r.prize || ROOM_PRIZE; const pa = db.acc[top.email]; pa.bonus = (pa.bonus || 0) + pz; save();   // ödül BONUS Gold olarak yazılır; Sayfam'dan "Bonus goldları topla" ile Gold'a çevrilir
       bc(r, { t: 'chatx', x: '💰 ' + top.name + ' ' + pz.toLocaleString('tr-TR') + ' Bonus Gold ödül kazandı!' });
     } }
@@ -508,7 +511,7 @@ function think(b, all, w) {
 function tickRoom(r) {
   const now = Date.now(), w = r.world; w.tk++;
   if (now >= r.endsAt) endRound(r);
-  const want = Math.max(0, Math.min(BOTS, 12 - r.ps.size));
+  const base = db.botN == null ? BOTS : db.botN, want = Math.max(0, Math.min(base - (r.n % 2 ? 0 : 1), 12 - r.ps.size));   // tek odalara 'base', çift odalara 'base-1' bot (4 ise 4/3)
   while (w.bots.length < want) mkBot(r);
   while (w.bots.length > want) w.bots.pop();
   for (const b of w.bots) if (!b.alive && now >= b.wake) spawn(b);
@@ -623,7 +626,7 @@ function tickRoom(r) {
   // canlı rekor (oda en yüksek skoru)
   if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive) {
     const t = Math.round(tot(p)), h = hall(r.n);
-    if (t > START && recBeats(h, p, t)) { h.top = { name: p.name, score: t, skin: hskin(p), email: p.email || '' }; p.rs = t; h.fresh = true; noteRec(p, r.n, t); save(); }
+    if (t > (p.sm || START) && recBeats(h, p, t)) { h.top = { name: p.name, score: t, skin: hskin(p), email: p.email || '' }; p.rs = t; h.fresh = true; noteRec(p, r.n, t); save(); }
   }
   snapshots(r, all, now);
 }
@@ -744,6 +747,7 @@ function adminData() {
   players.sort((a, b) => b.m - a.m);
   return {
     t: 'adm', skp: skinAdminList().pend.length, sk: skinAdminList(), players, rooms: rooms.filter(r => r && r.world).length, bans: db.bans, cbans: db.cbans.filter(c => c.until > now).map(c => ({ k: c.k, l: c.l, pid: c.pid || '', left: c.until - now })), mods: db.mods.filter(e => db.acc[e]).map(e => ({ pid: pidOf(e), name: db.acc[e].name || '' })), golds: db.golds, hall: db.hall, fo: FEED_OFF,
+    bn: db.botN == null ? BOTS : db.botN,
     rl: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size, nf: !!r.nf, l: Math.max(0, Math.round((r.endsAt - now) / 1000)) }))
   };
 }
@@ -974,6 +978,7 @@ function admin(p, a) {
     case 'pfling': if (tgt && f.alive) { const an = rnd(0, 6.283); for (const c of f.cells) { c.vx = Math.cos(an) * 2200; c.vy = Math.sin(an) * 2200; } } break;
     case 'ptp': if (tgt && f.alive) { const bx = rnd(300, W - 300), by = rnd(300, W - 300); for (const c of f.cells) { c.x = clamp(bx + rnd(-40, 40), 0, W); c.y = clamp(by + rnd(-40, 40), 0, W); } f.tx = bx; f.ty = by; } break;
     case 'pboom': if (tgt && f.alive) explode(f, bigCell(f), now); break;
+    case 'botn': if (p.adm) { db.botN = clamp(parseInt(a.n) || 0, 0, 10); save(); msg = db.botN ? 'Bot sayısı: tek FFA ' + db.botN + ', çift FFA ' + Math.max(0, db.botN - 1) : 'Botlar kapatıldı.'; } break;
     case 'rall': for (let n = 1; n <= NR; n++) rooms[n].endsAt = nextEnd(n, now + 1000); break;   // tüm odaları kademeli sıraya al
   }
   snd(p.ws, { ...(p.adm ? adminData() : modData()), msg });
