@@ -1129,7 +1129,7 @@ function admin(p, a) {
       const e = emailByPid(String(a.pid || '').trim().replace(/^#/, '')), np = String(a.newpid || '').trim().replace(/^#/, '');
       if (!e) { msg = 'Bu profil koduyla oyuncu bulunamadı.'; break; }
       if (e === ADMIN_EMAIL) { msg = 'Yöneticinin kodu her zaman 1 olarak kalır.'; break; }
-      if (!/^\d{1,9}$/.test(np)) { msg = 'Yeni kod 1-9 haneli bir sayı olmalı.'; break; }
+      if (!/^[1-9]\d{0,3}$/.test(np) || +np > 5000) { msg = 'Yeni kod 1 ile 5000 arasında bir sayı olmalı.'; break; }
       if (np === '1') { msg = '1 numaralı kod yöneticiye ayrılmış.'; break; }
       if (pidTaken(np, e)) { msg = np + ' kodu başka bir oyuncuda.'; break; }
       const ac = db.acc[e], old = pidOf(e); ac.pid = np; if (ac.opid === np) delete ac.opid;
@@ -1231,8 +1231,8 @@ const server = http.createServer(async (req, res) => {
   const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/fotoskin': 'fotoskin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,9})$/.exec(p);
+  if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,18})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
+  const mp = /^\/api\/profile\/([0-9a-f]{10}|\d{1,18})$/.exec(p);
   if (mp) {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), all = a.wins || [];
@@ -1313,7 +1313,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/mod/setpid') {
         const np = String(b.newpid || '').trim().replace(/^#/, '');
         if (e === ADMIN_EMAIL) return J({ err: 'Yöneticinin kodu her zaman 1 olarak kalır.' });
-        if (!/^\d{1,9}$/.test(np)) return J({ err: 'Yeni kod 1-9 haneli bir sayı olmalı.' });
+        if (!/^[1-9]\d{0,3}$/.test(np) || +np > 5000) return J({ err: 'Yeni kod 1 ile 5000 arasında bir sayı olmalı.' });
         if (np === '1') return J({ err: '1 numaralı kod yöneticiye ayrılmış.' });
         if (pidTaken(np, e)) return J({ err: np + ' kodu başka bir oyuncuda.' });
         const old = pidOf(e); a.pid = np; if (a.opid === np) delete a.opid;
