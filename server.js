@@ -12,6 +12,7 @@ const ROOM_PRIZE = +process.env.ROOM_PRIZE || 25000000, PRIZE_MIN_PL = 2;   // t
 const PRIZE_WINDOW = +process.env.PRIZE_WINDOW || 60;   // turun son kaç saniyesinde basılan Gold ödül havuzuna eklenir (videodaki "Basılan gold ödüle ekleniyor 00:41")
 const RK_MIN = 1000, RK_DAY_DIA = 1500, RK_WEEK_DIA = [7500, 5000, 2500, 2000, 1500];   // sıralama: en az 1.000 skorlu galibiyet sayılır; gün birincisine 1.500, hafta ilk 5'e 7.500/5.000/2.500/2.000/1.500 elmas
 const RK_DAY0 = 19.5 * 3600e3, RK_WK0 = 4 * 86400e3 + 19.5 * 3600e3, RK_PAY_DELAY = 3 * 60e3;   // gün/hafta sınırı: Türkiye saatiyle 22:30 (UTC 19:30); hafta Pazartesi 22:30'da başlar
+const ROOMS_ON = process.env.ROOMS_ALWAYS !== '0';   // odalar oyuncu olmasa da açık kalır, botlar oyunda olur (kapatmak için Render'da ROOMS_ALWAYS=0)
 const BOT_FARM = process.env.BOT_FARM !== '0';   // botlar da diken kasar (kapatmak için Render'da BOT_FARM=0)
 const BOT_BONUS = +process.env.BOT_BONUS || 300, BOT_FARM_MAX = +process.env.BOT_FARM_MAX || 190000;   // botun doğurduğu her diken için aldığı skor (oyuncudan düşük)
 const THORN_BONUS = +process.env.THORN_BONUS || 800, THORN_MAX = +process.env.THORN_MAX || 90;   // Diken kasma: yem atarak çoğalttığın her yeni diken sana THORN_BONUS skor verir (GSZ-1 ve Kaos Arenası hariç)
@@ -421,7 +422,7 @@ function die(p) {
 function leave(p) {
   if (!p) return;
   const r = rooms[p.room]; record(p); p.alive = false; p.cells = [];
-  r.ps.delete(p); if (!r.ps.size) r.world = null;
+  r.ps.delete(p); if (!r.ps.size && (r.gsz || !ROOMS_ON)) r.world = null;   // oda boşalsa da kapanmaz (GSZ-1 hariç): botlar oyunda kalır
 }
 const evict = p => { leave(p); if (p.ws.p === p) p.ws.p = null; };
 function endRound(r) {
@@ -595,8 +596,8 @@ function think(b, all, w) {
 function tickRoom(r) {
   const now = Date.now(), w = r.world; w.tk++;
   if (now >= r.endsAt) endRound(r);
-  const base = db.botN == null ? BOTS : db.botN; let want = Math.max(0, Math.min(base - (r.n % 2 ? 0 : 1), 12 - r.ps.size));   // tek odalara 'base', çift odalara 'base-1' bot (4 ise 4/3)
-  if (r.fun) want = Math.max(0, Math.min(6, 12 - r.ps.size));   // Kaos Arenası hiç ıssız kalmasın
+  const base = db.botN == null ? BOTS : db.botN; let want = Math.max(0, base - (r.n % 2 ? 0 : 1));   // tek odalara 'base', çift odalara 'base-1' bot (4 ise 4/3)
+  if (r.fun) want = 6;   // Kaos Arenası hiç ıssız kalmasın
   if (r.gsz) want = 0;   // GSZ-1: bot yok, saf oyuncu savaşı
   while (w.bots.length < want) mkBot(r);
   while (w.bots.length > want) w.bots.pop();
@@ -764,6 +765,7 @@ setInterval(() => {
   const now = Date.now();
   for (let n = 1; n <= NR; n++) {
     const r = rooms[n];
+    if (!r.world && ROOMS_ON && !r.gsz) activate(r);   // her oda hep açık: oyuncu yokken de botlar oynar
     if (r.world) { try { tickRoom(r); if (r.fun) funMode(r, now); } catch (e) { console.error('tick', e); } }
     else if (now >= r.endsAt) r.endsAt = nextEnd(n, now + ROUND / 2);
   }
