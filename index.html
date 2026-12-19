@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Diken Arena</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Orbitron&family=Lobster&family=Bangers&family=Cinzel&family=Russo+One&family=Permanent+Marker&family=VT323&family=Roboto&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&family=Orbitron&family=Lobster&family=Bangers&family=Cinzel&family=Russo+One&family=Permanent+Marker&family=VT323&family=Roboto&family=Ubuntu:wght@500;700&display=swap">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#101010;--ink:#f2f2f2;--gold:#ffe94a;--red:#ff4a3d;--pan:#141a2b;--line:#2b3556;--acc:#5b8cff;color-scheme:dark}
@@ -219,6 +219,24 @@ body.menu #cl{display:none}
 #emj{display:none;flex-wrap:wrap;gap:2px;background:rgba(0,0,0,.85);border-radius:8px;padding:6px;margin-bottom:4px}
 #emj span{font-size:1.4rem;padding:2px 4px;cursor:pointer}
 .lw.stk .sl{font-size:.95rem;padding:8px 12px;gap:2px}.lw.stk .sl a{font-size:1.02rem;line-height:1.5;padding:6px 0;display:block}
+
+/* ===== videodaki görünüm ===== */
+body,.hud{font-family:Ubuntu,"Trebuchet MS",system-ui,sans-serif}
+#side{left:0;top:calc(182px + env(safe-area-inset-top,0px));gap:2px;flex-wrap:wrap;width:220px;align-items:center}
+#side .ib{background:none;border:0;width:56px;height:56px;padding:6px;border-radius:0}
+#side .ib:active{transform:scale(.9)}
+#side #pfb,#side #aimb,#side #ad{width:38px;height:38px;font-size:1.1rem;padding:0}
+#gl{top:calc(250px + env(safe-area-inset-top,0px));left:2px;font-size:1.75rem;font-weight:700;color:#ffee00;line-height:1.05;text-shadow:none}
+#act{left:0;right:auto;bottom:auto;top:calc(340px + env(safe-area-inset-top,0px));display:grid;grid-template-columns:76px 76px;grid-auto-rows:76px;gap:10px 6px;z-index:4}
+#act .ab{width:76px;height:76px;border:0;border-radius:0;background:none;padding:6px;box-shadow:none;-webkit-tap-highlight-color:transparent;transition:transform .06s}
+#act .ab:active{transform:scale(.88)}
+#act .ab.g{grid-column:1;grid-row:1;filter:drop-shadow(0 2px 3px #0008)}
+#act .ab.e{grid-column:1;grid-row:2;padding:16px 4px}
+#act .ab:not(.e):not(.g){grid-column:2;grid-row:2}
+#lb{background:rgba(0,0,0,.55);border-radius:0;font-weight:700}
+#lb b{color:#ffee00}#lb .me{color:#f4a3a3}
+#aim{width:56px;height:56px;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.06);box-shadow:none}
+#aim:before,#aim:after{background:rgba(255,255,255,.85)}
 </style>
 </head>
 <body>
@@ -228,9 +246,9 @@ body.menu #cl{display:none}
 <div id="gl" class="hud"></div>
 <canvas id="mm" width="100" height="100"></canvas>
 <div id="t5"></div><div id="wf"></div>
-<div id="side"><button class="ib" id="mn">☰</button><button class="ib" id="pfb">👤</button><button class="ib" id="zi">＋</button><button class="ib" id="zo">－</button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
+<div id="side"><button class="ib" id="mn"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect x="0" y="12" width="46" height="9" fill="#7fa6dc"/><rect x="0" y="28" width="46" height="9" fill="#7fa6dc"/><rect x="0" y="44" width="46" height="9" fill="#7fa6dc"/></svg></button><button class="ib" id="pfb">👤</button><button class="ib" id="zi"><svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="26" cy="26" r="19" fill="none" stroke="#fff" stroke-width="7"/><line x1="40" y1="40" x2="58" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M26 16v20M16 26h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button><button class="ib" id="zo"><svg viewBox="0 0 64 64" width="100%" height="100%"><circle cx="26" cy="26" r="19" fill="none" stroke="#fff" stroke-width="7"/><line x1="40" y1="40" x2="58" y2="58" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M16 26h20" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg></button><button class="ib" id="aimb">🎯</button><button class="ib" id="ad" style="display:none;font-size:.62rem">YÖN</button></div>
 <div id="aim" title="Nişan: sürükle"></div>
-<div id="act"><button class="ab" id="sp">Böl</button><button class="ab e" id="ej">E</button><button class="ab g" id="gd">Gold</button></div>
+<div id="act"><button class="ab g" id="gd" title="Gold bas"><svg viewBox="0 0 64 64" width="100%" height="100%"><defs><radialGradient id="cg" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f2a512"/></radialGradient></defs><circle cx="33" cy="34" r="29" fill="#c9780a"/><circle cx="31" cy="31" r="29" fill="url(#cg)"/><circle cx="31" cy="31" r="21" fill="none" stroke="#e5951a" stroke-width="3.5"/><text x="31" y="42" font-size="30" font-weight="900" text-anchor="middle" fill="#e08a0a" font-family="Arial,sans-serif">$</text></svg></button><button class="ab e" id="ej" title="Yem at"><svg viewBox="0 0 72 40" width="100%" height="100%"><circle cx="9" cy="20" r="9" fill="#3fc3ff"/><circle cx="36" cy="20" r="9" fill="#7f7bff"/><circle cx="63" cy="20" r="9" fill="#b44dff"/></svg></button><button class="ab" id="sp" title="Böl"><svg viewBox="0 0 72 72" width="100%" height="100%"><g stroke-linejoin="round" stroke-linecap="round"><path d="M26 18a13 13 0 1 1 6 22l8 8a15 15 0 1 1 6-6l-8-8" fill="none"/></g><g fill="#ff5a4a" stroke="#4f9cff" stroke-width="9" paint-order="stroke"><circle cx="28" cy="24" r="13"/><circle cx="44" cy="46" r="17"/><path d="M20 30L36 36L36 48L24 38Z" stroke="none"/></g><circle cx="28" cy="24" r="13" fill="#ff6a55"/><circle cx="44" cy="46" r="17" fill="#ff6a55"/><circle cx="44" cy="46" r="5" fill="#ffd23f"/><circle cx="12" cy="58" r="5" fill="#ffb347" stroke="#222" stroke-width="2"/><circle cx="62" cy="14" r="4" fill="#ffd23f" stroke="#222" stroke-width="2"/></svg></button></div>
 <div id="ann" class="hud"></div>
 <div id="sk" class="hud"></div>
 <div id="st" class="hud"></div>
@@ -753,7 +771,7 @@ function galDraw(name,sz){const k=name+sz;if(galC[k])return galC[k];const e=GAL.
 const IMG={};function skinImg(k){if(k.startsWith('g:'))return galDraw(k.slice(2),256);let o=IMG[k];if(!o){o=IMG[k]=new Image();o.src='/api/skin/img/'+k.slice(2)}return o.complete&&o.naturalWidth?o:null}
 const FC={},PCC={},TP=[];for(let i=0;i<72;i++){const a=i/72*6.283,rr=i%2?.9:1.12;TP.push([Math.cos(a)*rr,Math.sin(a)*rr])}
 function draw(){
-  cx.fillStyle='#000';cx.fillRect(0,0,w,h);
+  cx.fillStyle='#111';cx.fillRect(0,0,w,h);
   if(!snap)return;
   const hv=(aHalf&&$('ap').style.display==='flex')?h*.58:h;   // yönetim paneli yarım açıkken kamera panelin üstündeki alana ortalanır
   const O=S.o,fid=(spec||bgw)?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
@@ -762,6 +780,7 @@ function draw(){
   cx.save();cx.translate(w/2,hv/2);cx.scale(zz,zz);cx.translate(-X,-Y);
   cx.strokeStyle='#fff';cx.lineWidth=Math.max(10,3/zz);cx.strokeRect(0,0,W,W);
   const vw=w/2/zz+40,vh=h/2/zz+40;
+  {let gs=20;while(gs*zz<14)gs*=2;const x0=Math.max(0,Math.floor((X-vw)/gs)*gs),x1=Math.min(W,X+vw),y0=Math.max(0,Math.floor((Y-vh)/gs)*gs),y1=Math.min(W,Y+vh);cx.beginPath();for(let x=x0;x<=x1;x+=gs){cx.moveTo(x,y0);cx.lineTo(x,y1)}for(let y=y0;y<=y1;y+=gs){cx.moveTo(x0,y);cx.lineTo(x1,y)}cx.strokeStyle='rgba(255,255,255,.045)';cx.lineWidth=1/zz;cx.stroke()}
   for(const f of snap.f){if(Math.abs(f[0]-X)>vw||Math.abs(f[1]-Y)>vh)continue;const k=f[2]|0;circ(f[0],f[1],7,FC[k]||(FC[k]=`hsla(${k},55%,45%,.85)`))}
   for(const q of snap.p){if(Math.abs(q[0]-X)>vw||Math.abs(q[1]-Y)>vh)continue;circ(q[0],q[1],Math.max(10,3.5/zz),PCC[q[2]|0]||(PCC[q[2]|0]=`hsl(${q[2]|0},75%,50%)`))}
   for(const s of snap.s){const r=R(150);if(Math.abs(s[1]-X)>vw+r||Math.abs(s[2]-Y)>vh+r)continue;cx.beginPath();
@@ -770,11 +789,11 @@ function draw(){
   const list=[];
   for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(d)list.push({x:d.x,y:d.y,m:d.m,c:en[2],n:en[1],k:en[4],me:en[0]===me,fx:en[5]})}
   list.sort((a,b)=>a.m-b.m);
-  for(const o of list){const r=R(o.m);if(Math.abs(o.x-X)>vw+r||Math.abs(o.y-Y)>vh+r)continue;circ(o.x,o.y,r,O.alpha?`hsla(${o.c},55%,38%,.8)`:`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&(o.k.startsWith('u:')||o.k.startsWith('g:')),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}if(O.fx&&o.fx&&o.fx.r){cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke()}
+  for(const o of list){const r=R(o.m);if(Math.abs(o.x-X)>vw+r||Math.abs(o.y-Y)>vh+r)continue;circ(o.x,o.y,r,o.me?(O.alpha?'rgba(107,21,5,.85)':'#6b1505'):(O.alpha?`hsla(${o.c},50%,40%,.85)`:`hsl(${o.c},50%,40%)`));const isU=typeof o.k==='string'&&(o.k.startsWith('u:')||o.k.startsWith('g:')),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}if(O.fx&&o.fx&&o.fx.r){cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke()}else{cx.lineWidth=Math.max(1.5/zz,r*.012);cx.strokeStyle='rgba(255,255,255,.92)';cx.stroke()}
     if(O.fx&&o.fx&&RC[o.fx.r]&&r*zz>14){const pu=1+.08*Math.sin(Date.now()/160);cx.save();cx.font=`${r*.3*pu}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(RC[o.fx.r][1],o.x-r*.7,o.y-r*.1);cx.fillText(RC[o.fx.r][1],o.x+r*.7,o.y-r*.1);cx.restore()}
     if(r*zz>22){cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';let y0=o.y;
       if(o.k&&!isU&&O.skin){cx.font=`${r*.7}px sans-serif`;cx.fillText(o.k,o.x,o.y-r*.2);y0=o.y+r*.38}
-      let fs=r*.3;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`;{const tw=cx.measureText(o.n||'').width;if(tw>r*1.7){fs*=r*1.7/tw;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`}}const L=[];if(O.name)L.push(o.n);if(O.score)L.push(String(Math.round(o.m)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'));
+      let fs=r*.3;cx.font=`bold ${fs}px Ubuntu,"Trebuchet MS",sans-serif`;{const tw=cx.measureText(o.n||'').width;if(tw>r*1.7){fs*=r*1.7/tw;cx.font=`bold ${fs}px Ubuntu,"Trebuchet MS",sans-serif`}}const L=[];if(O.name)L.push(o.n);if(O.score)L.push(String(Math.round(o.m)).replace(/\B(?=(\d{3})+(?!\d))/g,'.'));
       if(im){cx.save();cx.strokeStyle='#000';cx.lineWidth=Math.max(2,r*.05);cx.lineJoin='round'}
       L.forEach((t,i)=>{const yy=y0+(i-(L.length-1)/2)*fs*1.15;if(im)cx.strokeText(t,o.x,yy);cx.fillText(t,o.x,yy)});if(im)cx.restore()}
     if(O.fx&&o.fx&&o.fx.h&&r*zz>14){cx.font=`${r*.9}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(o.fx.h,o.x,o.y-r*.95)}}
