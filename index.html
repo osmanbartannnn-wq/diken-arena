@@ -54,7 +54,7 @@ input{user-select:text;-webkit-user-select:text}
 #cr input{flex:1;min-width:0;padding:9px;border-radius:8px;border:1px solid #888;background:#fff;color:#222}
 #cr button{border:0;border-radius:8px;background:#4a7ab8;color:#fff;padding:0 14px;font-size:1rem}
 /* menü kartı */
-#msg{position:fixed;inset:0;display:flex;background:rgba(10,10,10,.88);padding:12px;overflow:auto;touch-action:pan-y;z-index:6}
+#msg{position:fixed;inset:0;display:flex;background:rgba(10,10,10,.88);padding:12px;overflow:auto;touch-action:pan-x pan-y pinch-zoom;z-index:6}
 .card{margin:auto;width:min(94vw,440px);border:2px solid #fff;border-radius:22px;background:rgba(0,0,0,.82);padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
 .card.w{width:min(98vw,640px)}
 .card h1{margin:0;font-size:1.8rem;color:var(--gold);text-align:center}
@@ -219,6 +219,7 @@ body.menu #cl{display:none}
 #emj{display:none;flex-wrap:wrap;gap:2px;background:rgba(0,0,0,.85);border-radius:8px;padding:6px;margin-bottom:4px}
 #emj span{font-size:1.4rem;padding:2px 4px;cursor:pointer}
 .lw.stk .sl{font-size:.95rem;padding:8px 12px;gap:2px}.lw.stk .sl a{font-size:1.02rem;line-height:1.5;padding:6px 0;display:block}
+@media(pointer:coarse){.lw .sl a{font-size:1.05rem;line-height:1.5;padding:7px 0;display:block}.lw .sl{padding:8px 12px;gap:2px}}
 
 /* ===== videodaki görünüm ===== */
 body,.hud{font-family:Ubuntu,"Trebuchet MS",system-ui,sans-serif}
