@@ -541,13 +541,46 @@ function think(b, all, w) {
     if (top > prey.m * 2.6 && pd < rr * 3.5 && Math.random() < .12) split(b);
     return;
   }
-  if (b.farm && bm >= 250 && w.thorn.length < THORN_MAX) {   // diken kasma: en yakın dikene uzaktan yem at, diken çoğalınca skor kazan
-    let tt = null, td = 1600;
-    for (const t of w.thorn) { const d = hy(t.x - bx, t.y - by); if (d < td) { td = d; tt = t; } }
-    if (tt) {
-      const st = rr + 130, ux = (bx - tt.x) / (td || 1), uy = (by - tt.y) / (td || 1);
-      if (td > st + 40) { b.tx = clamp(tt.x + ux * st, 0, W); b.ty = clamp(tt.y + uy * st, 0, W); }
-      else b.feed = tt;
+  if (b.farm && bm >= 250 && w.thorn.length < THORN_MAX) {   // DİKEN ZİNCİRİ + MERKEZ: yem ver -> diken çoğalsın -> zinciri uzat -> kümenin ortasına gir, parçalar içeriden beslesin
+    const F = b.F || (b.F = { t: null, a: null, n: 0, mid: false, tc: 0, k: 0 });
+    if (w.thorn.length < F.tc) F.tc = w.thorn.length;
+    let kx = 0, ky = 0, kn = 0;   // bota yakın dikenlerin merkezi (küme)
+    for (const t of w.thorn) if (hy(t.x - bx, t.y - by) < 1000) { kx += t.x; ky += t.y; kn++; }
+    if (F.mid && kn < 2) { F.mid = false; F.n = 0; F.t = null; F.a = null; F.k = 0; }
+    if (!F.mid && F.n >= 3 && kn >= 4 && bm >= 600) F.mid = true;   // 3+ halka zincir + en az 4 diken: ortaya gir
+    if (F.mid) {
+      const mx = kx / kn, my = ky / kn;
+      let nt = null, nd = 1e9;
+      for (const t of w.thorn) { const d = hy(t.x - bx, t.y - by); if (d < nd) { nd = d; nt = t; } }
+      if (hy(mx - bx, my - by) > 260) { b.tx = mx; b.ty = my; }   // kümenin ortasına yürü (dikene değen parça patlar, küçük parçalar içeriden yem atar)
+      else if (nt && nd < 330) b.feed = nt;
+      else if (nt) { b.tx = nt.x; b.ty = nt.y; }
+      return;
+    }
+    let t = F.t && w.thorn.includes(F.t) ? F.t : null;
+    if (!t) {   // yeni zincir: en yakın dikeni seç, zincir yönü harita ortasına doğru
+      let td = 1600;
+      for (const q of w.thorn) { const d = hy(q.x - bx, q.y - by); if (d < td) { td = d; t = q; } }
+      if (!t) { F.t = null; }
+      else { F.t = t; F.a = Math.atan2(W / 2 - t.y, W / 2 - t.x) + rnd(-.4, .4); F.n = 0; F.k = 0; F.tc = w.thorn.length; }
+    } else if (w.thorn.length > F.tc) {   // diken çoğaldı: zincirin ucundaki (yönde en ileri) yeni dikene geç
+      const ca = Math.cos(F.a), sa = Math.sin(F.a); let nb = null, bp = 150;
+      for (const q of w.thorn) { if (q === t) continue; const dx = q.x - t.x, dy = q.y - t.y; if (hy(dx, dy) > 700) continue; const pj = dx * ca + dy * sa; if (pj > bp) { bp = pj; nb = q; } }
+      if (nb) { F.t = t = nb; F.n++; F.k = 0; }
+      F.tc = w.thorn.length;
+    }
+    if (t) {
+      let ca = Math.cos(F.a), sa = Math.sin(F.a);
+      if (t.x + ca * 700 < 150 || t.x + ca * 700 > W - 150 || t.y + sa * 700 < 150 || t.y + sa * 700 > W - 150) { F.a = Math.atan2(W / 2 - t.y, W / 2 - t.x); ca = Math.cos(F.a); sa = Math.sin(F.a); }   // duvara dayandıysa yönü içeri çevir
+      const st = rr + 100, sx = clamp(t.x - ca * st, 0, W), sy = clamp(t.y - sa * st, 0, W);   // dikenin yön tersindeki duruş noktası
+      const rx = bx - t.x, ry = by - t.y, proj = rx * ca + ry * sa;
+      if (hy(bx - sx, by - sy) < 80) {
+        b.feed = t;
+        if (++F.k > 70) { F.t = null; F.k = 0; }   // uzun süre çoğalmadıysa zinciri bırak
+      } else if (proj > -st * .5 && hy(rx, ry) < rr + 500) {   // dikenin önündeyiz: üstünden geçip patlatmamak için yandan dolan
+        const px = -sa, py = ca, side = (rx * px + ry * py) >= 0 ? 1 : -1;
+        b.tx = clamp(t.x - ca * st + px * side * (rr + 200), 0, W); b.ty = clamp(t.y - sa * st + py * side * (rr + 200), 0, W);
+      } else { b.tx = sx; b.ty = sy; }
       return;
     }
   }
