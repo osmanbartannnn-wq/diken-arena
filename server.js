@@ -552,7 +552,7 @@ function tickRoom(r) {
     if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer
       if (!p.email || goldBal(p.email) < GOLD_COST) gold = false;
       else {
-        db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; if (r.endsAt - now <= PRIZE_WINDOW * 1000) r.prize = (r.prize || ROOM_PRIZE) + GOLD_COST; save();   // son dakikada basılan Gold ödül havuzuna eklenir
+        db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save();   // basılan Gold artık ödül havuzuna eklenmez
         const t = tot(p);   // GOLD_CAP'ten sonra büyüme yavaşça sönümlenir ve erime çarpanı (GOLD_DECAY) ile birleşir: yükselirken aynı anda düşer, ~4,6M civarında dengelenir
         if (t > GOLD_CAP) { const x = Math.min(1, (t - GOLD_CAP) / GOLD_SOFT); gf = (1 + (GOLD_GROW - 1) * (1 - x) * (1 - x)) * GOLD_DECAY; }
       }
@@ -685,7 +685,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, pw: r.endsAt - Date.now() <= PRIZE_WINDOW * 1000 ? Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)) : -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, pw: -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
