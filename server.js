@@ -442,12 +442,20 @@ function split(p, ax, ay) {
   const now = Date.now(), aim = typeof ax === 'number' && typeof ay === 'number' && isFinite(ax) && isFinite(ay);   // nişan imleci: bölme yönü istemciden gelir
   p.sw = now;   // bölünce parçalar kısa süre döner
   const tx = aim ? clamp(ax, 0, W) : p.tx, ty = aim ? clamp(ay, 0, W) : p.ty;
+  // imleç parçaların üstündeyse (ya da hiç kıpırdamadıysa) yön sıfır çıkıp parçalar yerinde kalıyordu: ortak yön kullan
+  let gx = 0, gy = 0, gm = 0, gr = 0;
+  for (const c of p.cells) { gx += c.x * c.m; gy += c.y * c.m; gm += c.m; const rc = R(c.m); if (rc > gr) gr = rc; }
+  if (gm) { gx /= gm; gy /= gm; }
+  const cdx = tx - gx, cdy = ty - gy, cdd = hy(cdx, cdy);
+  let common = null;
+  if (cdd > gr * .5 + 20) p.ld = [cdx / cdd, cdy / cdd];
+  else { if (!p.ld) { const an = Math.random() * 6.283; p.ld = [Math.cos(an), Math.sin(an)]; } common = p.ld; }
   for (const c of [...p.cells]) {
     if (p.cells.length >= MAXC) break;
     if (c.m < 40) continue;
     const dx = tx - c.x, dy = ty - c.y, d = hy(dx, dy) || 1, h = c.m / 2;
     c.m = h; const n = mkCell(c.x, c.y, h); const sv = (R(h) * 2.4 + 300) * 2.4;   // Agar: fırlama mesafesi parça yarıçapıyla büyür (~2,4 yarıçap + 300)
-    n.vx = dx / d * sv; n.vy = dy / d * sv;
+    if (common) { n.vx = common[0] * sv; n.vy = common[1] * sv; } else { n.vx = dx / d * sv; n.vy = dy / d * sv; }
     c.mg = n.mg = now + mergeT(h); p.cells.push(n);
   }
 }
