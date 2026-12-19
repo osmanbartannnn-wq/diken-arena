@@ -407,7 +407,6 @@ function endRound(r) {
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
   const rank = []; for (const p of r.ps) if (p.alive) rank.push([p.name, Math.round(tot(p)), p.email ? pidOf(p.email) : undefined]);
   rank.sort((a, b) => b[1] - a[1]);
-  if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });   // süre bitince ilk 5 kişi herkese gösterilir
   let ws = Math.round(tt);   // kazananın turu aldığı skor (rekor da bu tur kırıldıysa rekorla aynı sayı olur)
   { const h = hall(r.n);
     if (top && tt > START && recBeats(h, top, Math.round(tt))) { h.top = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; top.rs = Math.round(tt); h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
@@ -418,6 +417,7 @@ function endRound(r) {
     }
     if (top && h.fresh && h.top && ((top.email && h.top.email === top.email) || (!top.email && !h.top.email && h.top.name === top.name))) ws = Math.max(ws, h.top.score);   // kazanan aynı turda rekor kırdıysa kazanan skoru = rekor skoru
     h.fresh = false; }
+  if (rank.length) { if (top && rank[0][0] === top.name) rank[0][1] = ws; bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) }); }   // süre bitince ilk 5 kişi herkese gösterilir (birincinin skoru = kazanan skoru)
   if (top && top.fx && top.fx.win) bc(r, { t: 'wfx', k: top.fx.win, n: top.name, s: ws, r: r.n });   // galibiyet efekti
   if (top) { hall(r.n).win = { name: top.name, score: ws, skin: hskin(top), email: top.email || '' }; addWin(top, r.n, ws); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
     const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
