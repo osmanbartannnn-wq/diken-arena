@@ -232,11 +232,9 @@ body,.hud{font-family:Ubuntu,"Trebuchet MS",system-ui,sans-serif}
 #act .ab:active{transform:scale(.88)}
 #act .ab.g{grid-column:1;grid-row:1;filter:drop-shadow(0 2px 3px #0008)}
 #act .ab.e{display:none}
-#aimb{display:none!important}
 #act .ab:not(.e):not(.g){grid-column:1;grid-row:2}
 #lb{background:rgba(0,0,0,.55);border-radius:0;font-weight:700}
 #lb b{color:#ffee00}#lb .me{color:#f4a3a3}
-#aim{display:none!important;pointer-events:none!important}
 #aim{width:56px;height:56px;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.06);box-shadow:none}
 #aim:before,#aim:after{background:rgba(255,255,255,.85)}
 </style>
@@ -727,11 +725,11 @@ setInterval(aimShow,250);$('aimb').onclick=()=>{S.o.nis=S.o.nis?0:1;saveS();aimS
 $('aim').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();$('aim').setPointerCapture(e.pointerId);aimMv(e)});
 $('aim').addEventListener('pointermove',e=>{if($('aim').hasPointerCapture(e.pointerId))aimMv(e)});
 function aimMv(e){aimO.x=Math.max(-innerWidth/2+20,Math.min(innerWidth/2-20,e.clientX-innerWidth/2));aimO.y=Math.max(-innerHeight/2+20,Math.min(innerHeight/2-20,e.clientY-innerHeight/2));aimPlace()}
-$('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!live)return;send({t:'split',x:Math.round(cam.x+ptr.x/zz),y:Math.round(cam.y+ptr.y/zz)})});
+$('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!live)return;const q=S.o.nis?aimO:ptr;send({t:'split',x:Math.round(cam.x+q.x/zz),y:Math.round(cam.y+q.y/zz)})});
 $('sp').addEventListener('contextmenu',e=>e.preventDefault());
 $('zi').onclick=()=>{uz=Math.min(3,uz*1.25)};$('zo').onclick=()=>{uz=Math.max(.15,uz/1.25)};
-addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split',x:Math.round(cam.x+ptr.x/zz),y:Math.round(cam.y+ptr.y/zz)})}if(e.code==='KeyE'||e.code==='KeyW')hE.on()});
-addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='KeyW')hE.off()});
+addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split',x:Math.round(cam.x+ptr.x/zz),y:Math.round(cam.y+ptr.y/zz)})}if(e.code==='KeyE'||e.code==='KeyW')hE.on();if(e.code==='KeyG'&&$('gd').style.display!=='none')hG.on()});
+addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='KeyW')hE.off();if(e.code==='KeyG')hG.off()});
 
 
 // ---------- oyun içi isim / skin değiştirme (Tab tuşu veya 👤 butonu) ----------
@@ -810,6 +808,7 @@ function draw(){
   cx.restore();
   const tm=Math.round(t);best=Math.max(best,tm);
   if(++hn%12===0){
+    {const gv=snap.gb!=null&&snap.gb!==0?'block':'none';if($('gd').style.display!==gv){$('gd').style.display=gv;if(gv==='none')hG.off()}}   // bakiyesi olan (ya da sınırsız) herkes Gold basabilir; buton bakiyeye göre kendiliğinden açılır/kapanır
     $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>FFA-${snap.r} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'')+(snap.rc?`<small class="rec">FFA-${snap.rc.r} YENİ REKOR ${esc(snap.rc.n)} SKOR ${Number(snap.rc.s||0).toLocaleString('tr-TR')}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
     $('sk').innerHTML=`Skor: ${fmt(tm)}<br>Maks.: ${fmt(best)}<br>Parçalar: ${cnt}/25`;
