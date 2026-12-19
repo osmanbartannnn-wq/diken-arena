@@ -165,7 +165,7 @@ async function recBuy(room,price){if(!tok||!S||!S.login)return needLogin();if(!c
 function draw(){
   const d=D;document.title=d.name+' · Diken Arena';
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
-  if(d.own)h+=`<div class="row">Gold: <b class="gv">${fmt(d.gold)}</b> &nbsp;|&nbsp; Bonus: <b class="gv">${fmt(d.bonus||0)}</b> <button class="pb" id="bcol">Bonus goldları topla</button></div><div class="row"><a href="/home_bt">Bonus transferleri</a> | <a href="/market">Market</a>${bmsg2?`<br><span class="bm ${bmsg2.ok?'k':'e'}">${esc(bmsg2.t)}</span>`:''}</div>`;
+  if(d.own)h+=`<div class="row">Gold: <b class="gv">${fmt(d.gold)}</b> &nbsp;|&nbsp; Bonus: <b class="gv">${fmt(d.bonus||0)}</b> <button class="pb" id="bcol">Bonus goldları topla</button> <button class="pb" id="gtob">Gold'u bonusa çevir</button></div><div class="row"><a href="/home_bt">Bonus transferleri</a> | <a href="/market">Market</a>${bmsg2?`<br><span class="bm ${bmsg2.ok?'k':'e'}">${esc(bmsg2.t)}</span>`:''}</div>`;
   h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="/kskins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
   h+=`<div class="nm">${esc(d.name)}</div>`;
   if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen${r.world?' 🌍 <b>Dünya Rekoru</b>':''}</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div>${recAct(r,d.own)}</div>`).join('')}</div>`;
@@ -204,6 +204,7 @@ document.addEventListener('click',async e=>{   // modal (#ov) #v dışında oldu
   if(id==='f2'){flist('following','Takip ediliyor');return}
   if(id==='flw'){if(!tok||!S.login)return needLogin();const r=await api('/api/follow',{token:tok,pid,on:S.isFollowing?0:1});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else await load();return}
   if(id==='hdp'){const r=await api('/api/page/hide',{token:tok,on:S.hidden?0:1});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else await load();return}
+  if(id==='gtob'){const v=prompt('Kaç Gold bonusa çevrilsin? (Hepsi için: hepsi)\nMevcut Gold: '+fmt(D.gold));if(v===null)return;const all=/^(hepsi|tümü|all)$/i.test(v.trim()),n=parseInt(String(v).replace(/[.,\s]/g,''));if(!all&&!(n>=1))return alert('Geçerli bir miktar gir.');if(!confirm((all?'Tüm Goldun':fmt(n)+' Gold')+' bonusa çevrilsin mi?'))return;const r=await api('/api/bonus/fromgold',{token:tok,n:n,all:all?1:0});bmsg2=r.err?{t:r.err}:{ok:1,t:fmt(r.n)+' Gold bonusa çevrildi!'};await load();return}
   if(id==='bcol'){const r=await api('/api/bonus/collect',{token:tok});bmsg2=r.err?{t:r.err}:{ok:1,t:fmt(r.n)+' bonus Gold toplandı!'};await load();return}
   if(id==='mg'){openHide();return}
   const hb=e.target.closest('[data-hb]');if(hb){const n=+hb.dataset.hn;if(!n){alert('Gizlenecek galibiyet yok.');return}if(!confirm(fmt(hb.dataset.hb)+' altındaki '+n+' galibiyet gizlensin mi?\nToplam: '+fmt(n*D.hideCost)+' bonus gold (bonus yetmezse Gold).'))return;const r=await api('/api/win/hidebulk',{token:tok,below:+hb.dataset.hb});if(r.err){alert(r.err);return}await load();openHide();return}

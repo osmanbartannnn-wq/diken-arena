@@ -1166,6 +1166,14 @@ const server = http.createServer(async (req, res) => {
     const n = Math.floor(t.a.bonus || 0); if (n < 1) return J({ err: 'Toplanacak bonus yok.' });
     goldBal(t.e); t.a.gold += n; t.a.bonus = 0; save(); return J({ ok: 1, n, gold: Math.round(t.a.gold), bonus: 0 });
   }
+  if (req.method === 'POST' && p === '/api/bonus/fromgold') {   // Gold'u bonus Gold'a çevir (1 Gold = 1 bonus)
+    const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
+    const bal = Math.floor(goldBal(t.e)), n = b.all ? bal : Math.floor(+b.n);
+    if (!(n >= 1)) return J({ err: 'Geçerli bir miktar gir.' });
+    if (n > bal) return J({ err: 'Yeterli Gold yok.' });
+    t.a.gold -= n; t.a.bonus = (t.a.bonus || 0) + n; save();
+    return J({ ok: 1, n, gold: Math.round(t.a.gold), bonus: Math.round(t.a.bonus) });
+  }
   if (p === '/api/bonus/list') {
     const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' });
     const me = String(pidOf(t.e));
