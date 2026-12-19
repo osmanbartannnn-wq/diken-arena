@@ -146,8 +146,9 @@ function draw(){
   let h=bar()+`<div class="rank">${fmt(d.rank)}</div><div class="cap">Sıralama (galibiyete göre)</div>`+counts();
   if(d.own)h+=`<div class="row">Gold: <span class="gv">${fmt(d.gold)}</span></div>`;
   h+=`<div class="lk">${d.own?'<a href="/skinyukle">Skin Yükle</a> &nbsp;|&nbsp; ':''}${d.own?`<a href="#skins">Kayıtlı Skinler (${d.skins.length}${d.pend?` + ${d.pend} bekliyor`:''})</a>`:''}</div>`;
-  h+=`<div class="nm">${esc(d.name)}</div><div style="text-align:center"><button class="pill" id="rmk">🏆 Rekor Pazarı</button></div>`;
-  if(d.own&&d.wrec&&d.skins.length)h+=`<div class="box"><b>Dünya Rekoru Skini</b><div class="sn">Dünya rekoru sende. Onur Tablosunun üstünde görünecek skin:</div><select id="rsk"><option value="">Oyundaki skinim</option>${d.skins.map(s=>`<option value="${s.id}"${s.id===d.rskin?' selected':''}>${esc(s.name)}</option>`).join('')}</select> <button class="sm" id="rskb">Kaydet</button><span id="rskm" class="bm k"></span></div>`;
+  h+=`<div class="nm">${esc(d.name)}</div>`;
+  if(d.own&&d.wrec&&!d.skins.length)h+=`<div class="box"><b>Dünya Rekoru Skini</b><div class="sn">Dünya rekoru sende. Skin koymak için önce <a href="/skinyukle">Skin Yükle</a> bölümünden bir skin yükle (onaylanınca burada seçebilirsin).</div></div>`;
+  if(d.own&&d.wrec&&d.skins.length)h+=`<div class="box"><b>Dünya Rekoru Skini</b><div class="sn">Dünya rekoru sende. Onur Tablosunun üstünde ve Rekor Alım Satımı sayfasında görünecek skin:</div><select id="rsk"><option value="">Oyundaki skinim</option>${d.skins.map(s=>`<option value="${s.id}"${s.id===d.rskin?' selected':''}>${esc(s.name)}</option>`).join('')}</select> <button class="sm" id="rskb">Kaydet</button><span id="rskm" class="bm k"></span></div>`;
   if(d.recs&&d.recs.length)h+=`<div class="rcs">${d.recs.map(r=>`<div class="rc"><div class="tr">🏆</div><div>FFA-${r.room} rekortmen</div><div class="rn">${esc(r.name)}</div><div class="rs">${fmt(r.score)}</div>${recAct(r,d.own)}</div>`).join('')}</div>`;
   if(d.own&&d.names.length)h+=`<div class="box"><b>Kayıtlı İsimler</b>${d.names.map(n=>`<div class="n"><span>${esc(n)}</span><button class="sm" data-dn="${esc(n)}">Sil</button></div>`).join('')}</div>`;
   if(d.own)h+=`<div class="buy"><div class="bt">🏷️ Özel İsim Satın Al</div><div class="bs">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div><input id="nbuy" maxlength="14" placeholder="İstediğin isim"><br><button id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}</div>`;
@@ -166,7 +167,6 @@ async function load(){
 $('v').addEventListener('click',async e=>{
   const id=e.target.id||(e.target.closest('a[id]')||{}).id;
   if(id==='mg'){manage=!manage;err='';draw();return}
-  if(id==='rmk'){recMarket();return}
   if(id==='rskb'){const r=await api('/api/rec/skin',{token:tok,id:$('rsk').value});if(r.err)modal('<p class="me">'+esc(r.err)+'</p>');else{await load();const m=$('rskm');if(m)m.textContent=' Kaydedildi ✓'}return}
   const rs=e.target.closest('[data-rs]');if(rs){recSell(+rs.dataset.rs);return}
   const rg=e.target.closest('[data-rg]');if(rg){recGive(+rg.dataset.rg);return}

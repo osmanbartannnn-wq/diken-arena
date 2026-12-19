@@ -52,9 +52,14 @@ const hall = n => db.hall[n] || (db.hall[n] = {});
 const recBeats = (h, p, t) => !h.top || t > h.top.score || (t === h.top.score && p.rs !== t && !((p.email && h.top.email === p.email) || (!p.email && !h.top.email && h.top.name === p.name)));
 const hskin = p => p.skin || '';
 function worldRec() {   // tüm odalardaki en yüksek rekor (Onur Tablosunun üstündeki dünya rekoru)
-  let b = null; for (const n in db.hall) { const t = db.hall[n].top; if (t && (!b || t.score > b.score)) b = { ...t, room: +n }; } return b;
+  // Eşit skorlar (örn. tavan 5.500.000) dünya rekoru sayılır: en yüksek skora sahip HER hesap skin seçebilir; üstte, skin seçmiş olan (yoksa ilk oda) gösterilir.
+  let mx = 0; for (const n in db.hall) { const t = db.hall[n].top; if (t && t.score > mx) mx = t.score; }
+  if (!mx) return null;
+  let b = null;
+  for (const n in db.hall) { const t = db.hall[n].top; if (!t || t.score !== mx) continue; const c = { ...t, room: +n, rs: !!(t.email && db.acc[t.email] && db.acc[t.email].rskin) }; if (!b || (c.rs && !b.rs)) b = c; }
+  return b;
 }
-const isWorldHolder = e => { const w = worldRec(); return !!(w && w.email && w.email === e); };
+const isWorldHolder = e => { if (!e) return false; const w = worldRec(); if (!w) return false; for (const n in db.hall) { const t = db.hall[n].top; if (t && t.email === e && t.score === w.score) return true; } return false; };
 function restoreHall() {   // Onur Tablosunda rekoru olmayan odalar için, hesaplarda kayıtlı en yüksek rekoru geri yükler (rekorlar silinmez)
   const best = {};
   for (const e in db.acc) for (const [rm, v] of Object.entries(db.acc[e].recs || {})) { const b = best[rm]; if (!b || v.score > b.v.score || (v.score === b.v.score && v.at > b.v.at)) best[rm] = { e, v }; }
@@ -493,6 +498,7 @@ function tickRoom(r) {
   // hareket, gold, çürüme
   for (const p of all) {
     let gold = !p.isBot && now - p.goldAt < 350, gf = GOLD_GROW;
+    if (gold && vipGold(p)) p.gs = (p.gs || 0) + GOLD_COST;   // admin/VIP bedava basar ama Son Rekorlar'daki "Harcanan Gold" için yine de sayılır
     if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer
       if (!p.email || goldBal(p.email) < GOLD_COST) gold = false;
       else {
@@ -1083,12 +1089,14 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/recs') { const now = Date.now(); return J({ recs: (db.recs || []).filter(x => now - x.at < 138000).slice(0, 3).map(x => ({ ...x, left: Math.round((138000 - (now - x.at)) / 1000) })) }); }
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
+    const wp0 = x => x ? { ...x, email: undefined, pid: x.pid || (x.email && db.acc[x.email] ? pidOf(x.email) : pidByName(x.name)) } : null;
     const rows = rooms.slice(1).map(r => {
       const h = hall(r.n), ld = r.world && r.world.lb[0] ? r.world.lb[0][1] : '';
-      const wp = x => x ? { ...x, email: undefined, pid: x.pid || (x.email && db.acc[x.email] ? pidOf(x.email) : pidByName(x.name)) } : null;
-      if (h.top && (!best || h.top.score > best.score)) { best = { ...wp(h.top), room: r.n }; const ba = h.top.email && db.acc[h.top.email]; if (ba && ba.rskin) best.skin = ba.rskin; }   // dünya rekoru sahibi üstteki skini Sayfam'dan seçebilir
+      const wp = wp0;
       return { n: r.n, w: wp(h.win), t: wp(h.top), l: Math.max(0, Math.round((r.endsAt - now) / 1000)), c: r.ps.size, ld };
     });
+    const wr = worldRec();   // dünya rekoru sahibi üstteki skini Sayfam'dan seçebilir
+    if (wr) { const wh = hall(wr.room).top, ba = wh.email && db.acc[wh.email]; best = { ...wp0(wh), room: wr.room }; if (ba && ba.rskin) best.skin = ba.rskin; }
     return J({ best, rows });
   }
   if (p === '/api/stats') {
