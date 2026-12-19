@@ -477,7 +477,7 @@ $('mn').onclick=mainMenu;
 // ---------- YÖNETİM PANELİ ----------
 const adm=o=>send({t:'adm',...o});
 let aHalf=ls.get('dk_half')==='1',fnr=0,amsg2='',aT='pl',aSel=null,hf={room:1,kind:'win',name:'',score:''},rg={room:1,pid:'',s1:'',s2:''},rf=1,aTm=0;
-const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['pc','Profil Kodu'],['sk','Skinler'],['rm','Odalar'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
+const AT=[['pl','Oyuncular'],['cb','Chat Ban / Mod'],['wn','Galibiyet'],['pc','Profil Kodu'],['sk','Skinler'],['rm','Odalar'],['rv','Rekor Ver'],['hl','Onur Tablosu'],['an','Duyuru'],['fn','Eğlence'],['bn','Ban / Gold']],ATM=[['pl','Oyuncular'],['cb','Chat Ban']];
 const emp=t=>`<div class="em">${t}</div>`;
 function admOpen(){const a=$('ap');a.style.display='flex';a.classList.toggle('half',aHalf);a.innerHTML='<div class="ah"><b>Yönetim Paneli</b></div><p class="em">Yükleniyor…</p>';adm({a:'list'});
   clearInterval(aTm);aTm=setInterval(()=>{if($('ap').style.display!=='flex'){clearInterval(aTm);return}const f=document.activeElement;if(f&&$('ap').contains(f)&&/INPUT|SELECT/.test(f.tagName))return;adm({a:'list'})},3000)}
@@ -548,12 +548,13 @@ function admDraw(){
       <div class="rw"><select id="hr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${hf.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><select id="hk"><option value="win"${hf.kind==='win'?' selected':''}>Son Kazanan</option><option value="top"${hf.kind==='top'?' selected':''}>Rekor</option></select></div>
       <div class="rw"><input id="hn" maxlength="20" placeholder="Oyuncu adı" value="${esc(hf.name)}"><input id="hs" type="number" min="0" placeholder="Skor" value="${esc(hf.score)}"></div>
       <button class="bt g" data-x="hset">Kaydet</button></div>
-      <div class="bx"><h3>Rekoru koda ver</h3>
+      <div class="bx"><h3>Kayıtlar (${rows.length})</h3>${rows.join('')||emp('Henüz kayıt yok. Oyuncular oynadıkça otomatik dolar.')}<button class="bt r" data-x="hclr">Tüm Onur Tablosunu Temizle</button></div>`}
+  else if(aT==='rv'){
+    b=`<div class="bx"><h3>Rekoru koda ver — profil koduyla</h3>
       <div class="rw"><select id="gr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${rg.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><input id="gp" inputmode="numeric" placeholder="Profil kodu" value="${esc(rg.pid)}"></div>
       <div class="rw"><input id="g1" inputmode="numeric" placeholder="Skor (en düşük)" value="${esc(rg.s1)}"><input id="g2" inputmode="numeric" placeholder="En yüksek (boş = sabit)" value="${esc(rg.s2)}"></div>
       <button class="bt g" data-x="recgive">Rekoru ver</button>
-      <small style="color:#7d869b">Rekor o odanın rekoru olur, oyuncunun adıyla Onur Tablosunda görünür ve onun Sayfam'ında çıkar. İki skor yazarsan arada rastgele bir skor seçilir. Odada eski rekor varsa üzerine yazılır.</small></div>
-      <div class="bx"><h3>Kayıtlar (${rows.length})</h3>${rows.join('')||emp('Henüz kayıt yok. Oyuncular oynadıkça otomatik dolar.')}<button class="bt r" data-x="hclr">Tüm Onur Tablosunu Temizle</button></div>`}
+      <small style="color:#7d869b">Rekor o odanın rekoru olur, oyuncunun adıyla Onur Tablosunda görünür ve onun Sayfam'ında çıkar. İki skor yazarsan arada rastgele bir skor seçilir. Odada eski rekor varsa üzerine yazılır.</small></div>`}
   else if(aT==='an')
     b=`<div class="bx"><h3>Duyuru (herkese)</h3><div class="rw"><input id="an" maxlength="100" placeholder="Duyuru yaz"><button class="bt f0" data-x="ann">Gönder</button></div></div>
        <div class="bx"><h3>E-posta ile Gold</h3><div class="rw"><input id="ge" type="email" placeholder="ornek@mail.com" autocapitalize="off"><button class="bt g f0" data-x="gmail">Ver</button></div></div>
