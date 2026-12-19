@@ -876,7 +876,17 @@ function admin(p, a) {
     case 'clrchat': { const r = rooms[p.room]; r.chat.length = 0; bc(r, { t: 'chatclr' }); } break;
     case 'hset': {
       const k = a.kind === 'top' ? 'top' : 'win', name = String(a.name || '').replace(/[<>]/g, '').trim().slice(0, 20);
-      if (name) { hall(rn)[k] = { name, score: Math.max(0, parseInt(a.score) || 0) }; save(); }
+      if (name) {
+        const sc = Math.max(0, parseInt(a.score) || 0), prev = hall(rn)[k] || {}, ln = name.toLowerCase();
+        let em = prev.email && String(prev.name || '').toLowerCase() === ln ? prev.email : '';   // aynı isim düzenleniyorsa hesap bağlantısı korunur
+        if (!em) { const o = nameOwner(name); if (o && db.acc[o]) em = o; }
+        hall(rn)[k] = { name, score: sc, skin: em && prev.email === em ? prev.skin || '' : '', email: em, ...(prev.rskin && prev.email === em ? { rskin: prev.rskin } : {}) };
+        if (k === 'top') {   // hesabın rekor kaydı da aynı skora çekilir (profil sayfası eski rekoru göstermesin)
+          for (const e in db.acc) if (db.acc[e].recs && db.acc[e].recs[rn] && e !== em) delete db.acc[e].recs[rn];
+          if (em && sc > 0) { const ac = db.acc[em]; ac.recs = ac.recs || {}; ac.recs[rn] = { score: sc, name, at: (ac.recs[rn] && ac.recs[rn].at) || Date.now() }; }
+        }
+        save();
+      }
     } break;
     case 'hdel': { const h = db.hall[rn]; if (h) { if (a.kind === 'top' && h.top && h.top.email && db.acc[h.top.email] && db.acc[h.top.email].recs) delete db.acc[h.top.email].recs[rn]; delete h[a.kind === 'top' ? 'top' : 'win']; if (!h.win && !h.top) delete db.hall[rn]; save(); } } break;
     case 'hclr': db.hall = {}; for (const e in db.acc) delete db.acc[e].recs; save(); break;
@@ -1299,7 +1309,7 @@ const server = http.createServer(async (req, res) => {
     for (const room in RM()) { const o = recOffer(+room); if (!o || (o.to && !(t && (t.e === o.to || t.e === o.seller)))) continue; const w0 = worldRec(), sa = db.acc[o.seller], sk = (w0 && w0.room === +room && db.hall[room].top.rskin) || (w0 && w0.room === +room && w0.email === o.seller && sa && sa.rskin) || db.hall[room].top.skin || '';
       out.push({ room: +room, score: db.hall[room].top.score, name: db.hall[room].top.name, skin: sk, price: o.price, priv: !!o.to, seller: pidOf(o.seller), mine: !!(t && t.e === o.seller) }); }
     const w = worldRec(), wa = w && w.email && db.acc[w.email];   // dünya rekoru + sahibinin seçtiği skin herkese görünür
-    return J({ offers: out.sort((a, b) => a.price - b.price), world: w ? { room: w.room, score: w.score, name: w.name, pid: w.email ? pidOf(w.email) : pidByName(w.name), skin: w.rskin || (wa && wa.rskin) || w.skin || '' } : null, hist: (db.recsales || []).slice(0, 30) });
+    return J({ offers: out.sort((a, b) => a.price - b.price), world: w ? { room: w.room, score: w.score, name: w.name, pid: w.email ? pidOf(w.email) : pidByName(w.name), skin: w.rskin || (wa && wa.rskin) || w.skin || '' } : null, hist: (db.recsales || []).filter(x => x.price > 0).slice(0, 30) });
   }
   if (req.method === 'POST' && /^\/api\/rec\/(sell|give|cancel|buy|skin)$/.test(p)) {
     const b = await readBody(req), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });

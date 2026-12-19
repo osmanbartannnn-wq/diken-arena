@@ -56,7 +56,7 @@ async function load(m){
   const r=await api('/api/rec/market?token='+encodeURIComponent(tok)),l=r.offers||[];
   $('mg').innerHTML=m||'';
   const w=r.world;$('wr').innerHTML=w?`Dünya Rekoru<b>${fmt(w.score)}</b>${lk(w.pid,w.name)} · FFA-${w.room}<br>${av(w.skin)}`:'';
-  const H=r.hist||[];$('hb').innerHTML=H.length?H.map(x=>`<tr><td class="h">FFA-${x.room}</td><td class="h">${fmt(x.score)}</td><td class="hn">${lk(x.fpid,x.from)} → ${lk(x.tpid,x.to)}</td><td class="hp">${x.price?fmt(x.price):'Devir'}</td><td class="h">${dt(x.at)}</td></tr>`).join(''):'<tr><td class="h" colspan="5">Henüz alım satım yok.</td></tr>';
+  const H=(r.hist||[]).filter(x=>x.price>0);$('hb').innerHTML=H.length?H.map(x=>`<tr><td class="h">FFA-${x.room}</td><td class="h">${fmt(x.score)}</td><td class="hn">${lk(x.fpid,x.from)} → ${lk(x.tpid,x.to)}</td><td class="hp">${fmt(x.price)}</td><td class="h">${dt(x.at)}</td></tr>`).join(''):'<tr><td class="h" colspan="5">Henüz alım satım yok.</td></tr>';
   $('tb').innerHTML=l.length?l.map((o,i)=>`<tr><td class="i">${i+1}</td><td class="s">${fmt(o.score)}</td><td class="n">${av(o.skin)}${o.seller?`<a href="/tr/home/${esc(o.seller)}">${esc(o.name)}</a>`:esc(o.name)}${o.priv?' (sana özel)':''}</td><td class="t">FFA-${o.room}</td><td class="p">${fmt(o.price)}</td><td class="a">${o.mine?`<button data-c="${o.room}">İlanı kaldır</button>`:`<button data-b="${o.room}" data-p="${o.price}">Satın al</button>`}</td></tr>`).join('')
   :'<tr><td class="i">-</td><td class="s">0</td><td class="n">Satılık rekor bulunmamaktadır.</td><td class="t"></td><td class="p">0</td><td class="a"></td></tr>';
 }
@@ -67,7 +67,7 @@ $('tb').onclick=async e=>{
   if(c){if(confirm('İlan kaldırılsın mı?')){await api('/api/rec/cancel',{token:tok,room:+c.dataset.c});load()}}
 };
 const dt=t=>{const f=new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date(t)),g=k=>f.find(x=>x.type===k).value;return`${g('day')}.${g('month')} ${g('hour')}:${g('minute')}`};
-const lk=(pid,n)=>pid?`<a href="/tr/home/${esc(pid)}">${esc(n)}</a>`:esc(n);
+const lk=(pid,n)=>pid?`<a href="/tr/home/${esc(pid)}">${esc(n)}</a> <small style="opacity:.7">#${esc(pid)}</small>`:esc(n);
 load();setInterval(()=>load($('mg').innerHTML),15000);
 </script>
 </body>
