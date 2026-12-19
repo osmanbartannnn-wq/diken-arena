@@ -278,6 +278,7 @@ let S={name:'',team:'',skin:'',uskin:'',room:1,last:1,stats:true};
 try{Object.assign(S,JSON.parse(ls.get('dk_s')||'{}'))}catch{}
 S.o=Object.assign({skin:1,name:1,score:1,info:S.stats===false?0:1,chat:1,fx:1,dark:1,alpha:1,big:0,nis:1},S.o||{});
 const saveS=()=>ls.set('dk_s',JSON.stringify(S));
+window.addEventListener('storage',e=>{if(e.key!=='dk_s'||!e.newValue)return;try{const n=JSON.parse(e.newValue);S.skin=n.skin||'';S.uskin=n.uskin||'';if(typeof live!=='undefined'&&(live||spec))send({t:'prof',name:S.name,skin:S.uskin?'u:'+S.uskin:S.skin})}catch{}});   // fotoskin sayfasında seçilen skin oyuna yansır
 if(S.nv2!==1){S.o.nis=1;S.nv2=1;saveS()}   // nişan imleci bir kereliğine açılır (eski kayıtlı 'kapalı' ayar yüzünden imleç görünmüyordu)
 let KEYQ=new URLSearchParams(location.search).get('admin')||'';if(KEYQ)ls.set('dk_key',KEYQ);else KEYQ=ls.get('dk_key')||'';   // admin anahtarı bu cihazda hatırlanır; Çıkış Yap'ta silinir
 let bgw=false;
@@ -363,10 +364,14 @@ const SKINS=['😀','😎','🤖','👻','🐱','🐶','🦊','🐼','🐸','�
 let galNote=null;
 let inProf=false;const gBack=()=>menu();
 async function gallery(){
-  rd();let mine=[];
+  rd();let mine=[],pub=[];
+  {const r=await api('/api/skin/pub');pub=r.skins||[]}
   if(tok){const r=await api('/api/skin/mine?token='+encodeURIComponent(tok));mine=r.skins||[]}
   const T={pending:'⏳ Onay bekliyor',ok:'✅ Onaylı',no:'❌ Reddedildi'},iu=id=>'/api/skin/img/'+id+'?token='+encodeURIComponent(tok);
   ov(`<h1>Skin Galerisi</h1><div class="gg">${GAL.map(x=>`<div class="gi${S.skin===x[0]&&!S.uskin?' sel':''}" data-g="${x[0]}"><canvas width="72" height="72" data-c="${x[0]}"></canvas><small>${x[0]}</small></div>`).join('')}<div class="gi" data-g=""><div class="gx">✖</div><small>kaldır</small></div></div>
+  <div class="ttl">Fotoğraf skinler</div>
+  <div class="sg">${pub.length?pub.slice(0,12).map(k=>`<div class="sk${S.uskin===k.id?' sel':''}" data-k="${k.id}" data-st="ok"><img src="/api/skin/img/${k.id}" alt=""><small>${esc(k.name)}</small></div>`).join(''):'<p class="note">Henüz fotoğraf skin yok.</p>'}</div>
+  <button class="l" id="pb">Tüm fotoğraf skinleri ↗</button>
   <div class="ttl">Resimli skinlerim</div>
   ${tok?`<div class="sg">${mine.length?mine.map(k=>`<div class="sk${S.uskin===k.id?' sel':''}" data-k="${k.id}" data-st="${k.status}">${k.status==='no'?'<img alt="">':`<img src="${iu(k.id)}" alt="">`}<span class="x" data-del="${k.id}">✕</span><small>${esc(k.name)}</small><small>${T[k.status]||''}</small></div>`).join(''):'<p class="note">Henüz skin yüklemedin.</p>'}</div>
   <p class="rules">Kendi skinini yüklemek için menüden Sayfam bölümüne gir. Skin adını oyunda Skin alanına yazarak da kullanabilirsin.</p>`
@@ -382,6 +387,7 @@ async function gallery(){
     else{galNote={t:el.dataset.st==='pending'?'Bu skin henüz onaylanmadı.':'Bu skin reddedildi.'};gallery()}});
   $('bk').onclick=()=>gBack();
   if($('ub'))$('ub').onclick=()=>{go('/skinyukle')};
+  $('pb').onclick=()=>go('/fotoskin');
   if(0)$('ub').onclick=async()=>{
     const f=$('uf').files[0];if(!f){galNote={t:'Önce bir fotoğraf seç.'};gallery();return}
     $('ub').disabled=true;$('ub').textContent='Yükleniyor…';

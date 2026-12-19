@@ -167,7 +167,7 @@ function skinFor(raw, email) {      // 'u:<id>' sadece sahibi kullanabilir ve on
   }
   { const gk = raw.toLowerCase().replace(/^g:/, ''); if (GAL_NAMES.includes(gk)) return 'g:' + gk; }
   if (raw.length > 4 && !raw.startsWith('u:')) return '';
-  if (raw.startsWith('u:')) { const s = db.skins[raw.slice(2)]; return s && s.status === 'ok' && email && s.email === email ? 'u:' + s.id : ''; }
+  if (raw.startsWith('u:')) { const s = db.skins[raw.slice(2)]; return s && s.status === 'ok' && (s.pub || (email && s.email === email)) ? 'u:' + s.id : ''; }   // pub: yönetici yükledi, herkes kullanabilir
   return raw.slice(0, 4);
 }
 function sniff(b) {
@@ -190,10 +190,21 @@ function skinUpload(t, b) {
   db.skins[id] = { id, email: t.e, name, ext, status: 'pending', at: Date.now() }; save();
   return { ok: 1 };
 }
+function skinPubUpload(b) {   // yöneticinin yüklediği herkese açık fotoğraf skini: onay beklemez, limit yok
+  const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.img || ''));
+  if (!m) return { err: 'Geçersiz resim.' };
+  const buf = Buffer.from(m[1], 'base64'), ext = sniff(buf);
+  if (!ext || buf.length > 400000) return { err: 'Resim geçersiz veya çok büyük.' };
+  if (Object.values(db.skins).filter(s => s.pub).length >= 300) return { err: 'En fazla 300 fotoğraf skini olabilir.' };
+  const name = String(b.name || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Skin', id = newId();
+  try { fs.mkdirSync(SKIN_DIR, { recursive: true }); fs.writeFileSync(path.join(SKIN_DIR, id + '.' + ext), buf); if (pool) pool.query('INSERT INTO skin_files (id, ext, data) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING', [id, ext, buf]).catch(e => console.error('skin neon hatası', e.message)); } catch { return { err: 'Kaydedilemedi.' }; }
+  db.skins[id] = { id, email: '', name, ext, status: 'ok', pub: 1, at: Date.now() }; save();
+  return { ok: 1, id };
+}
 function skinFile(s) { try { fs.unlinkSync(path.join(SKIN_DIR, s.id + '.' + s.ext)); } catch { } if (pool) pool.query('DELETE FROM skin_files WHERE id = $1', [s.id]).catch(() => { }); }
 function skinRemove(id) { const s = db.skins[id]; if (!s) return; skinFile(s); delete db.skins[id]; save(); }
 function skinAdminList() {
-  const all = Object.values(db.skins).sort((a, b) => b.at - a.at), f = s => ({ id: s.id, name: s.name, email: s.email, at: s.at });
+  const all = Object.values(db.skins).filter(s => !s.pub).sort((a, b) => b.at - a.at), f = s => ({ id: s.id, name: s.name, email: s.email, at: s.at });
   return { pend: all.filter(s => s.status === 'pending').reverse().map(f), ok: all.filter(s => s.status === 'ok').slice(0, 30).map(f) };
 }
 
@@ -1084,7 +1095,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/fotoskin': 'fotoskin.html', '/rekorpazari': 'rekorpazari.html', '/kskins': 'kskins.html', '/home_bt': 'bonus.html', '/tr/home_bt': 'bonus.html', '/rekormar': 'rekorpazari.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
@@ -1324,6 +1335,13 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': IMG_TYPE[s.ext], 'Cache-Control': s.status === 'ok' ? 'public, max-age=86400' : 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' });
     const st = fs.createReadStream(path.join(SKIN_DIR, s.id + '.' + s.ext)); st.on('error', () => res.end()); return st.pipe(res);
   }
+  if (p === '/api/skin/pub') return J({ skins: Object.values(db.skins).filter(s => s.pub && s.status === 'ok').sort((a, b) => b.at - a.at).map(s => ({ id: s.id, name: s.name })) });   // herkese açık liste
+  if (req.method === 'POST' && (p === '/api/skin/pubup' || p === '/api/skin/pubdel')) {   // sadece yönetici hesabı
+    const b = await readBody(req, 700000), t = accOf(b.token);
+    if (!t || t.e !== ADMIN_EMAIL) return J({ err: 'Yetkin yok.' }, 403);
+    if (p === '/api/skin/pubdel') { const s = db.skins[b.id]; if (s && s.pub) skinRemove(s.id); return J({ ok: 1 }); }
+    return J(skinPubUpload(b));
+  }
   if (p === '/api/skin/mine') {
     const t = accOf(u.searchParams.get('token')); if (!t) return J({ skins: [] });
     return J({ skins: Object.values(db.skins).filter(s => s.email === t.e).sort((a, b) => b.at - a.at).map(s => ({ id: s.id, name: s.name, status: s.status })) });
@@ -1355,7 +1373,7 @@ const server = http.createServer(async (req, res) => {
     return J(recAct(t, p.slice(9), b));
   }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
-  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)), mod: isMod(e) } : { err: 'yok' }); }
+  if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)), mod: isMod(e), adm: e === ADMIN_EMAIL } : { err: 'yok' }); }
   if (p === '/api/recs') { const now = Date.now(); return J({ recs: (db.recs || []).filter(x => now - x.at < 138000).slice(0, 3).map(x => ({ ...x, left: Math.round((138000 - (now - x.at)) / 1000) })) }); }
   if (p === '/api/hall') {
     const now = Date.now(); let best = null;
