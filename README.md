@@ -101,3 +101,10 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - Tur (60 dk) sonunda en büyük olan, başladığından daha büyükse **normal galibiyet** alır (profil, Onur Tablosu, sıralama ve ödül aynen işler; profilde `GSZ-1` yazar).
 - Ayarlar: `server.js` içinde `GSZ_ROOM` ve `r.gsz` kontrolleri.
 - GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `halloffame.html`, `profile.html`, `README.md`.
+
+## v3.2 — 🌵 Diken kasma
+- Dikene yem (E) atıp onu çoğalttığında, doğan **her yeni diken sana +800 skor** verir (en büyük parçana eklenir). Kısa aralıklarla ekranda "🌵 Diken kasma +X" yazar.
+- Oda başına diken sınırı 40'tan **90'a** çıktı. **GSZ-1 ve Kaos Arenası'nda** ödül yok, sınır 40 kalır.
+- Ayar: `server.js` başında `THORN_BONUS` ve `THORN_MAX` (ya da Render'da aynı adlı ortam değişkenleri).
+- GitHub'a yüklenecek dosya: `server.js`, `README.md`.
+- **Botlar da diken kasar** (GSZ-1 ve Kaos Arenası hariç): kütlesi 250'yi geçen bot en yakın dikene uzaktan yem atar, doğan her yeni diken için `BOT_BONUS` (varsayılan 300) skor alır. Kapatmak için Render'da `BOT_FARM=0`. Botları açmak için Admin paneli → Ban / Gold → bot sayısı (ya da `BOTS` ortam değişkeni).

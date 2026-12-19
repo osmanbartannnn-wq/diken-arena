@@ -12,6 +12,9 @@ const ROOM_PRIZE = +process.env.ROOM_PRIZE || 25000000, PRIZE_MIN_PL = 2;   // t
 const PRIZE_WINDOW = +process.env.PRIZE_WINDOW || 60;   // turun son kaç saniyesinde basılan Gold ödül havuzuna eklenir (videodaki "Basılan gold ödüle ekleniyor 00:41")
 const RK_MIN = 1000, RK_DAY_DIA = 1500, RK_WEEK_DIA = [7500, 5000, 2500, 2000, 1500];   // sıralama: en az 1.000 skorlu galibiyet sayılır; gün birincisine 1.500, hafta ilk 5'e 7.500/5.000/2.500/2.000/1.500 elmas
 const RK_DAY0 = 19.5 * 3600e3, RK_WK0 = 4 * 86400e3 + 19.5 * 3600e3, RK_PAY_DELAY = 3 * 60e3;   // gün/hafta sınırı: Türkiye saatiyle 22:30 (UTC 19:30); hafta Pazartesi 22:30'da başlar
+const BOT_FARM = process.env.BOT_FARM !== '0';   // botlar da diken kasar (kapatmak için Render'da BOT_FARM=0)
+const BOT_BONUS = +process.env.BOT_BONUS || 300;   // botun doğurduğu her diken için aldığı skor (oyuncudan düşük)
+const THORN_BONUS = +process.env.THORN_BONUS || 800, THORN_MAX = +process.env.THORN_MAX || 90;   // Diken kasma: yem atarak çoğalttığın her yeni diken sana THORN_BONUS skor verir (GSZ-1 ve Kaos Arenası hariç)
 const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = +process.env.FOOD_FULL || 0, gk = m => FOOD_FULL ? Math.max(0, 1 - m / FOOD_FULL) : 1;   // Agar: yem kazancı sabit (FOOD_FULL=0 kapalı); büyük hücreyi artık orantılı erime sınırlar
 const SCORE_DECAY = (process.env.SCORE_DECAY !== undefined && process.env.SCORE_DECAY !== '' ? +process.env.SCORE_DECAY : 0.002) * DT;   // Agar: saniyede %0,2 erime (her parça, kütleyle orantılı)   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
@@ -495,7 +498,7 @@ function eject(p) {
     const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1, r = R(c.m);
     c.m -= EJ_COST;
     const ev = 620 + r * 1.0;   // büyük hücrede yem de uzağa gider
-    w.pel.push({ x: c.x + dx / d * r, y: c.y + dy / d * r, vx: dx / d * ev + rnd(-30, 30), vy: dy / d * ev + rnd(-30, 30), age: 0, h: p.hue | 0 });
+    w.pel.push({ x: c.x + dx / d * r, y: c.y + dy / d * r, vx: dx / d * ev + rnd(-30, 30), vy: dy / d * ev + rnd(-30, 30), age: 0, h: p.hue | 0, o: p });
   }
 }
 function explode(p, c, now) {
@@ -514,10 +517,11 @@ function autoSplit(p, c, now) {   // 220K sınırı: parça sınıra gelince oto
 }
 const BN = ['Kaplan', 'Şimşek', 'Boran', 'Yıldız', 'Deniz', 'Pamuk', 'Tilki', 'Karaca', 'Fırtına', 'Zeybek', 'Bulut', 'Çınar', 'Mavi', 'Ateş', 'Gölge', 'Rüzgar', 'Aslan', 'Efe', 'Duman', 'Poyraz'];
 function mkBot(r) {
-  const b = { id: 'b' + (++pid), isBot: true, name: BN[Math.random() * BN.length | 0], hue: rnd(0, 360) | 0, skin: '', cells: [], alive: false, tx: 0, ty: 0, wake: 0, best: START, goldAt: 0 };
+  const b = { id: 'b' + (++pid), isBot: true, room: r.n, farm: BOT_FARM && !r.fun && !r.gsz, name: BN[Math.random() * BN.length | 0], hue: rnd(0, 360) | 0, skin: '', cells: [], alive: false, tx: 0, ty: 0, wake: 0, best: START, goldAt: 0 };
   spawn(b); r.world.bots.push(b);
 }
 function think(b, all, w) {
+  b.feed = null;
   if (!b.cells.length) return;
   let bx = 0, by = 0, bm = 0, top = 0;
   for (const c of b.cells) { bx += c.x * c.m; by += c.y * c.m; bm += c.m; if (c.m > top) top = c.m; }
@@ -536,6 +540,16 @@ function think(b, all, w) {
     b.tx = prey.x; b.ty = prey.y;
     if (top > prey.m * 2.6 && pd < rr * 3.5 && Math.random() < .12) split(b);
     return;
+  }
+  if (b.farm && bm >= 250 && w.thorn.length < THORN_MAX) {   // diken kasma: en yakın dikene uzaktan yem at, diken çoğalınca skor kazan
+    let tt = null, td = 1600;
+    for (const t of w.thorn) { const d = hy(t.x - bx, t.y - by); if (d < td) { td = d; tt = t; } }
+    if (tt) {
+      const st = rr + 130, ux = (bx - tt.x) / (td || 1), uy = (by - tt.y) / (td || 1);
+      if (td > st + 40) { b.tx = clamp(tt.x + ux * st, 0, W); b.ty = clamp(tt.y + uy * st, 0, W); }
+      else b.feed = tt;
+      return;
+    }
   }
   let best = null, bd = 600;
   for (const f of w.food) { const d = Math.abs(f.x - bx) + Math.abs(f.y - by); if (d < bd) { bd = d; best = f; } }
@@ -556,6 +570,12 @@ function tickRoom(r) {
   for (const p of r.ps) if (p.alive) all.push(p);
   for (const b of w.bots) if (b.alive) all.push(b);
   if (w.tk % 6 === 0) for (const b of w.bots) if (b.alive) think(b, all, w);
+  if (w.tk % 3 === 0) for (const b of w.bots) if (b.alive && b.feed) {   // beslenen dikene yem at (hareketsiz dur)
+    const t = b.feed;
+    if (!w.thorn.includes(t) || w.thorn.length >= THORN_MAX || tot(b) < 150) { b.feed = null; continue; }
+    let cx = 0, cy = 0, cm = 0; for (const c of b.cells) { cx += c.x * c.m; cy += c.y * c.m; cm += c.m; } cx /= cm; cy /= cm;
+    b.tx = t.x; b.ty = t.y; eject(b); b.tx = cx; b.ty = cy;
+  }
 
   // hareket, gold, çürüme
   for (const p of all) {
@@ -624,7 +644,9 @@ function tickRoom(r) {
         used = true;
         if (++t.n >= 7) {
           t.n = 0;
-          if (w.thorn.length < 40) { let dx = q.vx, dy = q.vy, d = hy(dx, dy); if (d < 1) { dx = rnd(-1, 1); dy = rnd(-1, 1); d = hy(dx, dy) || 1; } const nt = mkThorn(t.x, t.y); nt.vx = dx / d * 900; nt.vy = dy / d * 900; w.thorn.push(nt); }
+          if (w.thorn.length < ((r.gsz || r.fun) ? 40 : THORN_MAX)) { let dx = q.vx, dy = q.vy, d = hy(dx, dy); if (d < 1) { dx = rnd(-1, 1); dy = rnd(-1, 1); d = hy(dx, dy) || 1; } const nt = mkThorn(t.x, t.y); nt.vx = dx / d * 900; nt.vy = dy / d * 900; w.thorn.push(nt);
+            if (!r.gsz && !r.fun && q.o && q.o.alive && q.o.cells.length) { const bc = bigCell(q.o); const bn = q.o.isBot ? BOT_BONUS : THORN_BONUS; bc.m = Math.min(CAP, bc.m + bn); if (!q.o.isBot) q.o.tb = (q.o.tb || 0) + bn; }   // diken kasma ödülü
+          }
         }
         break;
       }
@@ -665,6 +687,7 @@ function tickRoom(r) {
     const t = Math.round(tot(p)), h = hall(r.n);
     if (t > (p.sm || START) && recBeats(h, p, t)) { h.top = { name: p.name, score: t, skin: hskin(p), email: p.email || '' }; p.rs = t; h.fresh = true; noteRec(p, r.n, t); save(); }
   }
+  if (w.tk % 60 === 0) for (const p of r.ps) if (p.tb) { snd(p.ws, { t: 'ann', x: '🌵 Diken kasma +' + p.tb.toLocaleString('tr-TR') }); p.tb = 0; }
   snapshots(r, all, now);
 }
 
