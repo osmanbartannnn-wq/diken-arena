@@ -626,8 +626,8 @@ function aimMv(e){aimO.x=Math.max(-innerWidth/2+20,Math.min(innerWidth/2-20,e.cl
 $('sp').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(!live)return;if(S.o.nis)send({t:'split',x:Math.round(cam.x+aimO.x/zz),y:Math.round(cam.y+aimO.y/zz)});else send({t:'split'})});
 $('sp').addEventListener('contextmenu',e=>e.preventDefault());
 $('zi').onclick=()=>{uz=Math.min(3,uz*1.25)};$('zo').onclick=()=>{uz=Math.max(.15,uz/1.25)};
-addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split',x:Math.round(cam.x+ptr.x/zz),y:Math.round(cam.y+ptr.y/zz)})}if(e.code==='KeyE')hE.on()});
-addEventListener('keyup',e=>{if(e.code==='KeyE')hE.off()});
+addEventListener('keydown',e=>{if(!live)return;if(e.code==='Enter'&&!chOpen){chatToggle();return}if(e.code==='Escape'&&chOpen){chatToggle();return}if(e.code==='Space'){e.preventDefault();if(!e.repeat)send({t:'split',x:Math.round(cam.x+ptr.x/zz),y:Math.round(cam.y+ptr.y/zz)})}if(e.code==='KeyE'||e.code==='KeyW')hE.on()});
+addEventListener('keyup',e=>{if(e.code==='KeyE'||e.code==='KeyW')hE.off()});
 
 
 // ---------- oyun içi isim / skin değiştirme (Tab tuşu veya 👤 butonu) ----------
@@ -667,33 +667,32 @@ function galDraw(name,sz){const k=name+sz;if(galC[k])return galC[k];const e=GAL.
   else{for(let i=-S;i<S*2;i+=S/6){g.strokeStyle=hs(i/S*40,85,50+(i/(S/6)|0)%3*10);g.lineWidth=S/12;g.beginPath();g.moveTo(i,S);g.lineTo(i+S,0);g.stroke()}}
   return galC[k]=c}
 const IMG={};function skinImg(k){if(k.startsWith('g:'))return galDraw(k.slice(2),256);let o=IMG[k];if(!o){o=IMG[k]=new Image();o.src='/api/skin/img/'+k.slice(2)}return o.complete&&o.naturalWidth?o:null}
-const FC={},TP=[];for(let i=0;i<72;i++){const a=i/72*6.283,rr=i%2?.9:1.12;TP.push([Math.cos(a)*rr,Math.sin(a)*rr])}
+const FC={},PCC={},TP=[];for(let i=0;i<72;i++){const a=i/72*6.283,rr=i%2?.9:1.12;TP.push([Math.cos(a)*rr,Math.sin(a)*rr])}
 function draw(){
-  cx.fillStyle=S.o.dark?'#000':'#101010';cx.fillRect(0,0,w,h);
+  cx.fillStyle='#000';cx.fillRect(0,0,w,h);
   if(!snap)return;
   const hv=(aHalf&&$('ap').style.display==='flex')?h*.58:h;   // yönetim paneli yarım açıkken kamera panelin üstündeki alana ortalanır
   const O=S.o,fid=(spec||bgw)?(snap.lb[0]&&snap.lb[0][0]):me,mine=snap.e.find(en=>en[0]===fid);let X=cam.x,Y=cam.y,t=0,cnt=0,mx=0;
   if(mine){let sx=0,sy=0;for(const q of mine[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t+=d.m;cnt++;if(d.m>mx)mx=d.m}}if(t){X=sx/t;Y=sy/t;cam={x:X,y:Y}}}
   zz=Math.max(.002,Math.min(1.3,hv*.17/R(t||250)))*uz;
   cx.save();cx.translate(w/2,hv/2);cx.scale(zz,zz);cx.translate(-X,-Y);
-  {const gx0=Math.max(0,Math.floor((X-w/2/zz)/100)*100),gx1=Math.min(W,X+w/2/zz),gy0=Math.max(0,Math.floor((Y-h/2/zz)/100)*100),gy1=Math.min(W,Y+h/2/zz);cx.beginPath();for(let x=gx0;x<=gx1;x+=100){cx.moveTo(x,gy0);cx.lineTo(x,gy1)}for(let y=gy0;y<=gy1;y+=100){cx.moveTo(gx0,y);cx.lineTo(gx1,y)}cx.strokeStyle='#ffffff0d';cx.lineWidth=1/zz;cx.stroke()}
-  cx.strokeStyle='#ff3b30';cx.lineWidth=10;cx.strokeRect(0,0,W,W);
+  cx.strokeStyle='#fff';cx.lineWidth=Math.max(10,3/zz);cx.strokeRect(0,0,W,W);
   const vw=w/2/zz+40,vh=h/2/zz+40;
   for(const f of snap.f){if(Math.abs(f[0]-X)>vw||Math.abs(f[1]-Y)>vh)continue;const k=f[2]|0;circ(f[0],f[1],7,FC[k]||(FC[k]=`hsla(${k},55%,45%,.85)`))}
-  for(const q of snap.p){if(Math.abs(q[0]-X)>vw||Math.abs(q[1]-Y)>vh)continue;circ(q[0],q[1],10,'#ffd23f')}
+  for(const q of snap.p){if(Math.abs(q[0]-X)>vw||Math.abs(q[1]-Y)>vh)continue;circ(q[0],q[1],Math.max(10,3.5/zz),PCC[q[2]|0]||(PCC[q[2]|0]=`hsl(${q[2]|0},75%,50%)`))}
   for(const s of snap.s){const r=R(150);if(Math.abs(s[1]-X)>vw+r||Math.abs(s[2]-Y)>vh+r)continue;cx.beginPath();
     for(let i=0;i<72;i++){const p=TP[i];cx.lineTo(s[1]+p[0]*r,s[2]+p[1]*r)}
     cx.closePath();cx.fillStyle='#3dff5a';cx.fill();cx.strokeStyle='#17a52f';cx.lineWidth=3;cx.stroke()}
   const list=[];
   for(const en of snap.e)for(const q of en[3]){const d=disp.get(q[0]);if(d)list.push({x:d.x,y:d.y,m:d.m,c:en[2],n:en[1],k:en[4],me:en[0]===me,fx:en[5]})}
   list.sort((a,b)=>a.m-b.m);
-  for(const o of list){const r=R(o.m);if(Math.abs(o.x-X)>vw+r||Math.abs(o.y-Y)>vh+r)continue;circ(o.x,o.y,r,O.alpha?`hsla(${o.c},55%,38%,.8)`:`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&(o.k.startsWith('u:')||o.k.startsWith('g:')),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke();
+  for(const o of list){const r=R(o.m);if(Math.abs(o.x-X)>vw+r||Math.abs(o.y-Y)>vh+r)continue;circ(o.x,o.y,r,O.alpha?`hsla(${o.c},55%,38%,.8)`:`hsl(${o.c},55%,38%)`);const isU=typeof o.k==='string'&&(o.k.startsWith('u:')||o.k.startsWith('g:')),im=isU&&O.skin?skinImg(o.k):null;if(im){cx.save();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283);cx.clip();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(im,o.x-r,o.y-r,2*r,2*r);cx.restore();cx.beginPath();cx.arc(o.x,o.y,r,0,6.283)}let sc=`hsl(${o.c},60%,62%)`,lw=Math.max(2,r*.035);if(O.fx&&o.fx&&o.fx.r){sc=o.fx.r==='rainbow'?`hsl(${Date.now()/6%360|0},90%,60%)`:RC[o.fx.r]?RC[o.fx.r][0]:o.fx.r;lw=Math.max(5,r*.07)}if(O.fx&&o.fx&&o.fx.r){cx.lineWidth=lw;cx.strokeStyle=sc;cx.stroke()}
     if(O.fx&&o.fx&&RC[o.fx.r]&&r*zz>14){const pu=1+.08*Math.sin(Date.now()/160);cx.save();cx.font=`${r*.3*pu}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText(RC[o.fx.r][1],o.x-r*.7,o.y-r*.1);cx.fillText(RC[o.fx.r][1],o.x+r*.7,o.y-r*.1);cx.restore()}
     if(r*zz>22){cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';let y0=o.y;
       if(o.k&&!isU&&O.skin){cx.font=`${r*.7}px sans-serif`;cx.fillText(o.k,o.x,o.y-r*.2);y0=o.y+r*.38}
-      cx.font=`bold ${r*.22}px "Trebuchet MS",sans-serif`;const L=[];if(O.name)L.push(o.n);if(O.score)L.push(String(Math.round(o.m)));
+      let fs=r*.3;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`;{const tw=cx.measureText(o.n||'').width;if(tw>r*1.7){fs*=r*1.7/tw;cx.font=`bold ${fs}px "Trebuchet MS",sans-serif`}}const L=[];if(O.name)L.push(o.n);if(O.score)L.push(String(Math.round(o.m)));
       if(im){cx.save();cx.strokeStyle='#000';cx.lineWidth=Math.max(2,r*.05);cx.lineJoin='round'}
-      L.forEach((t,i)=>{const yy=y0+(i-(L.length-1)/2)*r*.26;if(im)cx.strokeText(t,o.x,yy);cx.fillText(t,o.x,yy)});if(im)cx.restore()}
+      L.forEach((t,i)=>{const yy=y0+(i-(L.length-1)/2)*fs*1.15;if(im)cx.strokeText(t,o.x,yy);cx.fillText(t,o.x,yy)});if(im)cx.restore()}
     if(O.fx&&o.fx&&o.fx.h&&r*zz>14){cx.font=`${r*.9}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(o.fx.h,o.x,o.y-r*.95)}}
   const nw=Date.now();EF=EF.filter(e=>nw-e.t<2600);
   for(const e of EF){const en=snap.e.find(q=>q[0]===e.id);if(!en)continue;let sx=0,sy=0,t2=0;for(const q of en[3]){const d=disp.get(q[0]);if(d){sx+=d.x*d.m;sy+=d.y*d.m;t2+=d.m}}if(!t2)continue;sx/=t2;sy/=t2;

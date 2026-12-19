@@ -317,7 +317,8 @@ function split(p, ax, ay) {
     if (p.cells.length >= MAXC) break;
     if (c.m < 40) continue;
     const dx = tx - c.x, dy = ty - c.y, d = hy(dx, dy) || 1, h = c.m / 2;
-    c.m = h; const n = mkCell(c.x, c.y, h); n.vx = dx / d * 750; n.vy = dy / d * 750;
+    c.m = h; const n = mkCell(c.x, c.y, h); const sv = (R(h) * 2.4 + 300) * 2.4;   // Agar: fırlama mesafesi parça yarıçapıyla büyür (~2,4 yarıçap + 300)
+    n.vx = dx / d * sv; n.vy = dy / d * sv;
     c.mg = n.mg = now + mergeT(h); p.cells.push(n);
   }
 }
@@ -326,10 +327,11 @@ function eject(p) {
   const now = Date.now(); if (now - p.ejAt < 80) return; p.ejAt = now;
   const w = rooms[p.room].world; if (!w) return;
   for (const c of p.cells) {
-    if (c.m < 40 || w.pel.length > 600) continue;
+    if (c.m < 40 || w.pel.length > 1500) continue;
     const dx = p.tx - c.x, dy = p.ty - c.y, d = hy(dx, dy) || 1, r = R(c.m);
     c.m -= EJ_COST;
-    w.pel.push({ x: c.x + dx / d * r, y: c.y + dy / d * r, vx: dx / d * 620 + rnd(-30, 30), vy: dy / d * 620 + rnd(-30, 30), age: 0 });
+    const ev = 620 + r * 1.0;   // büyük hücrede yem de uzağa gider
+    w.pel.push({ x: c.x + dx / d * r, y: c.y + dy / d * r, vx: dx / d * ev + rnd(-30, 30), vy: dy / d * ev + rnd(-30, 30), age: 0, h: p.hue | 0 });
   }
 }
 function explode(p, c, now) {
@@ -337,13 +339,13 @@ function explode(p, c, now) {
   const part = c.m / (k + 1); c.m = part; c.mg = now + mergeT(part);
   for (let i = 0; i < k; i++) {
     const a = 6.283 * i / k + rnd(0, .6), n = mkCell(c.x, c.y, part);
-    n.vx = Math.cos(a) * 650; n.vy = Math.sin(a) * 650; n.mg = now + mergeT(part); p.cells.push(n);
+    const ev = 650 + R(part) * 1.5; n.vx = Math.cos(a) * ev; n.vy = Math.sin(a) * ev; n.mg = now + mergeT(part); p.cells.push(n);
   }
 }
 function autoSplit(p, c, now) {   // 220K sınırı: parça sınıra gelince otomatik ikiye bölünür
   if (p.cells.length >= MAXC) { c.m = CAP; return; }
   const h = c.m / 2, a = rnd(0, 6.283); c.m = h;
-  const n = mkCell(c.x, c.y, h); n.vx = Math.cos(a) * 700; n.vy = Math.sin(a) * 700;
+  const n = mkCell(c.x, c.y, h); const ev = 700 + R(h) * 1.5; n.vx = Math.cos(a) * ev; n.vy = Math.sin(a) * ev;
   c.mg = n.mg = now + mergeT(h); p.cells.push(n);
 }
 const BN = ['Kaplan', 'Şimşek', 'Boran', 'Yıldız', 'Deniz', 'Pamuk', 'Tilki', 'Karaca', 'Fırtına', 'Zeybek', 'Bulut', 'Çınar', 'Mavi', 'Ateş', 'Gölge', 'Rüzgar', 'Aslan', 'Efe', 'Duman', 'Poyraz'];
@@ -519,7 +521,7 @@ function snapshots(r, all, now) {
     }
     const f = [], pl = [], s = [];
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
-    for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0]);
+    for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
     snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, sp, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
