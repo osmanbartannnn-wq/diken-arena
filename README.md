@@ -85,3 +85,13 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - **Satın al:** Alıcı, satıcının profilindeki rekor kartından ya da **🏆 Rekor Pazarı** düğmesinden alır. Gold alıcıdan satıcıya geçer, rekor Onur Tablosunda ve profilde yeni sahibine yazılır.
 - Rekor başkası tarafından kırılırsa ilan kendiliğinden düşer. Kendi rekorunu satın alamazsın.
 - GitHub'a yüklenecek dosyalar: `server.js`, `profile.html`, `README.md`.
+
+## v3.0 — 🌋 Kaos Arenası (son oda)
+- Oda listesinin en altında (FFA-77'nin altında) **🌋 Kaos Arenası** odası var. İçeride mini oyun modları sırayla döner (arada 10 sn mola, ekranda süre ve mod adı görünür):
+  - **👑 Kral Tepesi (100 sn):** yeşil halkanın içindeki hücreler hızla büyür; halka 30 sn'de bir yer değiştirir.
+  - **💣 Bomba Avı (90 sn):** rastgele biri bomba alır (kırmızı yanıp sönen halka). Birine dokunursa bomba ona geçer; 15 sn sonunda kimdeyse patlar ve %40 küçülür.
+  - **☠ Daralan Halka (100 sn):** kırmızı halka daralır; dışarıda 6 sn kalan elenir.
+- Her mod sonunda en büyük oyuncu duyurulur. Oda boş kalmasın diye 6 bot gelir.
+- Bu odada skorlar **rekora, Onur Tablosuna, galibiyete ve ödüle yazılmaz.**
+- Modlar ve süreler: `server.js` içinde `FM` ve `funMode`.
+- GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `README.md`.

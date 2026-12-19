@@ -4,7 +4,7 @@ const { WebSocketServer } = require('ws');
 
 const PORT = +process.env.PORT || 3000, ADMIN_KEY = process.env.ADMIN_KEY || '', DATA_DIR = process.env.DATA_DIR || __dirname;
 const SWIRL = process.env.SWIRL !== undefined && process.env.SWIRL !== "" ? +process.env.SWIRL : 0;   // bölününce parçaların kısa süreli dönme hızı (rad/sn, hızla söner); 0 = kapalı
-const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
+const W = 16000, NR = 78, FUN_ROOM = 78, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, MAXC = +process.env.MAXC || 25;
 const SPEEDK = +process.env.SPEED || 1;   // hücre hız çarpanı (Render ortam değişkeni SPEED; boşsa 1)
 const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.998;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
@@ -302,7 +302,7 @@ const rooms = [null];
 // Oda süreleri kademeli: FFA-77 saat başından ~47 sn sonra, FFA-76 ~94 sn sonra ... FFA-1 saat başında biter; sonra hep 60 dk'lık turlarla devam eder.
 // Onur Tablosunda süre FFA-1'den FFA-77'ye doğru çok kalandan az kalana AZALIR (altta az, üstte çok).
 const nextEnd = (n, from) => { const ph = Math.round((NR - n + 1) * ROUND / NR) % ROUND; let t = from - (from % ROUND) + ph; if (t < from) t += ROUND; return t; };
-for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: nextEnd(n, Date.now() + 1000), ps: new Set(), chat: [], world: null });
+for (let n = 1; n <= NR; n++) rooms.push({ n, endsAt: nextEnd(n, Date.now() + 1000), ps: new Set(), chat: [], world: null, fun: n === FUN_ROOM });
 const tot = p => { let t = 0; for (const c of p.cells) t += c.m; return t; };
 function goldBal(e) { const a = db.acc[e]; if (!a) return 0; if (a.gold === undefined) { a.gold = GOLD_START; save(); } return a.gold; }   // her hesaba 50M Gold (eski hesaplara ilk bakışta verilir)
 const vipGold = p => !!(p.adm || p.goldT || (p.email && db.golds.includes(p.email)));   // sınırsız ve bedava
@@ -330,6 +330,7 @@ function spawn(p) {
   p.tx = p.cells[0].x; p.ty = p.cells[0].y; p.best = sm; p.goldAt = 0;
 }
 function record(p) {
+  if (rooms[p.room] && rooms[p.room].fun) { p.best = START; p.gs = 0; return; }   // Eğlence FFA: rekor/sıralamaya yazılmaz
   if (p.isBot || !p.best || p.best <= (p.sm || START)) { p.best = START; p.gs = 0; return; }
   const k = p.name.toLowerCase(), b = db.best[k], sc = Math.round(p.best);
   if (!b || sc > b.best) {
@@ -427,6 +428,15 @@ function endRound(r) {
   for (const p of r.ps) if (p.alive) { const t = tot(p); if (t > tt) { tt = t; top = p; } }
   const rank = []; for (const p of r.ps) if (p.alive) rank.push([p.name, Math.round(tot(p)), p.email ? pidOf(p.email) : undefined]);
   rank.sort((a, b) => b[1] - a[1]);
+  if (r.fun) {   // Eğlence FFA: kazanan duyurulur ama Onur Tablosu / galibiyet / ödül yazılmaz
+    if (rank.length) bc(r, { t: 'top5', r: r.n, l: rank.slice(0, 5) });
+    bc(r, { t: 'chatx', x: '🌋 Kaos turu bitti!' + (top ? ' Kazanan: ' + top.name : '') + ' Yeni tur başlıyor!' });
+    r.prize = ROOM_PRIZE;
+    for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
+    for (const b of r.world.bots) spawn(b);
+    r.world.pel.length = 0; r.world.food.length = 0; r.world.thorn.length = 0;
+    return;
+  }
   let ws = Math.round(tt);   // kazananın turu aldığı skor (rekor da bu tur kırıldıysa rekorla aynı sayı olur)
   { const h = hall(r.n);
     if (top && tt > (top.sm || START) && recBeats(h, top, Math.round(tt))) { h.top = { name: top.name, score: Math.round(tt), skin: hskin(top), email: top.email || '' }; top.rs = Math.round(tt); h.fresh = true; noteRec(top, r.n, Math.round(tt)); }
@@ -536,7 +546,8 @@ function think(b, all, w) {
 function tickRoom(r) {
   const now = Date.now(), w = r.world; w.tk++;
   if (now >= r.endsAt) endRound(r);
-  const base = db.botN == null ? BOTS : db.botN, want = Math.max(0, Math.min(base - (r.n % 2 ? 0 : 1), 12 - r.ps.size));   // tek odalara 'base', çift odalara 'base-1' bot (4 ise 4/3)
+  const base = db.botN == null ? BOTS : db.botN; let want = Math.max(0, Math.min(base - (r.n % 2 ? 0 : 1), 12 - r.ps.size));   // tek odalara 'base', çift odalara 'base-1' bot (4 ise 4/3)
+  if (r.fun) want = Math.max(0, Math.min(6, 12 - r.ps.size));   // Kaos Arenası hiç ıssız kalmasın
   while (w.bots.length < want) mkBot(r);
   while (w.bots.length > want) w.bots.pop();
   for (const b of w.bots) if (!b.alive && now >= b.wake) spawn(b);
@@ -649,7 +660,7 @@ function tickRoom(r) {
     else if (!p.isBot) { const t = tot(p); if (t > p.best) p.best = t; }
   }
   // canlı rekor (oda en yüksek skoru)
-  if (w.tk % 20 === 0) for (const p of r.ps) if (p.alive) {
+  if (w.tk % 20 === 0 && !r.fun) for (const p of r.ps) if (p.alive) {
     const t = Math.round(tot(p)), h = hall(r.n);
     if (t > (p.sm || START) && recBeats(h, p, t)) { h.top = { name: p.name, score: t, skin: hskin(p), email: p.email || '' }; p.rs = t; h.fresh = true; noteRec(p, r.n, t); save(); }
   }
@@ -685,7 +696,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, pw: -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, mm, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, rc, n, sp, pz: r.prize || ROOM_PRIZE, zn: r.zn, pw: -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
@@ -693,7 +704,7 @@ setInterval(() => {
   const now = Date.now();
   for (let n = 1; n <= NR; n++) {
     const r = rooms[n];
-    if (r.world) { try { tickRoom(r); } catch (e) { console.error('tick', e); } }
+    if (r.world) { try { tickRoom(r); if (r.fun) funMode(r, now); } catch (e) { console.error('tick', e); } }
     else if (now >= r.endsAt) r.endsAt = nextEnd(n, now + ROUND / 2);
   }
 }, DT * 1000);
@@ -766,6 +777,7 @@ function join(ws, m) {
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
   snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, mod: !!p.mod, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20), cb: cbTxtOf(p) });
+  if (r.fun) snd(ws, { t: 'chatx', x: '🌋 Kaos Arenası! Mini oyunlar sırayla döner: Kral Tepesi, Bomba Avı, Daralan Halka. Buradaki skorlar rekora yazılmaz, rahatça eğlen!' });
 }
 
 // ---------- yönetim ----------
@@ -801,6 +813,66 @@ const funAll = r => [...r.ps, ...(r.world ? r.world.bots : [])].filter(q => q.al
 const funAnn = (r, x) => bc(r, { t: 'ann', x: String(x).slice(0, 100) });
 const bigCell = q => q.cells.reduce((x, y) => x.m > y.m ? x : y);
 const FUN_WHEEL = ['food', 'thorn', 'fling', 'scatter', 'swap', 'boom', 'statue', 'melt', 'lottery'];
+// ---------- 🌋 Kaos Arenası (son oda): dönen mini oyun modları ----------
+const FM = [
+  { k: 'hill', n: '👑 Kral Tepesi', d: 100, t: 'Yeşil halkanın içinde kal, hızla büyü! Halka 30 sn\'de bir yer değiştirir.' },
+  { k: 'bomb', n: '💣 Bomba Avı', d: 90, t: 'Bombayı taşıyana dokun, bombayı ona geçir! 15 sn sonra patlar.' },
+  { k: 'ring', n: '☠ Daralan Halka', d: 100, t: 'Halka daralıyor! Dışarıda 6 sn kalan elenir.' }
+];
+function funMode(r, now) {
+  const w = r.world, f = r.fm || (r.fm = { i: -1, cur: null, until: now + 12000, brk: true });
+  const pl = [...r.ps, ...w.bots].filter(q => q.alive && !q.spec && q.cells.length);
+  const ctr = q => { let x = 0, y = 0, m = 0; for (const c of q.cells) { x += c.x * c.m; y += c.y * c.m; m += c.m; } return [x / m, y / m]; };
+  if (now >= f.until) {
+    if (!f.brk) {   // mod bitti: en büyük duyurulur, kısa mola
+      const top = pl.length ? pl.reduce((x, y) => tot(x) > tot(y) ? x : y) : null;
+      funAnn(r, '🏁 ' + f.cur.n + ' bitti!' + (top ? ' En büyük: ' + top.name : ''));
+      for (const q of pl) { q.zt = 0; }
+      f.brk = true; f.cur = null; f.bh = null; f.until = now + 10000;
+    } else {   // sıradaki mod başlar
+      f.i = (f.i + 1) % FM.length; f.cur = FM[f.i]; f.brk = false; f.start = now; f.until = now + f.cur.d * 1000; f.bh = null; f.bn = now + 2000;
+      f.zx = rnd(2500, W - 2500); f.zy = rnd(2500, W - 2500);
+      if (f.cur.k === 'hill') { f.zr = 900; f.mv = now + 30000; }
+      if (f.cur.k === 'ring') { f.zr = 7500; }
+      funAnn(r, f.cur.n + ' başladı! ' + f.cur.t);
+    }
+  }
+  const left = Math.max(0, Math.round((f.until - now) / 1000));
+  if (f.brk) { r.zn = { brk: 1, l: left, nx: FM[(f.i + 1) % FM.length].n }; return; }
+  const k = f.cur.k, zn = r.zn = { k, n: f.cur.n, l: left };
+  if (k === 'hill') {
+    if (now >= f.mv) { f.zx = rnd(1500, W - 1500); f.zy = rnd(1500, W - 1500); f.mv = now + 30000; funAnn(r, '👑 Tepe yer değiştirdi!'); }
+    for (const q of pl) for (const c of q.cells) if (hy(c.x - f.zx, c.y - f.zy) < f.zr) c.m = Math.min(CAP, c.m * 1.0006);
+    zn.x = f.zx; zn.y = f.zy; zn.r = f.zr; zn.c = '#3dff5a';
+  } else if (k === 'ring') {
+    const e = Math.min(1, (now - f.start) / (f.cur.d * 1000));
+    f.zr = 7500 + (700 - 7500) * e;
+    for (const q of pl) {
+      const [cx, cy] = ctr(q), out = hy(cx - f.zx, cy - f.zy) > f.zr;
+      if (out) {
+        q.zt = (q.zt || 0) + DT; for (const c of q.cells) c.m = Math.max(START, c.m * .997);
+        if (q.isBot) { q.tx = f.zx; q.ty = f.zy; }
+        if (q.zt >= 6) { q.zt = 0; funAnn(r, '☠ ' + q.name + ' halkada elendi!'); die(q); }
+      } else q.zt = Math.max(0, (q.zt || 0) - DT * 3);
+    }
+    zn.x = f.zx; zn.y = f.zy; zn.r = Math.round(f.zr); zn.c = '#ff4040'; zn.o = 1;   // o: halkanın DIŞI tehlikeli
+  } else if (k === 'bomb') {
+    if ((!f.bh || !f.bh.alive) && pl.length >= 2 && now >= f.bn) {
+      f.bh = pickOf(pl); f.bt = now + 15000; f.bp = now; funAnn(r, '💣 ' + f.bh.name + ' bombayı aldı! 15 sn içinde birine dokunup geçir!');
+    }
+    if (f.bh && f.bh.alive) {
+      const h = f.bh;
+      for (const q of pl) {
+        if (q === h || now - f.bp < 1200) continue;
+        if (h.cells.some(a => q.cells.some(b => hy(a.x - b.x, a.y - b.y) < R(a.m) + R(b.m) * .8))) { f.bh = q; f.bp = now; funAnn(r, '💣 Bomba ' + h.name + ' → ' + q.name + '!'); break; }
+      }
+      if (now >= f.bt) {
+        const hh = f.bh; explode(hh, bigCell(hh), now); for (const c of hh.cells) c.m = Math.max(START, c.m * .6);
+        funAnn(r, '💥 ' + hh.name + ' bombayla patladı!'); f.bh = null; f.bn = now + 3000;
+      } else { zn.b = f.bh.id; zn.bn = f.bh.name; zn.bl = Math.max(0, Math.round((f.bt - now) / 1000)); }
+    }
+  }
+}
 function fun(p, a) {
   const n = clamp(parseInt(a.room) || p.room, 1, NR), r = rooms[n], w = r.world, now = Date.now();
   if (!w) return 'FFA-' + n + ' şu an boş.';
@@ -1379,7 +1451,7 @@ const server = http.createServer(async (req, res) => {
     const now = Date.now(); let best = null;
     const wp0 = x => x ? { ...x, email: undefined, pid: x.pid || (x.email && db.acc[x.email] ? pidOf(x.email) : pidByName(x.name)) } : null;
     const wr1 = worldRec();
-    const rows = rooms.slice(1).map(r => {
+    const rows = rooms.slice(1).filter(r => !r.fun).map(r => {
       const h = hall(r.n), ld = r.world && r.world.lb[0] ? r.world.lb[0][1] : '';
       const wp = wp0;
       const wh = h.win && h.win.email && db.acc[h.win.email] && (db.acc[h.win.email].wins || []).some(x => x.hid && x.room === r.n && x.score === h.win.score);   // gizlenen galibiyet Onur Tablosunda görünmesin

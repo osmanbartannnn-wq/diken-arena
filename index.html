@@ -298,7 +298,7 @@ function recBanner(){clearTimeout(recT);
     if(d.recs&&d.recs.length)lg.insertAdjacentHTML('afterend','<div id="rcb" style="background:#fff3c4;border:2px solid #e0a800;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:.85rem;text-align:center;color:#7a5200">'+d.recs.map(r=>`🏆 <b>FFA-${r.room} REKOR</b> · ${esc(r.name)} · ${fmt(r.score)}`).join('<br>')+'</div>');
     recT=setTimeout(()=>{if(document.querySelector('.mn .logo'))recBanner()},10000)}).catch(()=>{})}
 function menu(note){
-  const opts=Array.from({length:77},(_,i)=>{const n=i+1,c=rc[n]||0;return`<option value="${n}"${n===S.room?' selected':''}>FFA-${n}${c?' ('+c+')':''}</option>`}).join('');
+  const opts=Array.from({length:78},(_,i)=>{const n=i+1,c=rc[n]||0;return`<option value="${n}"${n===S.room?' selected':''}>${n===78?'🌋 Kaos Arenası':'FFA-'+n}${c?' ('+c+')':''}</option>`}).join('');
   const titles={login:'Kullanıcı Giriş',reg:'Kayıt Ol',pw:'Şifre Değiştir',ver:'E-posta Doğrula',fg:'Şifremi Unuttum',rs:'Yeni Şifre'},btn={login:'Giriş',reg:'Kayıt Ol',pw:'Değiştir'};
   let au;
   if(acc&&mode==='login')au=`<p class="ok">Giriş yapıldı: <b>${esc(acc.email)}</b></p>`;
@@ -406,7 +406,7 @@ function connect(){
   if(ws&&(ws.readyState===0||ws.readyState===1))return;
   ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
   ws.onopen=async()=>{rcn=0;await initAcc();if(resume){const r=resume;resume=null;join(r.spec,true);return}const goSk=location.hash==='#skin';await showMenu('Parmağınla yönlendir. Böl ile parçalan, E ile yem at. Dikene 7 yem atarsan diken o yöne fırlar.');if(goSk){history.replaceState(null,'','/');go('/fotoskin')}
-    const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=77){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}else bgWatch()};
+    const wq=+new URLSearchParams(location.search).get('watch');if(wq>=1&&wq<=78){history.replaceState(null,'','/');$('rm').value=wq;join(true,false)}else bgWatch()};
   ws.onclose=()=>{if(banned)return;if(live||spec)resume={spec};live=false;rcn++;if(resume)ov('<h1>Yeniden bağlanıyor…</h1>');setTimeout(connect,Math.min(4000,400*rcn))};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.t==='init'){PZ=m.pz||0;me=m.spec?'':m.id;$('gd').style.display=m.gold?'block':'none';$('ad').style.display=(m.admin||m.mod)?'':'none';isAdm=!!m.admin;for(const c of m.chat||[])chatAdd(c);cbSet(m.cb||'')}
@@ -558,20 +558,20 @@ function admDraw(){
     const L=d.rl.filter(r=>!rf||r.c>0);
     b=`<div class="bx"><h3>Oda Süreleri</h3><button class="bt y" data-x="rall">Tüm odaları 60:00 yap</button>
       <button class="bt ${d.fo?'r':'y'}" data-x="feedall">${d.fo?'Yem atma TÜM odalarda kapalı (aç)':'Tüm odalarda yem atmayı kapat'}</button>
-      <div class="rw"><button class="bt ${rf?'':'n'}" data-x="rf" data-v="1">Dolu odalar</button><button class="bt ${rf?'n':''}" data-x="rf" data-v="0">Hepsi (77)</button></div></div>`+
+      <div class="rw"><button class="bt ${rf?'':'n'}" data-x="rf" data-v="1">Dolu odalar</button><button class="bt ${rf?'n':''}" data-x="rf" data-v="0">Hepsi (78)</button></div></div>`+
       (L.length?L.map(r=>`<div class="bx rr"><div class="rt"><b>FFA-${r.n}</b><small>${r.c} oyuncu</small><span class="tm">${mmss(r.l)}</span></div>
         <div class="rw"><button class="bt y" data-x="rr" data-v="${r.n}">60:00 yap</button><button class="bt n" data-x="ra" data-v="${r.n}:10">+10dk</button><button class="bt n" data-x="ra" data-v="${r.n}:-10">−10dk</button><button class="bt r" data-x="re" data-v="${r.n}">Bitir</button><button class="bt ${r.nf?'r':'n'}" data-x="fr" data-v="${r.n}">${r.nf?'Yem kapalı':'Yem açık'}</button><button class="bt f0" data-x="watch" data-v="${r.n}">İzle</button></div></div>`).join(''):emp('Şu an dolu oda yok.'))}
   else if(aT==='hl'){
     const rows=[];
     for(const n of Object.keys(d.hall).map(Number).sort((x,y)=>x-y))for(const k of['win','top'])if(d.hall[n][k])rows.push(`<div class="pl"><span data-x="hed" data-v="${n}:${k}" style="flex:1">FFA-${n} · ${k==='win'?'Son Kazanan':'Rekor'}<small>${esc(d.hall[n][k].name)} — ${fmt(d.hall[n][k].score)} (dokun: düzenle)</small></span><button class="bt r f0" data-x="hdel" data-v="${n}:${k}">Sil</button></div>`);
     b=`<div class="bx"><h3>Ekle / Güncelle</h3>
-      <div class="rw"><select id="hr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${hf.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><select id="hk"><option value="win"${hf.kind==='win'?' selected':''}>Son Kazanan</option><option value="top"${hf.kind==='top'?' selected':''}>Rekor</option></select></div>
+      <div class="rw"><select id="hr">${Array.from({length:78},(_,i)=>`<option value="${i+1}"${hf.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><select id="hk"><option value="win"${hf.kind==='win'?' selected':''}>Son Kazanan</option><option value="top"${hf.kind==='top'?' selected':''}>Rekor</option></select></div>
       <div class="rw"><input id="hn" maxlength="20" placeholder="Oyuncu adı" value="${esc(hf.name)}"><input id="hs" type="number" min="0" placeholder="Skor" value="${esc(hf.score)}"></div>
       <button class="bt g" data-x="hset">Kaydet</button></div>
       <div class="bx"><h3>Kayıtlar (${rows.length})</h3>${rows.join('')||emp('Henüz kayıt yok. Oyuncular oynadıkça otomatik dolar.')}<button class="bt r" data-x="hclr">Tüm Onur Tablosunu Temizle</button></div>`}
   else if(aT==='rv'){
     b=`<div class="bx"><h3>Rekoru koda ver — profil koduyla</h3>
-      <div class="rw"><select id="gr">${Array.from({length:77},(_,i)=>`<option value="${i+1}"${rg.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><input id="gp" inputmode="numeric" placeholder="Profil kodu" value="${esc(rg.pid)}"></div>
+      <div class="rw"><select id="gr">${Array.from({length:78},(_,i)=>`<option value="${i+1}"${rg.room===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><input id="gp" inputmode="numeric" placeholder="Profil kodu" value="${esc(rg.pid)}"></div>
       <div class="rw"><input id="g1" inputmode="numeric" placeholder="Skor (en düşük)" value="${esc(rg.s1)}"><input id="g2" inputmode="numeric" placeholder="En yüksek (boş = sabit)" value="${esc(rg.s2)}"></div>
       <button class="bt g" data-x="recgive">Rekoru ver</button>
       <small style="color:#7d869b">Rekor o odanın rekoru olur, oyuncunun adıyla Onur Tablosunda görünür ve onun Sayfam'ında çıkar. İki skor yazarsan arada rastgele bir skor seçilir. Odada eski rekor varsa üzerine yazılır.</small></div>`}
@@ -583,7 +583,7 @@ function admDraw(){
        <div class="bx"><h3>Sohbet</h3><button class="bt y" data-x="clrchat">Bulunduğum odanın sohbetini temizle</button></div>`;
   else if(aT==='fn'){
     const fb=(k,l,c)=>`<button class="bt ${c||''}" data-x="fun" data-v="${k}">${l}</button>`;
-    b=`<div class="bx"><h3>Hedef oda</h3><select id="fo">${'<option value="0"'+(fnr?'':' selected')+'>Benim odam / izlediğim</option>'+Array.from({length:77},(_,i)=>`<option value="${i+1}"${fnr===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><small style="color:#7d869b">Eğlenceler seçili odadaki oyunculara (yönetici hariç) uygulanır. Önce odayı izle.</small></div>
+    b=`<div class="bx"><h3>Hedef oda</h3><select id="fo">${'<option value="0"'+(fnr?'':' selected')+'>Benim odam / izlediğim</option>'+Array.from({length:78},(_,i)=>`<option value="${i+1}"${fnr===i+1?' selected':''}>FFA-${i+1}</option>`).join('')}</select><small style="color:#7d869b">Eğlenceler seçili odadaki oyunculara (yönetici hariç) uygulanır. Önce odayı izle.</small></div>
     <div class="bx"><h3>Çılgın Çark</h3>${fb('wheel','🎡 Çarkı çevir — ne çıkarsa!','g')}</div>
     <div class="bx"><h3>Kaos</h3><div class="fg">${fb('fling','🚀 Herkesi fırlat')}${fb('scatter','🌀 Rastgele ışınla')}${fb('boom','💥 Herkes patlasın')}${fb('swap','🔁 Skor takası')}${fb('statue:6','🗿 Heykel oyunu (6 sn)')}${fb('melt','🫠 Eritme (yarıya)')}${fb('thorn','🌵 Diken yağmuru')}${fb('food','🍕 Yem yağmuru')}</div></div>
     <div class="bx"><h3>Şans ve ödül</h3><div class="fg">${fb('lottery:100000','🎰 Piyango +100K')}${fb('lottery:500000','🎰 Büyük piyango +500K')}${fb('gift:5000','🎁 Herkese +5K')}${fb('gift:50000','🎁 Herkese +50K')}${fb('diarain:50','💎 Elmas yağmuru +50')}${fb('king','👑 Kralı duyur')}${fb('roulette','🎯 Rulet (biri elenir)','y')}${fb('coin','🪙 Yazı tura')}${fb('dice','🎲 Zar at')}</div></div>
@@ -729,6 +729,7 @@ function draw(){
   cx.strokeStyle='#fff';cx.lineWidth=Math.max(10,3/zz);cx.strokeRect(0,0,W,W);
   const vw=w/2/zz+40,vh=h/2/zz+40;
   {let gs=20;while(gs*zz<14)gs*=2;const x0=Math.max(0,Math.floor((X-vw)/gs)*gs),x1=Math.min(W,X+vw),y0=Math.max(0,Math.floor((Y-vh)/gs)*gs),y1=Math.min(W,Y+vh);cx.beginPath();for(let x=x0;x<=x1;x+=gs){cx.moveTo(x,y0);cx.lineTo(x,y1)}for(let y=y0;y<=y1;y+=gs){cx.moveTo(x0,y);cx.lineTo(x1,y)}cx.strokeStyle='rgba(255,255,255,.045)';cx.lineWidth=1/zz;cx.stroke()}
+  if(snap.zn&&snap.zn.r){const z=snap.zn;cx.save();if(z.o){cx.beginPath();cx.rect(-W,-W,W*3,W*3);cx.arc(z.x,z.y,z.r,0,6.283,true);cx.fillStyle='rgba(255,40,40,.16)';cx.fill('evenodd')}else{cx.beginPath();cx.arc(z.x,z.y,z.r,0,6.283);cx.fillStyle='rgba(61,255,90,.10)';cx.fill()}cx.beginPath();cx.arc(z.x,z.y,z.r,0,6.283);cx.lineWidth=Math.max(8,4/zz);cx.strokeStyle=z.c;cx.stroke();cx.restore()}
   for(const f of snap.f){if(Math.abs(f[0]-X)>vw||Math.abs(f[1]-Y)>vh)continue;const k=f[2]|0;circ(f[0],f[1],7,FC[k]||(FC[k]=`hsla(${k},55%,45%,.85)`))}
   for(const q of snap.p){if(Math.abs(q[0]-X)>vw||Math.abs(q[1]-Y)>vh)continue;circ(q[0],q[1],Math.max(10,3.5/zz),PCC[q[2]|0]||(PCC[q[2]|0]=`hsl(${q[2]|0},75%,50%)`))}
   for(const s of snap.s){const r=R(150);if(Math.abs(s[1]-X)>vw+r||Math.abs(s[2]-Y)>vh+r)continue;cx.beginPath();
@@ -753,11 +754,12 @@ function draw(){
     else if(ty==='blast'){cx.fillStyle=vv;cx.globalAlpha=.45*(1-a);cx.beginPath();cx.arc(sx,sy,r0*(1+a*5),0,6.283);cx.fill()}
     else{cx.font=`${r0*.5}px sans-serif`;cx.textAlign='center';for(let i=0;i<6;i++)cx.fillText(vv,sx+(i-2.5)*r0*.4,sy-r0-a*r0*4-(i%2)*r0*.5)}
     cx.globalAlpha=Math.max(0,1-a);cx.fillStyle='#fff';cx.textAlign='center';cx.font=`bold ${Math.max(16/zz,r0*.35)}px sans-serif`;cx.fillText(e.n+' odaya giriş yaptı',sx,sy-r0-24/zz);cx.restore()}
+  if(snap.zn&&snap.zn.b){const en=snap.e.find(q=>q[0]===snap.zn.b);if(en){const pu=1+.12*Math.sin(Date.now()/90);for(const q of en[3]){const d=disp.get(q[0]);if(!d)continue;const r=R(d.m);cx.save();cx.lineWidth=Math.max(8,5/zz);cx.strokeStyle='#ff2d2d';cx.beginPath();cx.arc(d.x,d.y,r*1.12*pu,0,6.283);cx.stroke();cx.font=`${r*.8}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText('💣',d.x,d.y-r*1.5);cx.restore()}}}
   cx.restore();
   const tm=Math.round(t);best=Math.max(best,tm);
   if(++hn%12===0){
     {const gv=snap.gb!=null&&snap.gb!==0?'block':'none';if($('gd').style.display!==gv){$('gd').style.display=gv;if(gv==='none')hG.off()}}   // bakiyesi olan (ya da sınırsız) herkes Gold basabilir; buton bakiyeye göre kendiliğinden açılır/kapanır
-    $('top').innerHTML=`FFA-${snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>FFA-${snap.r} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'')+(snap.rc?`<small class="rec">FFA-${snap.rc.r} YENİ REKOR ${esc(snap.rc.n)} SKOR ${Number(snap.rc.s||0).toLocaleString('tr-TR')}</small>`:'');
+    $('top').innerHTML=`${snap.r===78?'🌋 KAOS ARENASI':'FFA-'+snap.r} [${mmss(snap.tm|0)}]`+(snap.w?`<small>FFA-${snap.r} KAZANAN ${esc(snap.w.name)} SKOR ${Number(snap.w.score||0).toLocaleString('tr-TR')}</small>`:'')+(snap.zn?`<small style="color:#ffd23f">${snap.zn.brk?'⏳ Mola · sıradaki: '+esc(snap.zn.nx)+' · '+snap.zn.l+' sn':esc(snap.zn.n)+' · '+snap.zn.l+' sn'+(snap.zn.b?' · 💣 '+esc(snap.zn.bn)+' '+snap.zn.bl+' sn':'')}</small>`:'')+(snap.rc?`<small class="rec">FFA-${snap.rc.r} YENİ REKOR ${esc(snap.rc.n)} SKOR ${Number(snap.rc.s||0).toLocaleString('tr-TR')}</small>`:'');
     $('lb').innerHTML='<b>Sıralama</b>'+(snap.w?`<div class="wn" style="color:#ffd23f;font-weight:700">${esc(snap.w.name)}</div>`:'')+snap.lb.map((x,i)=>`<div class="${x[0]===me?'me':''}"${x[2]||x[3]?` style="${x[2]?'color:'+esc(x[2])+';':''}${x[3]?'font-family:'+esc(x[3]):''}"`:''}>${i+1}. ${esc(x[1])}</div>`).join('');
     $('sk').innerHTML=`Skor: ${fmt(tm)}<br>Maks.: ${fmt(best)}<br>Parçalar: ${cnt}/25`;
     {const mc=$('mm').getContext('2d');mc.clearRect(0,0,100,100);for(const q of snap.mm||[]){mc.fillStyle=q[2]?'#fff':'#5dff7a';const z=q[2]?3.5:3;mc.beginPath();mc.arc(q[0]/W*100,q[1]/W*100,z,0,6.283);mc.fill()}}
