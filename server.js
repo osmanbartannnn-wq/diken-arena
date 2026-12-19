@@ -117,7 +117,7 @@ const pidByName = n => { const k = String(n || '').toLowerCase(); if (!k) return
 function addWin(p, room, score) {   // tur kazananını hesabının profiline yazar (misafir/bot/yönetici yazılmaz)
   if (p.isBot || !p.email || !db.acc[p.email]) return;
   const a = db.acc[p.email]; pidOf(p.email);
-  a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() }); if (a.wins.length > 200) a.wins.length = 200;
+  a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() });
   rkAdd(p.email, a, score, Date.now(), p.skin || '');
 }
 // ---------- Sıralama (haftalık / günlük galibiyet yarışı) ----------
@@ -895,13 +895,19 @@ function admin(p, a) {
     case 'winadd': {   // galibiyet ekle: oyuncuya (seçili/e-posta) belirli skor aralığında N galibiyet
       const e = a.pid ? (emailByPid(String(a.pid).trim().replace(/^#/, '')) || '') : String((f && f.email) || ''), ac = db.acc[e];
       if (!ac) { msg = a.pid ? 'Bu profil koduyla oyuncu bulunamadı.' : 'Bu oyuncu misafir; galibiyet eklenmez.'; break; }
-      const lo = Math.round(+a.lo), cnt = clamp(Math.round(+a.n) || 100, 1, 200); let hi = Math.round(+a.hi || +a.lo);
+      const lo = Math.round(+a.lo), cnt = clamp(Math.round(+a.n) || 100, 1, 100000); let hi = Math.round(+a.hi || +a.lo);
       hi = Math.min(hi, 5499999);   // 5.500.000 ve üstü asla verilmez
       if (!(lo >= 1 && hi >= lo)) { msg = 'Skor aralığı geçersiz.'; break; }
       ac.wins = ac.wins || []; const have = new Set(ac.wins.map(w => w.at));
       for (let i = 0; i < cnt; i++) { let at = now - i * 60000; while (have.has(at)) at--; have.add(at); ac.wins.push({ room: 1 + Math.floor(Math.random() * NR), score: lo + Math.floor(Math.random() * (hi - lo + 1)), at }); }
-      ac.wins.sort((x, y) => y.at - x.at); if (ac.wins.length > 200) ac.wins.length = 200; save();
+      ac.wins.sort((x, y) => y.at - x.at); save();
       msg = '+' + cnt + ' galibiyet · ' + (ac.name || e) + ' (' + fmtS(lo) + (hi > lo ? '–' + fmtS(hi) : '') + ') · toplam ' + ac.wins.length;
+    } break;
+    case 'winreset': {   // profil koduyla oyuncunun tüm galibiyetlerini sıfırla
+      const e = a.pid ? (emailByPid(String(a.pid).trim().replace(/^#/, '')) || '') : String((f && f.email) || ''), ac = db.acc[e];
+      if (!ac) { msg = 'Bu profil koduyla oyuncu bulunamadı.'; break; }
+      const old = (ac.wins || []).length; ac.wins = []; save();
+      msg = 'Galibiyetler sıfırlandı · ' + (ac.name || e) + ' (' + old + ' silindi)';
     } break;
     case 'cban': {   // chat yasağı (varsayılan 3 gün = 72 saat)
       let e = '', ip = '', nm = '';
@@ -1037,11 +1043,11 @@ const server = http.createServer(async (req, res) => {
   if (mp) {
     const e = emailByPid(mp[1]); if (!e) return J({ err: 'Profil bulunamadı.' }, 404);
     const a = db.acc[e], t = accOf(u.searchParams.get('token')), own = !!(t && t.e === e), all = a.wins || [];
-    const wins = (own ? all : all.filter(x => !x.hid)).slice(0, 300).map(x => ({ room: x.room, score: x.score, at: x.at, hid: x.hid ? 1 : 0 }));
+    const wins = (own ? all : all.filter(x => !x.hid)).slice(0, 1000).map(x => ({ room: x.room, score: x.score, at: x.at, hid: x.hid ? 1 : 0 }));
     if (a.hide && !own) return J({ err: 'Kullanıcı Gizli' }, 404);   // sahibi sayfasını gizlemiş
     let rank = 1; for (const k in db.acc) if (k !== e && (db.acc[k].wins || []).filter(x => !x.hid).length > all.filter(x => !x.hid).length) rank++;
     const sk = Object.values(db.skins).filter(s => s.email === e), ok = sk.filter(s => s.status === 'ok');
-    return J({ name: a.name, own, rank, n: wins.length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => { const held = recHeld(+r, e), o = held ? recOffer(+r) : null, ok = o && (own || !o.to || (t && o.to === t.e)); return { room: +r, score: v.score, name: v.name, at: v.at, held: own ? held : undefined, world: held && isWorldRoom(+r), rskin: held && isWorldRoom(+r) && db.hall[+r].top.rskin ? db.hall[+r].top.rskin.slice(2) : '', offer: ok ? { price: o.price, priv: !!o.to, mine: own } : null }; }).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], rskin: own && a.rskin ? a.rskin.slice(2) : '', wrec: own && isWorldHolder(e), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), bonus: Math.round(a.bonus || 0), favs: a.favs || [], hcnt: [1, 2, 3, 4, 5].map(m => all.filter(x => !x.hid && x.score < m * 1e6).length), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
+    return J({ name: a.name, own, rank, n: all.filter(x => !x.hid).length, best: wins.reduce((m, x) => Math.max(m, x.score), 0), wins, recs: Object.entries(a.recs || {}).map(([r, v]) => { const held = recHeld(+r, e), o = held ? recOffer(+r) : null, ok = o && (own || !o.to || (t && o.to === t.e)); return { room: +r, score: v.score, name: v.name, at: v.at, held: own ? held : undefined, world: held && isWorldRoom(+r), rskin: held && isWorldRoom(+r) && db.hall[+r].top.rskin ? db.hall[+r].top.rskin.slice(2) : '', offer: ok ? { price: o.price, priv: !!o.to, mine: own } : null }; }).sort((x, y) => y.score - x.score).slice(0, 24), skins: own ? ok.map(s => ({ id: s.id, name: s.name })) : [], rskin: own && a.rskin ? a.rskin.slice(2) : '', wrec: own && isWorldHolder(e), pend: own ? sk.filter(s => s.status === 'pending').length : 0, ...(own ? { gold: Math.round(goldBal(e)), bonus: Math.round(a.bonus || 0), favs: a.favs || [], hcnt: [1, 2, 3, 4, 5].map(m => all.filter(x => !x.hid && x.score < m * 1e6).length), names: a.names || [], hideCost: HIDE_COST, nameCost: NAME_COST } : {}) });
   }
   if (p === '/api/name/mine') { const t = accOf(u.searchParams.get('token')); if (!t) return J({ err: 'Giriş yapmalısın.' }); return J({ owned: t.a.owned || [], gold: Math.round(goldBal(t.e)), cost: NAME_COST }); }
   if (req.method === 'POST' && p === '/api/name/buy') {
@@ -1124,14 +1130,14 @@ const server = http.createServer(async (req, res) => {
       const lo = Math.round(+b.score), hi = b.score2 === '' || b.score2 == null ? lo : Math.round(+b.score2), cnt = Math.round(+b.count || 1), rr = parseInt(b.room);
       if (!(lo >= 1 && lo <= 1e9 && hi >= 1 && hi <= 1e9)) return J({ err: 'Skor 1 ile 1.000.000.000 arasında olmalı.' });
       if (hi < lo) return J({ err: 'En yüksek skor, en düşükten küçük olamaz.' });
-      if (!(cnt >= 1 && cnt <= 200)) return J({ err: 'Adet 1-200 arasında olmalı.' });
+      if (!(cnt >= 1 && cnt <= 100000)) return J({ err: 'Adet 1-100.000 arasında olmalı.' });
       a.wins = a.wins || []; const have = new Set(a.wins.map(w => w.at)), rnds = [];
       for (let i = 0; i < cnt; i++) {   // her galibiyet 1 dk arayla; skor lo-hi arası rastgele (lo=hi ise sabit); oda boşsa karışık
         let at = now - i * 60000; while (have.has(at)) at--; have.add(at);
         const sc = lo + Math.floor(Math.random() * (hi - lo + 1)), room = rr >= 1 ? clamp(rr, 1, NR) : 1 + Math.floor(Math.random() * NR);
         a.wins.push({ room, score: sc, at }); rnds.push(sc);
       }
-      a.wins.sort((x, y) => y.at - x.at); if (a.wins.length > 200) a.wins.length = 200;
+      a.wins.sort((x, y) => y.at - x.at);
       const sc = lo, room = rr >= 1 ? 'FFA-' + clamp(rr, 1, NR) : 'karışık oda';
       log('galibiyet verildi ' + cnt + ' adet · ' + (lo === hi ? lo.toLocaleString('tr-TR') : lo.toLocaleString('tr-TR') + '–' + hi.toLocaleString('tr-TR')) + ' · ' + room, (a.name || '') + ' (' + pidOf(e) + ')'); save();
       return J({ ok: 1, n: a.wins.length });

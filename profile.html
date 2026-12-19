@@ -170,7 +170,7 @@ function draw(){
   if(d.own)h+=`<div class="nbuy"><input id="nbuy" maxlength="14" placeholder="İstediğin isim"> <button class="pb" id="nbuyb">İsim Satın Al (${fmt(d.nameCost||1000000)} Gold)</button>${bmsg?`<br><span class="bm ${bmsg.ok?'k':'e'}">${esc(bmsg.t)}</span>`:''}<div class="sn2">Aldığın isim sadece sana ait olur, kimse kullanamaz.</div></div>`;
   if(d.own)h+=`<button class="pill" id="mg">Galibiyet gizleme / yönet</button><div class="note">Gizlenenler başka oyunculara çıkmaz. Gizleme başına <b>${fmt(d.hideCost)}</b> bonus gold. Tekrar göstermek ücretsiz.</div>${err?`<div class="err">${esc(err)}</div>`:''}`;
   const vw=d.wins.filter(w=>!w.hid);   // gizlenenler sayfada görünmez, sadece yönet penceresinde
-  h+=`<div class="cnt" id="skins">${fmt(vw.length)} Galibiyet</div>`;
+  h+=`<div class="cnt" id="skins">${fmt(d.n!=null?d.n:vw.length)} Galibiyet</div>`;
   h+=`<div class="bars${manage?' mg':''}">${vw.length?vw.map(w=>`<div class="b${w.hid?' h':''}" style="width:${widthOf(w.score)}%;background-color:${colOf(w.score)}" data-at="${w.at}" data-h="${w.hid}">FFA-${w.room}<small>${fmt(w.score)}</small></div>`).join(''):'<p class="em">Henüz galibiyet yok. 60 dakikalık turu en yüksek skorla bitiren kazanır.</p>'}</div>`;
   $('v').innerHTML=h;
 }

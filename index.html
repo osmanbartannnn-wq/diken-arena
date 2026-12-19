@@ -519,7 +519,10 @@ function admDraw(){
       +`<div class="bx"><h3>Chat yasaklıları (${(d.cbans||[]).length})</h3>${cl}</div>`
       +(d.mod?'':`<div class="bx"><h3>Moderatörler (${(d.mods||[]).length})</h3><div class="rw"><input id="mp" inputmode="numeric" placeholder="Profil kodu, örn. 751"><button class="bt g f0" data-x="addmod">Mod yap</button></div>${(d.mods||[]).map(m=>`<div class="pl"><span>${esc(m.name)}<small>#${esc(m.pid)}</small></span><button class="bt n f0" data-x="delmod" data-v="${esc(m.pid)}">Çıkar</button></div>`).join('')||emp('Moderatör yok.')}<small style="color:#7d869b">Moderatör oyuna girince YÖN düğmesinde sadece Oyuncular ve Chat Ban sekmelerini görür; en fazla 3 gün chat ban atabilir.</small></div>`)}
   else if(aT==='wn'){
-    b=`<div class="bx"><h3>Galibiyet ekle (+100) — profil koduyla</h3><div class="rw"><input id="we" inputmode="numeric" placeholder="Profil kodu, örn. 751"></div>
+    b=`<div class="bx"><h3>Galibiyet ekle / sıfırla — profil koduyla</h3><div class="rw"><input id="we" inputmode="numeric" placeholder="Profil kodu, örn. 751"></div>
+      <div class="rw"><input id="wc" inputmode="numeric" placeholder="Kaç galibiyet? (1-100000)" value="100"></div>
+      <div class="rw"><input id="wlo" inputmode="numeric" placeholder="En düşük skor" value="5000000"><input id="whi" inputmode="numeric" placeholder="En yüksek skor" value="5499999"></div>
+      <div class="rw"><button class="bt g" data-x="wadd3">Galibiyet ekle</button><button class="bt g" data-x="wreset">Galibiyetleri sıfırla</button></div>
       <div class="rw"><button class="bt g" data-x="wadd2" data-v="5000000:5499999">+100 · 5M–5.49M</button></div>
       <div class="rw"><button class="bt g" data-x="wadd2" data-v="500000:1000000">+100 · 1M ve altı</button><button class="bt g" data-x="wadd2" data-v="2000000:3000000">+100 · 2M ve üstü</button></div>
       <small style="color:#7d869b">Oyuncu odadaysa Oyuncular sekmesinden dokununca da ekleyebilirsin.</small></div>`}
@@ -600,6 +603,8 @@ $('ap').addEventListener('click',e=>{
   else if(x==='clrchat')adm({a:'clrchat'});
   else if(x==='wadd'){const[lo,hi]=v.split(':'),p=admD.players.find(o=>o.id===aSel);if(!p||!p.email){amsg2='Bu oyuncu misafir; galibiyet için hesap gerekir.';admDraw();return}if(confirm(p.name+' hesabına +100 galibiyet eklensin mi?'))adm({a:'winadd',id:aSel,lo:+lo,hi:+hi,n:100})}
   else if(x==='wadd2'){const[lo,hi]=v.split(':'),c=$('we').value.trim();if(c&&confirm('#'+c.replace(/^#/,'')+' kodlu oyuncuya +100 galibiyet eklensin mi?'))adm({a:'winadd',pid:c,lo:+lo,hi:+hi,n:100})}
+  else if(x==='wadd3'){const c=$('we').value.trim(),n=+$('wc').value||0,lo=+$('wlo').value||0,hi=+$('whi').value||lo;if(c&&n>=1&&lo>=1&&confirm('#'+c.replace(/^#/,'')+' kodlu oyuncuya +'+n+' galibiyet eklensin mi?'))adm({a:'winadd',pid:c,lo:lo,hi:hi,n:n})}
+  else if(x==='wreset'){const c=$('we').value.trim();if(c&&confirm('#'+c.replace(/^#/,'')+' kodlu oyuncunun TÜM galibiyetleri silinsin mi?'))adm({a:'winreset',pid:c})}
   else if(x==='cban'){const p=admD.players.find(o=>o.id===aSel);if(p&&confirm(p.name+' için '+(+v>=24?+v/24+' gün':v+' saat')+' chat yasağı atılsın mı?'))adm({a:'cban',id:aSel,hours:+v})}
   else if(x==='cban2'){const c=$('ce').value.trim();if(c&&confirm('#'+c.replace(/^#/,'')+' kodlu oyuncuya 3 gün chat yasağı atılsın mı?')){adm({a:'cban',pid:c,hours:72});$('ce').value=''}}
   else if(x==='cunban')adm({a:'cunban',k:v});
