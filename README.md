@@ -70,3 +70,10 @@ Agar tarzı çok oyunculu oyun: 77 FFA odası, botlar, hesap sistemi, **Onur Tab
 - Ana ekran telefonda da Ugarz gibi geniş yerleşimde açılır; küçük gelirse **Büyük menü** kutusunu işaretle.
 - Sayfam'daki İsim Satın Al kutusu renkli yapıldı, Kayıtlı İsimler ortalandı.
 - GitHub'a yüklenecek dosyalar: `server.js`, `index.html`, `profile.html`, `README.md`.
+
+## v2.8 (videodaki ugarz.com'a göre eklenenler)
+- **Sıralama sayfası** (`/siralama`, menüde *Sıralama*): Haftalık, Günlük, Geçmiş Günler, Haftalar ve Kurallar sekmeleri; hafta/gün bitiş sayaçları, "şu an önde", birinciyle fark. Her galibiyet (en az 1.000 skor) sayılır; eşitlikte toplam skor yüksek olan öne geçer. 30 sn'de bir yenilenir.
+- **Elmas ödülleri:** Gün birincisine 1.500, hafta ilk 5'e 7.500 / 5.000 / 2.500 / 2.000 / 1.500 elmas; dönem bittikten ~3 dk sonra hesaba otomatik eklenir. Gün ve hafta sınırı Türkiye saatiyle 22:30 (hafta Pazartesi 22:30). Sabitler `server.js` başında: `RK_MIN`, `RK_DAY_DIA`, `RK_WEEK_DIA`.
+- **En İyi Klanlar** artık ayrı sayfa (`/bestclans`).
+- **Canlı ödül havuzu:** Sol üstte `Ödül 45.316.330` ve `Basılan gold ödüle ekleniyor 00:41`. Turun son 60 saniyesinde basılan Gold ödül havuzuna eklenir, tur kazananı havuzun tamamını alır, yeni turda havuz `ROOM_PRIZE`'a döner. Süre: `PRIZE_WINDOW` (varsayılan 60 sn).
+- GitHub'a yüklenecek yeni/değişen dosyalar: `server.js`, `index.html`, `siralama.html` (yeni), `bestclans.html` (yeni), `README.md`.

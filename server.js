@@ -8,6 +8,9 @@ const W = 16000, NR = 77, ROUND = 3600e3, DT = 0.05, START = 60, CAP = 220000, M
 const GOLD_START = 50e6, GOLD_CAP = +process.env.GOLD_CAP || 4000000, GOLD_COST = 200, HIDE_COST = 250000, ADMIN_DIA = 10000, GOLD_GROW = 1.03, GOLD_SOFT = +process.env.GOLD_SOFT || 800000, GOLD_DECAY = +process.env.GOLD_DECAY || 0.998;   // GOLD_DECAY: GOLD_CAP üstünde Gold basılı tutulursa her tick kütle bu oranda düşer (Ugarz gibi);   // kayıt Gold'u, Gold ile ulaşılabilecek en yüksek kütle, tick başına Gold maliyeti, galibiyet gizleme ücreti
 const SHOUT_COST = +process.env.SHOUT_COST || 5000000, SHOUT_CD = 20e3;   // Haykır: tüm odalara duyuru ücreti (Gold) ve bekleme süresi
 const ROOM_PRIZE = +process.env.ROOM_PRIZE || 25000000, PRIZE_MIN_PL = 2;   // tur kazananına Gold ödülü; ödül için turun sonunda odada en az PRIZE_MIN_PL gerçek oyuncu hayatta olmalı (tek başına sömürmeyi önler)
+const PRIZE_WINDOW = +process.env.PRIZE_WINDOW || 60;   // turun son kaç saniyesinde basılan Gold ödül havuzuna eklenir (videodaki "Basılan gold ödüle ekleniyor 00:41")
+const RK_MIN = 1000, RK_DAY_DIA = 1500, RK_WEEK_DIA = [7500, 5000, 2500, 2000, 1500];   // sıralama: en az 1.000 skorlu galibiyet sayılır; gün birincisine 1.500, hafta ilk 5'e 7.500/5.000/2.500/2.000/1.500 elmas
+const RK_DAY0 = 19.5 * 3600e3, RK_WK0 = 4 * 86400e3 + 19.5 * 3600e3, RK_PAY_DELAY = 3 * 60e3;   // gün/hafta sınırı: Türkiye saatiyle 22:30 (UTC 19:30); hafta Pazartesi 22:30'da başlar
 const FOOD_N = 3000, FOOD_M = 2, THORN_M = 150, THORN_N = 24, EJ_M = 16, EJ_COST = 18;
 const FOOD_FULL = +process.env.FOOD_FULL || 0, gk = m => FOOD_FULL ? Math.max(0, 1 - m / FOOD_FULL) : 1;   // Agar: yem kazancı sabit (FOOD_FULL=0 kapalı); büyük hücreyi artık orantılı erime sınırlar
 const SCORE_DECAY = (process.env.SCORE_DECAY !== undefined && process.env.SCORE_DECAY !== '' ? +process.env.SCORE_DECAY : 0.002) * DT;   // Agar: saniyede %0,2 erime (her parça, kütleyle orantılı)   // yem kazancı kütle büyüdükçe azalır, FOOD_FULL'da sıfırlanır: büyük hücre yemle büyüyemez, erime onu küçültür
@@ -92,7 +95,45 @@ function addWin(p, room, score) {   // tur kazananını hesabının profiline ya
   if (p.isBot || !p.email || !db.acc[p.email]) return;
   const a = db.acc[p.email]; pidOf(p.email);
   a.wins = a.wins || []; a.wins.unshift({ room, score, at: Date.now() }); if (a.wins.length > 200) a.wins.length = 200;
+  rkAdd(p.email, a, score, Date.now(), p.skin || '');
 }
+// ---------- Sıralama (haftalık / günlük galibiyet yarışı) ----------
+const dayIdx = t => Math.floor((t - RK_DAY0) / 86400e3), weekIdx = t => Math.floor((t - RK_WK0) / (7 * 86400e3));
+const dayStart = k => k * 86400e3 + RK_DAY0, weekStart = k => k * 7 * 86400e3 + RK_WK0;
+function RK() {
+  if (db.rk) return db.rk;
+  const now = Date.now(); db.rk = { d: {}, w: {}, pd: dayIdx(now) - 1, pw: weekIdx(now) - 1 };   // ilk kurulumda geçmiş dönemler için ödeme yapılmaz
+  for (const e in db.acc) for (const x of db.acc[e].wins || []) if (x.score >= RK_MIN && x.at > weekStart(weekIdx(now) - 1)) rkAdd(e, db.acc[e], x.score, x.at, '');   // mevcut galibiyetlerden doldur
+  return db.rk;
+}
+function rkAdd(e, a, score, at, skin) {
+  if (score < RK_MIN || e === ADMIN_EMAIL) return;
+  const R_ = RK();
+  for (const [o, k] of [[R_.d, dayIdx(at)], [R_.w, weekIdx(at)]]) {
+    const m = o[k] || (o[k] = {}), x = m[e] || (m[e] = { n: 0, s: 0 });
+    x.n++; x.s += score; x.name = a.name; if (skin) x.skin = skin;
+  }
+  save();
+}
+function rkTop(m, lim) {   // galibiyet sayısı, eşitlikte toplam skor yüksek olan öne geçer
+  return Object.entries(m || {}).filter(([e]) => db.acc[e] && !db.acc[e].ban).map(([e, x]) => ({ e, name: db.acc[e].name || x.name, skin: x.skin || '', pid: pidOf(e), n: x.n, s: x.s }))
+    .sort((a, b) => b.n - a.n || b.s - a.s).slice(0, lim);
+}
+const rkOut = (L_, withDia) => L_.map((x, i) => ({ rank: i + 1, name: x.name, skin: x.skin, pid: x.pid, n: x.n, s: x.s, diff: i ? x.n - L_[0].n : 0, dia: withDia(i) }));
+function rkPay() {   // biten gün/hafta birincilerine elmas ekler (dönem bittikten birkaç dk sonra)
+  const R_ = RK(), now = Date.now(); let ch = 0;
+  while (dayStart(R_.pd + 2) + RK_PAY_DELAY <= now) {
+    R_.pd++; const w = rkTop(R_.d[R_.pd], 1)[0];
+    if (w) { db.acc[w.e].dia = (db.acc[w.e].dia || 0) + RK_DAY_DIA; ch = 1; }
+  }
+  while (weekStart(R_.pw + 2) + RK_PAY_DELAY <= now) {
+    R_.pw++; rkTop(R_.w[R_.pw], 5).forEach((w, i) => { db.acc[w.e].dia = (db.acc[w.e].dia || 0) + RK_WEEK_DIA[i]; ch = 1; });
+  }
+  for (const k in R_.d) if (+k < dayIdx(now) - 45) { delete R_.d[k]; ch = 1; }
+  for (const k in R_.w) if (+k < weekIdx(now) - 12) { delete R_.w[k]; ch = 1; }
+  if (ch) save();
+}
+setInterval(() => { try { rkPay(); } catch (e) { console.error('sıralama', e); } }, 60000);
 const GAL_NAMES = ['gunbatimi', 'gunes', 'okyanus', 'dalga', 'aurora', 'orman', 'galaksi', 'sarmal', 'gece', 'neon', 'halka', 'yildiz', 'isik', 'mandala', 'cicek', 'kristal', 'buz', 'ates', 'nane', 'kehribar', 'pembe', 'mor', 'mercan', 'cizgi', 'satranc', 'kum'];   // yerleşik telifsiz galeri skinleri (görüntü tarayıcıda çizilir)
 function skinFor(raw, email) {      // 'u:<id>' sadece sahibi kullanabilir ve onaylı olmalı
   raw = String(raw || '').trim();
@@ -299,10 +340,11 @@ function endRound(r) {
   if (top) { hall(r.n).win = { name: top.name, score: Math.round(tt), skin: top.skin || '', email: top.email || '' }; addWin(top, r.n, Math.round(tt)); save(); bc(r, { t: 'chatx', x: '🏆 Tur bitti! Kazanan: ' + top.name });
     const humans = [...r.ps].filter(q => q.alive && !q.spec).length;
     if (top.email && db.acc[top.email] && (humans >= PRIZE_MIN_PL || top.adm)) {   // yönetici tek başına bile ödül alır (deneme için)   // Ödül: kazanan giriş yapmış oyuncu ise hesabına eklenir
-      goldBal(top.email); db.acc[top.email].gold += ROOM_PRIZE; save();
-      bc(r, { t: 'chatx', x: '💰 ' + top.name + ' ' + ROOM_PRIZE.toLocaleString('tr-TR') + ' Gold ödül kazandı!' });
+      const pz = r.prize || ROOM_PRIZE; goldBal(top.email); db.acc[top.email].gold += pz; save();
+      bc(r, { t: 'chatx', x: '💰 ' + top.name + ' ' + pz.toLocaleString('tr-TR') + ' Gold ödül kazandı!' });
     } }
   else bc(r, { t: 'chatx', x: '⏱ Tur yenilendi.' });
+  r.prize = ROOM_PRIZE;   // yeni tur: havuz başlangıç değerine döner
   for (const p of r.ps) { record(p); if (p.alive) spawn(p); }
   for (const b of r.world.bots) spawn(b);
   r.world.pel.length = 0; r.world.food.length = 0; r.world.thorn.length = 0;
@@ -399,7 +441,7 @@ function tickRoom(r) {
     if (gold && !vipGold(p)) {   // normal oyuncu: Gold bakiyesinden düşer
       if (!p.email || goldBal(p.email) < GOLD_COST) gold = false;
       else {
-        db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; save();
+        db.acc[p.email].gold -= GOLD_COST; p.gs = (p.gs || 0) + GOLD_COST; if (r.endsAt - now <= PRIZE_WINDOW * 1000) r.prize = (r.prize || ROOM_PRIZE) + GOLD_COST; save();   // son dakikada basılan Gold ödül havuzuna eklenir
         const t = tot(p);   // GOLD_CAP'ten sonra büyüme yavaşça sönümlenir ve erime çarpanı (GOLD_DECAY) ile birleşir: yükselirken aynı anda düşer, ~4,6M civarında dengelenir
         if (t > GOLD_CAP) { const x = Math.min(1, (t - GOLD_CAP) / GOLD_SOFT); gf = (1 + (GOLD_GROW - 1) * (1 - x) * (1 - x)) * GOLD_DECAY; }
       }
@@ -528,7 +570,7 @@ function snapshots(r, all, now) {
     for (const o of w.food) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) f.push([o.x | 0, o.y | 0, o.h]);
     for (const o of w.pel) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) pl.push([o.x | 0, o.y | 0, o.h | 0]);
     for (const o of w.thorn) s.push([o.id, o.x | 0, o.y | 0]);
-    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, sp, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
+    snd(p.ws, { t: 's', e, f, p: pl, s, lb: w.lb, r: r.n, tm, w: win, n, sp, pz: r.prize || ROOM_PRIZE, pw: r.endsAt - Date.now() <= PRIZE_WINDOW * 1000 ? Math.max(0, Math.ceil((r.endsAt - Date.now()) / 1000)) : -1, gb: vipGold(p) ? -1 : (p.email ? Math.round(goldBal(p.email)) : undefined) });
   }
 }
 
@@ -594,7 +636,7 @@ function join(ws, m) {
   ws.p = p; syncHallSkin(p); activate(r); r.ps.add(p); if (!p.spec) spawn(p);
   if (!p.spec && p.fx.enter) bc(r, { t: 'efx', id: p.id, k: p.fx.enter, n: p.name });
   if (nameTaken) snd(ws, { t: 'chatx', x: 'Bu isim başkasına ait, farklı bir isimle girdin. İsim satın alarak kendi ismini ayırabilirsin.' });
-  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: ROOM_PRIZE, chat: r.chat.slice(-20) });
+  snd(ws, { t: 'init', id: p.id, spec: p.spec, gold: isGold(p), admin: p.adm, pz: r.prize || ROOM_PRIZE, chat: r.chat.slice(-20) });
 }
 
 // ---------- yönetim ----------
@@ -837,7 +879,7 @@ const server = http.createServer(async (req, res) => {
   const J = (o, c = 200) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (p === '/healthz') return res.end('ok');
   if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'index.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('index.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
-  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html' }[p];
+  const PG = { '/halloffame': 'halloffame.html', '/bestplayers': 'bestplayers.html', '/lastrecords': 'lastrecords.html', '/skinyukle': 'skin.html', '/siralama': 'siralama.html', '/bestclans': 'bestclans.html' }[p];
   if (PG) return fs.readFile(path.join(__dirname, PG), (e, d) => { if (e) { res.writeHead(500); return res.end(PG + ' yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (p === '/market' || p === '/market.html') return fs.readFile(path.join(__dirname, 'market.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('market.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
   if (/^\/(?:p|tr\/home)\/([0-9a-f]{10}|\d{1,9})$/.test(p)) return fs.readFile(path.join(__dirname, 'profile.html'), (e, d) => { if (e) { res.writeHead(500); return res.end('profile.html yok'); } res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(d); });
@@ -959,6 +1001,16 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req, 700000), t = accOf(b.token); if (!t) return J({ err: 'Giriş yapmalısın.' });
     if (p === '/api/skin/del') { const s = db.skins[b.id]; if (s && s.email === t.e) skinRemove(s.id); return J({ ok: 1 }); }
     return J(skinUpload(t, b));
+  }
+  if (p === '/api/ranking') {
+    const now = Date.now(), R_ = RK(), dk = dayIdx(now), wk = weekIdx(now);
+    const dl = rkTop(R_.d[dk], 30), wl = rkTop(R_.w[wk], 30), pd = rkTop(R_.d[dk - 1], 1)[0];
+    const days = [], weeks = [];
+    for (let k = dk - 1; k > dk - 15; k--) { const w = rkTop(R_.d[k], 1)[0]; if (w) days.push({ from: dayStart(k), to: dayStart(k + 1), name: w.name, skin: w.skin, pid: w.pid, n: w.n, paid: k <= R_.pd ? RK_DAY_DIA : 0 }); }
+    for (let k = wk - 1; k > wk - 9; k--) { const t = rkTop(R_.w[k], 5); if (t.length) weeks.push({ from: weekStart(k), to: weekStart(k + 1), top: rkOut(t, i => k <= R_.pw ? RK_WEEK_DIA[i] : 0) }); }
+    return J({ now, minScore: RK_MIN, dayFrom: dayStart(dk), dayTo: dayStart(dk + 1), weekFrom: weekStart(wk), weekTo: weekStart(wk + 1),
+      dayPrize: RK_DAY_DIA, weekPrize: RK_WEEK_DIA, day: rkOut(dl, i => i ? 0 : RK_DAY_DIA), week: rkOut(wl, i => RK_WEEK_DIA[i] || 0),
+      prevDay: pd ? { name: pd.name, skin: pd.skin, pid: pd.pid, n: pd.n, from: dayStart(dk - 1), to: dayStart(dk) } : null, days, weeks });
   }
   if (p === '/api/rooms') return J({ rooms: rooms.slice(1).map(r => ({ n: r.n, c: r.ps.size })) });
   if (p === '/api/me') { const e = db.tok[u.searchParams.get('token')]; return J(e && db.acc[e] ? { email: e, name: db.acc[e].name, pid: pidOf(e), gold: Math.round(goldBal(e)) } : { err: 'yok' }); }

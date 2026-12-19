@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Sıralama — Haftanın En İyileri</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--a:#8b5cf6;--b:#ec4899;--c:#22d3ee;--bg:#090a1c;--card:#12132b;--ln:#2a2c55}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#eef0ff;font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(circle at 85% 0,#6d28d933 0,transparent 45%),radial-gradient(circle at 0 40%,#ec489922 0,transparent 45%),var(--bg) fixed}
+.back{display:inline-block;margin:calc(10px + env(safe-area-inset-top,0px)) 0 0 12px;color:#fff;text-decoration:none;background:#0006;border:1px solid #fff3;border-radius:999px;padding:7px 14px;font-weight:600}
+.wrap{max-width:900px;margin:0 auto;padding:6px 12px 40px}
+h1{margin:14px 0 6px;font-size:clamp(30px,9vw,56px);line-height:1;letter-spacing:1px;text-transform:uppercase;background:linear-gradient(90deg,var(--b),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:#c9cbf0;margin:0 0 14px}.lead b{color:#fff}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
+.tabs button{flex:0 0 auto;background:var(--card);color:#c9cbf0;border:1px solid var(--ln);border-radius:10px;padding:9px 14px;font:600 14px inherit;cursor:pointer}
+.tabs button.on{background:linear-gradient(90deg,#6d28d9,#a21caf);color:#fff;border-color:transparent}
+.cd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 12px}
+.box small{display:block;color:#9ea2d6;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.box .t{font:700 26px/1.2 ui-monospace,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:5px;background:#ffffff18;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b))}
+h2{margin:18px 0 8px;font-size:20px;text-transform:uppercase;letter-spacing:.04em}
+.lead2{background:var(--card);border:1px solid #22d3ee55;border-radius:14px;padding:14px;display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.lead2 .nm{font-size:clamp(20px,6vw,32px);font-weight:800;word-break:break-word}.lead2 p{margin:4px 0 0;color:#b9bce8}
+.tag{display:inline-block;background:#22d3ee;color:#031318;font-weight:800;font-size:11px;border-radius:5px;padding:3px 8px;margin-bottom:6px}
+.av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;background:#1d1a52;border:2px solid #fff3;flex:0 0 auto;font-weight:700}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--ln)}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9ea2d6;font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.rk{font:800 18px ui-monospace,Menlo,monospace;width:46px}
+tr.r1 td.rk{color:#facc15}tr.r2 td.rk{color:#d1d5db}tr.r3 td.rk{color:#fb923c}
+td.pl{display:flex;align-items:center;gap:8px;min-width:0}td.pl a{color:#fff;text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dia{color:#22d3ee;font-weight:700}.mut{color:#8d91c8}
+.em{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:26px;text-align:center;color:#9ea2d6}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rule{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.rule b.k{display:block;font:800 24px ui-monospace,monospace;color:#a78bfa}.rule h3{margin:2px 0 4px;font-size:14px;text-transform:uppercase}.rule p{margin:0;color:#c9cbf0;font-size:13px}
+.hist{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:8px}.hist .h{color:#9ea2d6;font-size:12px;margin-bottom:6px}
+.hist .row{display:flex;align-items:center;gap:8px;padding:3px 0}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.hide-s{display:none}}
+</style>
+</head>
+<body>
+<a class="back" href="/" onclick="if(window.opener){window.close();return false}">← Oyuna dön</a>
+<div class="wrap">
+<h1>Haftanın En İyileri</h1>
+<p class="lead" id="lead">Aldığın her galibiyet sıralamaya yazılır. Haftayı ilk beşte bitirenler elmas kazanır. Her günün birincisi de <b>1.500 elmas</b> alır.</p>
+<div class="tabs" id="tabs"></div>
+<div class="cd"><div class="box"><small>Hafta bitişine</small><div class="t" id="cw">--</div><div class="bar"><i id="bw" style="width:0"></i></div></div><div class="box"><small>Gün bitişine</small><div class="t" id="cdd">--</div><div class="bar"><i id="bd" style="width:0"></i></div></div></div>
+<div id="pg"><div class="em">Yükleniyor…</div></div>
+<p class="mut" style="text-align:center;margin-top:18px">Saatler Türkiye saatidir (UTC+3). Sıralama 30 saniyede bir kendiliğinden yenilenir.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Number(n).toLocaleString('tr-TR');
+const av=(s,z,nm)=>{s=String(s||'');const i=/^u:[0-9a-f]{10}$/.test(s);return`<span class="av" style="width:${z}px;height:${z}px;font-size:${z*.45}px">${i?`<img src="/api/skin/img/${s.slice(2)}" alt="">`:esc((nm||'?').charAt(0).toUpperCase())}</span>`};
+const lk=(x,t)=>x&&x.pid?`<a href="/tr/home/${x.pid}">${t}</a>`:`<a>${t}</a>`;
+const tz={timeZone:'Europe/Istanbul'},dt=t=>new Date(t).toLocaleString('tr-TR',{...tz,day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),dts=t=>new Date(t).toLocaleDateString('tr-TR',{...tz,day:'numeric',month:'short'});
+const TABS=[['w','Haftalık'],['d','Günlük'],['pd','Geçmiş Günler'],['pw','Haftalar'],['r','Kurallar']];
+let tab=(location.hash||'#w').slice(1),D=null;if(!TABS.some(t=>t[0]===tab))tab='w';
+function drawTabs(){$('tabs').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" data-t="${t[0]}">${t[1]}</button>`).join('');document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;location.hash=tab;drawTabs();draw()})}
+const dia=n=>n?`<span class="dia">${fmt(n)} 💎</span>`:'<span class="mut">—</span>';
+function table(L,head,dcol){if(!L.length)return'<div class="em">Henüz galibiyet yok. İlk galibiyeti sen al!</div>';
+ return`<table><tr><th>Sıra</th><th>Oyuncu</th><th class="n">${head}</th><th class="n hide-s">Birinciyle fark</th><th class="n">Ödül</th></tr>${L.map(x=>`<tr class="r${x.rank}"><td class="rk">${String(x.rank).padStart(2,'0')}</td><td class="pl">${av(x.skin,30,x.name)}${lk(x,esc(x.name))}</td><td class="n"><b>${fmt(x.n)}</b></td><td class="n hide-s mut">${x.diff?fmt(x.diff):'—'}</td><td class="n">${dia(x.dia)}</td></tr>`).join('')}</table>`}
+function leader(x,sub){return x?`<div class="lead2">${av(x.skin,64,x.name)}<div><span class="tag">ŞU AN ÖNDE</span><div class="nm">${lk(x,esc(x.name))}</div><p>${sub(x)}</p></div></div>`:''}
+function draw(){const d=D;if(!d){return}let h='';
+ if(tab==='w'){const L=d.week;h=`<h2>Haftalık Sıralama</h2><p class="mut">Hafta bitince ilk 5 elmas kazanır: ${d.weekPrize.map((v,i)=>(i+1)+'. '+fmt(v)).join(' · ')}</p>`+leader(L[0],x=>`Bu hafta ${fmt(x.n)} galibiyet${L[1]?`, ikinciyle arasında ${fmt(x.n-L[1].n)} fark var`:''}.`)+table(L,'Galibiyet')}
+ else if(tab==='d'){const L=d.day;h=`<h2>Günün Birincisi</h2><p class="mut">${dt(d.dayFrom)} – ${dt(d.dayTo)}</p>`+leader(L[0],x=>`Bugün ${fmt(x.n)} galibiyet${L[1]?`, ikinciyle arasında ${fmt(x.n-L[1].n)} fark var`:''}. 22:30'da önde olan ${fmt(d.dayPrize)} elmas alır.`)+table(L,'Bugün')+(d.prevDay?`<div class="hist" style="margin-top:10px"><div class="h">Önceki gün (${dt(d.prevDay.from)} – ${dt(d.prevDay.to)})</div><div class="row">${av(d.prevDay.skin,28,d.prevDay.name)}${lk(d.prevDay,'<b>'+esc(d.prevDay.name)+'</b>')} <span class="mut">· ${fmt(d.prevDay.n)} galibiyet</span></div></div>`:'')}
+ else if(tab==='pd'){h='<h2>Geçmiş Günler</h2>'+(d.days.length?d.days.map(x=>`<div class="hist"><div class="h">${dt(x.from)} – ${dt(x.to)}</div><div class="row">${av(x.skin,32,x.name)}${lk(x,'<b>'+esc(x.name)+'</b>')}<span style="margin-left:auto"><b>${fmt(x.n)}</b> gb · ${dia(x.paid)}</span></div></div>`).join(''):'<div class="em">Henüz biten gün yok.</div>')}
+ else if(tab==='pw'){h='<h2>Geçmiş Haftalar</h2>'+(d.weeks.length?d.weeks.map(w=>`<div class="hist"><div class="h">${dts(w.from)} – ${dts(w.to)}</div>${w.top.map(x=>`<div class="row"><span class="mut" style="width:22px">${x.rank}.</span>${av(x.skin,26,x.name)}${lk(x,esc(x.name))}<span style="margin-left:auto"><b>${fmt(x.n)}</b> gb · ${dia(x.dia)}</span></div>`).join('')}</div>`).join(''):'<div class="em">Henüz biten hafta yok.</div>')}
+ else h=`<h2>Kurallar</h2><div class="grid">${[
+ ['Başlangıç','Sıralama her hafta kendiliğinden yeniden başlar.'],
+ ['Hafta','Pazartesi 22:30\'da başlar, 7 gün sonra Pazartesi 22:30\'da biter. Bitince sıralama sıfırlanır.'],
+ ['Gün','Her gün 22:30\'dan ertesi gün 22:30\'a kadar. O an birinci olan <b>'+fmt(d.dayPrize)+' elmas</b> alır.'],
+ ['Haftalık ödüller',d.weekPrize.map((v,i)=>(i+1)+'. <b>'+fmt(v)+'</b>').join(', ')+' elmas.'],
+ ['Ödeme','Elmaslar dönem bittikten birkaç dakika sonra hesabına eklenir.'],
+ ['Sayılan galibiyetler','En az <b>'+fmt(d.minScore)+' skorla</b> alınan galibiyetler sayılır. Misafir, bot ve yönetici galibiyetleri sayılmaz.'],
+ ['Eşitlik','Galibiyet sayısı eşitse toplam skoru yüksek olan öne geçer.'],
+ ['Hile ve çoklu hesap','Banlı hesaplar sıralamaya girmez. Hile ya da çoklu hesap çıkarsa ödül geri alınır.'],
+ ['Güncelleme','Sıralama 30 saniyede bir kendiliğinden yenilenir.']].map((r,i)=>`<div class="rule"><b class="k">${String(i+1).padStart(2,'0')}</b><h3>${r[0]}</h3><p>${r[1]}</p></div>`).join('')}</div>`;
+ $('pg').innerHTML=h}
+const dhms=ms=>{ms=Math.max(0,ms/1000|0);const g=ms/86400|0,s=ms%86400,p=n=>String(n).padStart(2,'0');return(g?g+'g ':'')+p(s/3600|0)+':'+p(s%3600/60|0)+':'+p(s%60)};
+let off=0;
+function tick(){if(!D)return;const n=Date.now()+off;$('cw').textContent=dhms(D.weekTo-n);$('cdd').textContent=dhms(D.dayTo-n);$('bw').style.width=Math.min(100,(n-D.weekFrom)/(D.weekTo-D.weekFrom)*100)+'%';$('bd').style.width=Math.min(100,(n-D.dayFrom)/(D.dayTo-D.dayFrom)*100)+'%';if(n>D.dayTo)load()}
+async function load(){try{D=await (await fetch('/api/ranking')).json();off=D.now-Date.now();draw();tick()}catch{$('pg').innerHTML='<div class="em">Yüklenemedi.</div>'}}
+drawTabs();load();setInterval(load,30000);setInterval(tick,1000);
+</script>
+</body>
+</html>
